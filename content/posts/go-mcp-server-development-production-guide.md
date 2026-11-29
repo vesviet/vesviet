@@ -582,7 +582,7 @@ Building production-ready Model Context Protocol servers in Go requires shifting
 | **Contexts** | Strict checks on `ctx.Done()` in all loops and remote calls | [ ] |
 | **Telemetry** | Profiling and metrics hosted on dedicated HTTP ports | [ ] |
 
-In our next guide, we will focus on securing SSE transport layers using JSON Web Token (JWT) authorization schemes and establishing role-based API access controls to safely run autonomous agents in production environments.
+In our next guide, we will focus on routing multi-agent tool calls through a unified **[MCP Gateway Tutorial: Production Go Routing, SSE Multiplexing & Rate Limits](/series/mcp-engineering-in-production/part-4-gateway/)** as well as securing SSE transport layers using JSON Web Token (JWT) authorization schemes and establishing role-based API access controls to safely run autonomous agents in production environments.
 
 ---
 

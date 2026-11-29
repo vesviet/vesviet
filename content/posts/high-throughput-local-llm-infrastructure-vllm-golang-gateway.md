@@ -864,7 +864,7 @@ Configure Go's `httputil.ReverseProxy` with `FlushInterval: -1` (or a negative d
 
 ### Conclusion & Operational Recommendations
 
-Architecting high-throughput local LLM infrastructure requires coordinating hardware capabilities with intelligent software routing. By deploying vLLM's PagedAttention and continuous batching alongside an enterprise Go context-affinity API Gateway, organizations can break free from SaaS API vendor lock-in, eliminate HBM memory waste, and achieve deterministic, sub-50ms TTFT performance at scale.
+Architecting high-throughput local LLM infrastructure requires coordinating hardware capabilities with intelligent software routing. By deploying vLLM's PagedAttention and continuous batching alongside an enterprise Go context-affinity API Gateway—and pairing it with our **[MCP Gateway Tutorial: Production Go Routing & SSE Multiplexing](/series/mcp-engineering-in-production/part-4-gateway/)** for downstream agent tool calls—organizations can break free from SaaS API vendor lock-in, eliminate HBM memory waste, and achieve deterministic, sub-50ms TTFT performance at scale.
 
 ## Explore by Category
 

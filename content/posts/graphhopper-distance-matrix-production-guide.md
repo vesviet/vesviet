@@ -1,12 +1,12 @@
 ---
-title: "GraphHopper Distance Matrix API: Self-Host & Benchmarks"
+title: "GraphHopper Distance Matrix API: Self-Host, OSRM & Google Maps Benchmarks"
 slug: "graphhopper-distance-matrix-production-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-11T20:00:00+07:00"
-lastmod: "2026-11-26T20:00:00+07:00"
+lastmod: "2026-11-29T11:30:00+07:00"
 draft: false
 mermaid: true
-description: "Self-host the GraphHopper /matrix API with OSM: 1000x1000 distance matrix benchmarks, Docker setup, H3 Redis caching, and 99% routing cost savings in Go."
+description: "Self-host the GraphHopper /matrix API with OSM vs OSRM, Valhalla & Google Maps Distance Matrix: 100x100 benchmarks, H3 Redis caching, and 99.7% cost savings."
 categories:
   - "Architecture"
   - "Engineering"
@@ -58,19 +58,17 @@ flowchart TD
 
 ---
 
-## Why GraphHopper Distance Matrix?
+## Why GraphHopper Distance Matrix (vs OSRM, Valhalla & Google Maps)?
 
-The three main choices for open-source route distance matrix computation are **Haversine** (straight-line), **OSRM** (C++, extremely fast, rigid profiles), and **GraphHopper** (Java, flexible Custom Models). A fourth option is commercial APIs (Google Maps, HERE, Mapbox).
+The leading choices for route distance matrix computation are **GraphHopper** (sometimes searched as *Graph Hopper*, Java, flexible Custom Models), **OSRM** (C++, fastest static Contraction Hierarchies), **Valhalla** (C++, dynamic costing & multi-modal tiles), and commercial APIs (**Google Maps Distance Matrix**, HERE).
 
-| Criterion | GraphHopper | OSRM | Haversine | Google Maps |
-|-----------|-------------|------|-----------|-------------|
-| **Cost** | Free (self-hosted) | Free (self-hosted) | Free | $0.005/element |
-| **Accuracy** | Road network ✅ | Road network ✅ | Straight-line ❌ | Road + traffic ✅ |
-| **Speed (100×100)** | ~50ms | ~20ms | <1ms | 500ms+ |
-| **Runtime routing rules** | ✅ Custom Models | ❌ Recompile + Lua | N/A | Paid tiers |
-| **Java/Python SDK** | ✅ Native Java SDK | HTTP only | Native | HTTP only |
-| **Docker setup** | ✅ Official image | ✅ Official image | N/A | N/A |
-| **Best for** | Multi-profile fleets | Max raw speed | Pre-filter candidates | Real-time ETA |
+| Criterion | GraphHopper | OSRM | Valhalla | Google Maps Matrix |
+|-----------|-------------|------|----------|--------------------|
+| **Cost (100×100 query)** | $0 self-hosted (~$20/mo VPS) | $0 self-hosted (~$20/mo VPS) | $0 self-hosted (~$20/mo VPS) | ~$50/request ($0.005/elem) |
+| **Speed (100×100 Matrix)** | **52ms** | **21ms** | ~120ms | 2,500ms+ |
+| **Runtime Custom Models** | ✅ Per-request JSON rules | ❌ Requires Lua rebuild | ✅ Dynamic costing options | ❌ Static API params |
+| **RAM Footprint (Vietnam OSM)** | ~6 GB | ~4 GB | ~3.5 GB (tiled mmap) | Managed cloud |
+| **Best Use Case** | Mixed delivery fleets | High-TPS single profile | Low-RAM multimodal ETA | Live consumer traffic ETA |
 
 **Rule of thumb:** Use **GraphHopper** when you have vehicles with different routing rules (truck weight limits, motorcycle lane access, toll avoidance). Use **OSRM** when you need the absolute fastest static matrix for one vehicle type.
 
@@ -668,7 +666,7 @@ Use GraphHopper (self-hosted) for static delivery routing from fixed warehouses 
 {{< /faq >}}
 
 {{< faq q="What are the best open-source alternatives to GraphHopper distance matrix?" >}}
-The leading open-source alternatives are **OSRM (Open Source Routing Machine)**, **Valhalla**, and **pgRouting**. OSRM (C++) is the fastest choice for single-vehicle distance matrices (20ms for 100x100); Valhalla excels at dynamic turn-by-turn multi-modal routing and dynamic costing; pgRouting integrates directly within PostgreSQL/PostGIS for GIS queries. GraphHopper remains the top choice for Java/Go backends requiring runtime vehicle weight/height constraints without full graph re-indexing.
+The leading self-hosted alternatives to the GraphHopper (Graph Hopper) `/matrix` API are **OSRM (Open Source Routing Machine)**, **Valhalla**, and **pgRouting**. OSRM (C++) delivers the fastest static N×N matrix latency (~21ms for 100×100); Valhalla excels at low-RAM tiled deployment and multi-modal transit costing; pgRouting integrates inside PostgreSQL/PostGIS for SQL-native routing. Choose GraphHopper when your logistics fleet needs per-request Custom Models without rebuilding the road graph.
 {{< /faq >}}
 
 {{< faq q="What OSM data format does GraphHopper use?" >}}

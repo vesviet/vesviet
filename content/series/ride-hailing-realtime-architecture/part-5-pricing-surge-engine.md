@@ -436,6 +436,7 @@ Continue exploring the ride-hailing architecture masterclass:
 - **Previous Chapter:** [Part 4 — DISCO Matching Engine: The Ride Dispatch Algorithm](/series/ride-hailing-realtime-architecture/part-4-dispatch-matching-engine/)
 - **Next Chapter:** [Part 6 — Real-Time Push Gateway: Scaling RAMEN with gRPC & QUIC](/series/ride-hailing-realtime-architecture/part-6-realtime-push-ramen/)
 - **Related High-Throughput Guides:**
+  - [GraphHopper Distance Matrix API: Self-Host, OSRM & Google Maps Benchmarks](/posts/graphhopper-distance-matrix-production-guide/)
   - [Real-Time Surge Pricing Optimization Architecture](/posts/surge-pricing-optimization-architecture/)
   - [Alipay Double 11 Extreme TPS Architecture](/posts/alipay-double-11-architecture-tps/)
   - [Distributed Systems & Concurrency Learning Map](/reading-map/)

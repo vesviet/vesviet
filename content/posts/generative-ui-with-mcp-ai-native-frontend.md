@@ -569,6 +569,7 @@ Because MCP tools stream compact JSON descriptors (typically 1–2 KB) rather th
 - [Complete Architecture Reading Map](/reading-map/) — explore the 10 Sitewide Anchor Pillar Hubs and technical roadmaps.
 - [AI-Native Frontend in 2028: 10 Architecture Predictions](/posts/ai-native-frontend-architecture-predictions-2028/) — exploring autonomous design systems and real-time edge composition.
 - [Build Production Go MCP Servers](/posts/go-mcp-server-development-production-guide/) — deep dive into implementing MCP protocols with concurrency in Go.
+- [MCP Gateway Tutorial: Production Go Routing & SSE Multiplexing](/series/mcp-engineering-in-production/part-4-gateway/) — centralized JSON-RPC tool routing, OAuth 2.1, and Redis rate limiting for multi-agent frontends.
 - [Production AI APIs: OAuth 2.1 & Rate Limiting](/posts/production-ai-apis-oauth-versioning-meta-predictions/) — protecting AI agent gateways against traffic abuse.
 - [Deploy Astro on Cloudflare Pages: Full-Stack Edge Guide](/posts/deploying-astro-on-cloudflare-full-stack-edge-architecture/) — running low-latency streaming frontends at the edge.
 

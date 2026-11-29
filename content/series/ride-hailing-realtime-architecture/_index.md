@@ -42,6 +42,7 @@ Six core architectural pillars define the high-concurrency ride-hailing platform
 The implementation guide below demonstrates a full-stack architectural realization of dynamic pricing and spatial indexing.
 
 - **[Surge Pricing Algorithm & Spatial Indexing Architecture](/posts/surge-pricing-optimization-architecture/)** — End-to-end implementation of a surge pricing engine: H3 hex grid demand/supply aggregation, Kafka real-time event pipeline, Redis geospatial caching, and multiplier computation at sub-50ms latency.
+- **[GraphHopper Distance Matrix API: Self-Host & OSRM/Google Benchmarks](/posts/graphhopper-distance-matrix-production-guide/)** — Real road-network ETA and N×M distance matrix computation with OpenStreetMap, H3 Redis caching, and 99.7% routing API cost savings for ride-hailing dispatch.
 
 ## Real-Time Ride-Hailing System Architecture Matrix
 

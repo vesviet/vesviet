@@ -1,11 +1,11 @@
 ---
-title: "Vector Database Architecture: HNSW Indexing & RAG Pipelines with Qdrant"
+title: "Vector Database HNSW & Quantization Benchmarks: Qdrant vs Milvus vs pgvector"
 mermaid: true
-description: "In-depth guide to Vector Database architecture: dissecting HNSW index algorithms, comparing Qdrant vs. Milvus vs. pgvector, and optimizing memory via Binary Quantization."
+description: "Vector Database benchmarks: Qdrant vs Milvus vs pgvector on 10M vectors (<5ms p99), SQ8 75% RAM savings, 32x Binary Quantization recall@10, and Go pipeline code."
 slug: "vector-database-rag-qdrant-milvus"
 author: "Le Tuan Anh (Senior Go Engineer)"
 date: "2026-05-10"
-lastmod: "2026-09-11T09:30:00+07:00"
+lastmod: "2026-11-29T11:30:00+07:00"
 author_profile: "/about/"
 credentials: "AI Engineering & High-Concurrency System Design Experience"
 cover:

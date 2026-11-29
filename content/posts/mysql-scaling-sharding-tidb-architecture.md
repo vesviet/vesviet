@@ -1,9 +1,9 @@
 ---
-title: "Alternatives to Sharding MySQL: TiDB vs Vitess Benchmarks"
+title: "Alternatives to Sharding MySQL for Read Scaling: ProxySQL, Vitess & TiDB"
 slug: "mysql-scaling-sharding-tidb-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-05-26T14:00:00+07:00"
-lastmod: "2026-11-26T20:00:00+07:00"
+lastmod: "2026-11-29T11:30:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -16,7 +16,7 @@ tags:
   - "TiDB"
   - "Sharding"
   - "NewSQL"
-description: "Compare MySQL read-scaling alternatives beyond manual sharding: TiDB vs Vitess benchmarks, Raft consensus, ACID guarantees, and zero-downtime migration."
+description: "Alternatives to sharding MySQL for read scaling and write growth: Read Replicas, ProxySQL query splitting, Redis caching, Vitess VReplication, and TiDB TiFlash."
 ShowToc: true
 TocOpen: true
 cover:
@@ -34,6 +34,20 @@ canonicalURL: "https://tanhdev.com/posts/mysql-scaling-sharding-tidb-architectur
 Scaling a relational database is one of the most demanding challenges in system design. As applications grow from thousands to millions of active users, the database ceases to be a simple storage engine and becomes the primary bottleneck of the entire system architecture. In this technical guide, we explore the architectural progression of scaling MySQL—beginning with replication topologies, stepping through the complexities and operational hazards of manual database sharding (including proxy middleware like Vitess), and evaluating NewSQL alternatives, specifically the distributed architecture of TiDB.
 
 ---
+
+## 5 Read-Scaling Alternatives Before Sharding MySQL (Decision Matrix)
+
+When `SELECT` read QPS saturates InnoDB buffer pools—well before single-primary write IOPS becomes your bottleneck—manual horizontal sharding introduces distributed join headaches unnecessarily. Evaluate these five proven read-scaling alternatives first:
+
+| Read-Scaling Pattern | Throughput Gain | Replication Lag / Consistency | Operational Cost | Best Fit Scenario |
+|---|---|---|---|---|
+| **Asynchronous Read Replicas (`WRITESET`)** | 3x–10x read QPS | 5–50ms (risk of stale reads after write) | Low (native MySQL) | Reporting, feeds, catalog browsing |
+| **ProxySQL Read/Write Splitting** | 4x–12x with connection multiplexing | Causal reads via GTID session wait | Low–Medium | Transparent read offload without app changes |
+| **Redis Read-Through + `singleflight`** | 20x–100x on hot keys | Sub-second TTL or binlog CDC invalidation | Medium | Product detail, session, pricing lookups |
+| **Vitess `VTGate` + Replica Pools** | Linear read pools + online cutover | Configurable `tablet_type=REPLICA` routing | High (topology ops) | Teams planning eventual shard migration |
+| **TiDB + `TiFlash` Columnar HTAP** | Isolated OLAP + 96MB Raft Regions | Strong Snapshot Isolation via PD TSO | Medium–High | Mixed OLTP reads + heavy analytical scans |
+
+**Rule of thumb:** Exhaust **ProxySQL multiplexing + Redis `singleflight` caching** for read-heavy workloads first; adopt **TiDB** or **Vitess** only when table sizes cross ~1 TiB, online `ALTER TABLE` blocks traffic, or primary write IOPS hits saturation.
 
 ## Why Replace MySQL Sharding: Eliminating Application Routing
 
@@ -283,6 +297,10 @@ While TiDB is highly compatible with the MySQL wire protocol, it is not a drop-i
 For systems that do not rely heavily on database-level procedural code, migrating to TiDB eliminates the operational drag of sharding, providing a clear path to scale database writes horizontally.
 
 ## Frequently Asked Questions
+
+{{< faq q="What are the best alternatives to sharding MySQL for read scaling?" >}}
+For read-heavy MySQL bottlenecks, the strongest alternatives to manual sharding are asynchronous read replicas with `WRITESET` parallel appliers, ProxySQL read/write query splitting with GTID causal consistency, Redis read-through caching using `singleflight` stampede protection, and TiDB with TiFlash columnar HTAP replicas. These patterns scale read QPS by 10x–50x before cross-shard ACID complexity becomes necessary.
+{{< /faq >}}
 
 {{< faq q="How do engineering teams scale MySQL when write throughput saturates a single primary instance?" >}}
 Scaling starts by upgrading server hardware (CPU, RAM, NVMe) and deploying read replicas to offload non-mutating SELECT traffic. When write throughput exceeds single-node disk I/O limits, teams must transition to horizontal write sharding or migrate to a distributed SQL database such as TiDB.

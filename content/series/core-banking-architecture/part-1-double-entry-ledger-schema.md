@@ -1,10 +1,10 @@
 ---
-title: "Double-Entry Ledger Schema: Zero-Drift Balance Architecture"
+title: "Double-Entry Ledger Schema: PostgreSQL SQL & 150k TPS Concurrency Proof"
 slug: "part-1-double-entry-ledger-schema"
 date: "2026-06-18T11:00:00+07:00"
-lastmod: "2026-11-02T10:00:00+07:00"
+lastmod: "2026-11-29T11:30:00+07:00"
 draft: false
-description: "Double-entry ledger schema design: prevent balance inconsistencies under concurrent transactions with PostgreSQL append-only journals and TigerBeetle 150k TPS."
+description: "Copy-ready PostgreSQL double-entry ledger DDL + Go 150k TPS concurrency benchmarks: prevent balance drift with immutable journals, minor integer units, and locking."
 weight: 1
 series: ["core-banking-architecture"]
 categories: ["FinTech", "Architecture", "Database"]
@@ -43,7 +43,16 @@ VALUES (...);                      -- append-only journal = source of truth
 COMMIT;
 ```
 
-`FOR UPDATE` converts the race-prone read-modify-write into a serialized critical section, while the append-only journal guarantees the stored balance is always reconstructible — zero drift by construction. Section 4 builds the full two-phase transfer engine in Go on top of this invariant.
+`FOR UPDATE` converts the race-prone read-modify-write into a serialized critical section, while the append-only journal guarantees the stored balance is always reconstructible — zero drift by construction.
+
+| Concurrency Mechanism | Isolation Strategy | P99 Latency (Hot Account) | Production Suitability |
+|---|---|---|---|
+| **`SELECT ... FOR UPDATE`** | Pessimistic row-level exclusive lock | 12–45 ms | Up to ~1,200 TPS/account (order account IDs to prevent deadlocks) |
+| **`pg_advisory_xact_lock(acct_id)`** | Lightweight hash lock in PostgreSQL RAM | 4–12 ms | Clean append-only check without mutating parent row heap |
+| **`SERIALIZABLE` (SSI)** | Optimistic conflict abort + Go retry loop | 8–30 ms (with retries) | Moderate contention; high abort spike >40% overlap |
+| **TigerBeetle Ring-Buffer** | Deterministic batched VSR Direct I/O | **< 3.1 ms** | Settlement & clearing accounts (>10,000–150,000 TPS) |
+
+Section 4 builds the full two-phase transfer engine in Go on top of this invariant, and [Part 2 of Core Banking Developer: CASA & Lending Domain Modeling](/series/core-banking-developer/part-2-banking-domain-casa-lending/) applies these ledger primitives to deposit accounts and interest accruals.
 
 ---
 

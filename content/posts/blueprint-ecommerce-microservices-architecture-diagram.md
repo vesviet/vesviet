@@ -1,13 +1,13 @@
 ---
-title: "Ecommerce Microservices Architecture Diagram: 21 Go Domains"
+title: "Ecommerce Microservices Architecture Diagram: 6 DDD Domains & 21 Go Services"
 slug: "blueprint-ecommerce-microservices-architecture-diagram"
 author: "Lê Tuấn Anh"
 date: "2026-04-12T08:30:00+07:00"
-lastmod: "2026-11-26T20:00:00+07:00"
+lastmod: "2026-11-29T11:30:00+07:00"
 draft: false
 mermaid: true
 tags: ["Architecture", "Microservices", "Golang", "API Gateway", "DDD", "Dapr", "Kubernetes"]
-description: "Full ecommerce microservices architecture diagram across 6 DDD domains and 21 Go services: gRPC gateway, Dapr Pub/Sub mesh, Saga checkout, and Go code."
+description: "Complete ecommerce microservices architecture diagram across 6 DDD domains and 21 Go services: gRPC API gateway, Dapr Pub/Sub mesh, Saga checkout, and Go code."
 categories: ["Architecture"]
 ShowToc: true
 TocOpen: true

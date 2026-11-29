@@ -3,7 +3,7 @@ title: "Composable Banking Architecture: Core Blueprint & Go PBC"
 slug: "composable-banking-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-06-10T14:55:00+07:00"
-lastmod: "2026-11-26T20:00:00+07:00"
+lastmod: "2026-11-29T11:30:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -18,7 +18,7 @@ tags:
   - "Saga Pattern"
   - "Core Banking"
   - "MACH"
-description: "Design a composable banking architecture without a monolithic core: BIAN-aligned PBCs, double-entry Go ledgers, Kafka events, and Temporal Saga workflows."
+description: "Composable banking solution & core banking software development blueprint: BIAN-aligned Go PBCs, double-entry ledgers, Kafka events, and Temporal Saga workflows."
 ShowToc: true
 TocOpen: true
 cover:
@@ -45,11 +45,11 @@ Legacy core banking systems were designed in a different era. Temenos T24, Finac
 
 Composable banking replaces that monolith with a network of independent, purpose-built service components. This post is a deep engineering guide to what that actually means in Go microservices terms: ledger concurrency patterns, event-driven Saga orchestration, BaaS API idempotency, ISO 20022 message flows, and a step-by-step Strangler Fig migration strategy.
 
-For the foundational Saga mechanics in Go, see [Dapr Workflow Saga Orchestration Guide](/posts/dapr-workflow-saga-orchestration-guide/) and [Financial Microservices Architecture: Saga & Ledger](/posts/banking-microservices-architecture/).
+For the foundational Saga mechanics in Go, see [Dapr Workflow Saga Orchestration Guide](/posts/dapr-workflow-saga-orchestration-guide/), [Financial Microservices Architecture: Saga & Ledger](/posts/banking-microservices-architecture/), the [Core Banking Software Development Series](/series/core-banking-developer/), and our [PostgreSQL & TigerBeetle Double-Entry Ledger Schema](/series/core-banking-architecture/part-1-double-entry-ledger-schema/).
 
 ---
 
-## Composable Banking System Topology
+## Composable Banking Solution: System Topology & Core Banking Software Development
 
 Composable banking is a software design approach that replaces a single-unit core banking system with a network of independent, swappable Packaged Business Capabilities (PBCs). Based on MACH principles (Microservices, API-first, Cloud-native, Headless), it lets a financial institution replace the payment engine without touching the lending module, or launch an embedded finance product line without rebuilding the core ledger.
 

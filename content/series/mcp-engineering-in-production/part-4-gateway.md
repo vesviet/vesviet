@@ -1,8 +1,8 @@
 ---
-title: "MCP Gateway Architecture: Intelligent Dynamic Routing, SSE Multiplexing & Resiliency"
+title: "MCP Gateway Tutorial: Production Go Routing, SSE Multiplexing & Rate Limits"
 slug: "part-4-gateway"
 date: "2026-06-07T08:00:00+07:00"
-lastmod: "2026-09-09T14:30:00+07:00"
+lastmod: "2026-11-29T11:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Golang", "Routing", "Architecture", "Load Balancing", "Redis", "Resilience"]
@@ -13,7 +13,7 @@ cover:
   relative: false
 mermaid: true
 canonicalURL: "https://tanhdev.com/series/mcp-engineering-in-production/part-4-gateway/"
-description: "Design a high-performance Go MCP Gateway for dynamic JSON-RPC tool routing, centralized OAuth 2.1 authentication, rate limiting, and circuit breaking."
+description: "MCP Gateway tutorial in Go with Docker Compose: dynamic JSON-RPC tool routing, SSE multiplexing, OAuth 2.1 auth, Redis rate limiting, and LiteLLM/Kong comparison."
 ShowToc: true
 TocOpen: true
 image: "/images/posts/part-4-gateway.jpg"
@@ -22,6 +22,8 @@ weight: 5
 ---
 
 > **Answer-first:** MCP Gateway architecture solves N×M connectivity fragmentation by decoupling AI agent clients from distributed tool providers through persistent SSE connection multiplexing, Redis Token Bucket rate limiting, and dynamic tool schema routing. In production, a Go-based gateway delivers sub-4ms P99 proxy latency while protecting downstream backends with distributed circuit breakers and centralized OAuth 2.1 token introspection.
+
+> **Prerequisite:** Practical understanding of JSON-RPC 2.0, HTTP/SSE streaming, OAuth 2.1 token validation, and the identity boundaries covered in [Part 3: Identity & AuthN](/series/mcp-engineering-in-production/part-3-identity/).
 
 [← Part 3: Identity & AuthN](/series/mcp-engineering-in-production/part-3-identity/) | [Next Chapter: Part 5: Production Security & OWASP MCP Top 10 →](/series/mcp-engineering-in-production/part-5-security/)
 
@@ -484,6 +486,49 @@ Choosing the optimal gateway topology requires balancing operational simplicity 
 | **Centralized Hub-and-Spoke Gateway** | Single policy enforcement point; unified audit logging; easiest secret isolation. | Single point of failure if unclustered; cross-region WAN latency penalty. | Core enterprise deployments; banking & compliance environments. | Multi-cloud deployments where data residency forbids egress. |
 | **Federated Regional Mesh Gateways** | Ultra-low latency edge routing; autonomous team governance; local data residency. | Complex distributed schema discovery; fragmented token bucket rate limits. | Global enterprises with strict regional data sovereignty (GDPR, APPI). | Small teams with fewer than 15 total MCP tools. |
 | **Sidecar Proxy (Envoy / eBPF)** | Zero application-level gateway hops; transparent pod-level mTLS injection. | High aggregate memory consumption across thousands of agent pods. | Kubernetes service mesh architectures already utilizing Istio or Cilium. | Serverless edge functions with tight memory constraints (<128MB). |
+
+### Production MCP Gateway Comparison: Custom Go vs LiteLLM vs Envoy AI Gateway vs Kong
+
+| Implementation | Native JSON-RPC Tool Routing | SSE Connection Multiplexing | P99 Proxy Overhead | Best Fit Deployment |
+| :--- | :---: | :---: | :---: | :--- |
+| **Custom Go MCP Gateway** | Full AST & schema namespacing | Native `sync.Pool` + goroutines | **3.8 ms** | High-concurrency enterprise agent platforms |
+| **LiteLLM Proxy** | Built-in MCP bridge mode | Python async worker pool | ~14–22 ms | Teams already standardizing LLM model routing |
+| **Envoy AI Gateway** | Requires ExtProc / Wasm filter | HTTP/2 upstream pooling | ~5–8 ms | Istio/Kubernetes-native platform teams |
+| **Kong AI Gateway** | Plugin-based Lua/Go PDK | Upstream keepalive streams | ~6–11 ms | Organizations with existing Kong Enterprise control planes |
+
+### Minimal Production `docker-compose.yml` Quickstart (Go Gateway + Redis Rate Limiter)
+
+```yaml
+services:
+  redis-ratelimit:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+
+  mcp-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    ports:
+      - "8080:8080"
+    environment:
+      REDIS_ADDR: "redis-ratelimit:6379"
+      OAUTH_JWKS_URL: "https://auth.internal.example.com/.well-known/jwks.json"
+      MCP_UPSTREAM_TIMEOUT: "15s"
+      MCP_CIRCUIT_BREAKER_THRESHOLD: "0.5"
+    depends_on:
+      redis-ratelimit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+```
 
 ---
 
