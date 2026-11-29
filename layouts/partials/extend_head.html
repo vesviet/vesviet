@@ -1,17 +1,44 @@
 <!-- Custom head extensions -->
 {{ partial "search_modal.html" . }}
 
+<meta name="google-adsense-account" content="ca-pub-4144107863554199">
+
+{{- /* Preload cover image (LCP candidate) on single article/series/radar pages */ -}}
+{{- if and .IsPage .Params.cover.image (not (.Param "cover.hiddenInSingle")) (not (.Param "cover.hidden")) -}}
+  {{- $imgPath := strings.TrimPrefix "/" .Params.cover.image -}}
+  {{- $pageBundleCover := .Resources.GetMatch (printf "*%s*" $imgPath) -}}
+  {{- $globalResourcesCover := resources.Get $imgPath -}}
+  {{- $cover := or $pageBundleCover $globalResourcesCover -}}
+  {{- $processableFormats := (slice "jpg" "jpeg" "png" "tif" "bmp" "gif" "webp") -}}
+  {{- if and $cover (in $processableFormats $cover.MediaType.SubType) -}}
+    {{- $w0 := $cover.Resize "480x webp q80" -}}
+    {{- $w1 := $cover.Resize "720x webp q80" -}}
+    {{- $w2 := $cover.Resize "1080x webp q80" -}}
+<link rel="preload" as="image" type="image/webp" href="{{ $w1.RelPermalink }}" imagesrcset="{{ $w0.RelPermalink }} 480w, {{ $w1.RelPermalink }} 720w, {{ $w2.RelPermalink }} 1080w" imagesizes="(max-width: 640px) 100vw, (max-width: 1024px) 720px, 960px" fetchpriority="high">
+  {{- else -}}
+<link rel="preload" as="image" href="{{ .Params.cover.image | absURL }}" fetchpriority="high">
+  {{- end -}}
+{{- end -}}
+
 <!-- Preconnect for LCP: GitHub avatar CDN (avatars.githubusercontent.com) -->
 <link rel="preconnect" href="https://avatars.githubusercontent.com" crossorigin>
 <link rel="preconnect" href="https://github.com" crossorigin>
 <link rel="dns-prefetch" href="https://avatars.githubusercontent.com">
 <meta name="theme-color" content="#1d1e20">
 {{ if eq hugo.Environment "production" }}
-<!-- Google Consent Mode v2 -->
+{{- $showAds := false -}}
+{{- $isExcludedPage := false -}}
+{{- if and .IsPage .File -}}
+  {{- $isExcludedPage = in (slice "privacy-policy" "reading-map" "about" "hire" "terms-of-service" "legal-notice") .File.ContentBaseName -}}
+{{- end -}}
+{{- if or .IsHome (and .IsPage (in (slice "posts" "radar" "series") .Section) (not $isExcludedPage)) -}}
+  {{- $showAds = true -}}
+{{- end -}}
+<!-- Google Consent Mode v2 (synchronous queue shim) -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
-  
+
   gtag('consent', 'default', {
     'ad_storage': 'granted',
     'ad_user_data': 'granted',
@@ -45,27 +72,43 @@
       'analytics_storage': 'denied'
     });
   }
-</script>
-
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-E87WX5RPQ4"></script>
-<script>
   gtag('js', new Date());
   gtag('config', 'G-E87WX5RPQ4');
 </script>
-
-{{- $showAds := false -}}
-{{- $isExcludedPage := false -}}
-{{- if and .IsPage .File -}}
-  {{- $isExcludedPage = in (slice "privacy-policy" "reading-map" "about" "hire" "terms-of-service" "legal-notice") .File.ContentBaseName -}}
-{{- end -}}
-{{- if or .IsHome (and .IsPage (in (slice "posts" "radar" "series") .Section) (not $isExcludedPage)) -}}
-  {{- $showAds = true -}}
-{{- end -}}
-{{- if $showAds -}}
-<!-- Google AdSense -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4144107863554199" crossorigin="anonymous"></script>
-{{- end -}}
+<!-- Deferred GA4 & AdSense loader to protect LCP/INP -->
+<script>
+  (function() {
+    var loaded = false;
+    var showAds = {{ $showAds }};
+    var events = ['scroll', 'touchstart', 'pointerdown', 'mousemove', 'keydown', 'click'];
+    function loadAnalyticsAndAds() {
+      if (loaded) return;
+      loaded = true;
+      events.forEach(function(e) { window.removeEventListener(e, loadAnalyticsAndAds, { passive: true }); });
+      var ga = document.createElement('script');
+      ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-E87WX5RPQ4';
+      ga.async = true;
+      document.head.appendChild(ga);
+      if (showAds) {
+        var ads = document.createElement('script');
+        ads.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4144107863554199';
+        ads.async = true;
+        ads.crossOrigin = 'anonymous';
+        document.head.appendChild(ads);
+      }
+    }
+    events.forEach(function(e) { window.addEventListener(e, loadAnalyticsAndAds, { once: true, passive: true }); });
+    function scheduleIdle() {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(function() { setTimeout(loadAnalyticsAndAds, 3500); }, { timeout: 6000 });
+      } else {
+        setTimeout(loadAnalyticsAndAds, 3500);
+      }
+    }
+    if (document.readyState === 'complete') { scheduleIdle(); }
+    else { window.addEventListener('load', scheduleIdle, { once: true }); }
+  })();
+</script>
 {{ end }}
 
 <!-- Schema.org — Site-wide graph (Person + WebSite + SearchAction) -->

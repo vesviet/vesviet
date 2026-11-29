@@ -5,6 +5,7 @@
     border: 1px dashed var(--border);
     border-radius: 8px;
     padding: 10px;
+    min-height: 240px;
     transition: background 0.2s;
     cursor: zoom-in;
 }
@@ -82,9 +83,66 @@
 <script type="module">
   document.addEventListener('DOMContentLoaded', () => {
     const blocks = document.querySelectorAll('pre code.language-mermaid, pre code[data-lang="mermaid"]');
-    if (blocks.length === 0) return; // Skip on pages with no diagrams
+    if (blocks.length === 0) return;
 
-    // Dynamically load svg-pan-zoom (UMD global) only when diagrams exist
+    const wrappers = [];
+    blocks.forEach((block) => {
+      const wrapper = document.createElement('div');
+      wrapper.classList.add('mermaid-wrapper');
+
+      const mermaidDiv = document.createElement('div');
+      mermaidDiv.classList.add('mermaid');
+      mermaidDiv.dataset.originalCode = block.textContent;
+      mermaidDiv.textContent = block.textContent;
+      wrapper.appendChild(mermaidDiv);
+
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'mermaid-close-btn';
+      closeBtn.textContent = '✖ Exit Presentation';
+      wrapper.appendChild(closeBtn);
+
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        wrapper.classList.remove('mermaid-fullscreen');
+        document.body.style.overflow = '';
+        closeBtn.style.display = 'none';
+        if (wrapper.pz) {
+          wrapper.pz.disablePan();
+          wrapper.pz.disableZoom();
+          wrapper.pz.disableControlIcons();
+          wrapper.pz.resize();
+          wrapper.pz.fit();
+          wrapper.pz.center();
+        }
+      });
+
+      wrapper.addEventListener('click', function () {
+        const isFullscreen = this.classList.contains('mermaid-fullscreen');
+        if (!isFullscreen) {
+          this.classList.add('mermaid-fullscreen');
+          document.body.style.overflow = 'hidden';
+          closeBtn.style.display = 'block';
+          ensureMermaidLoaded().then(() => {
+            if (this.pz) {
+              this.pz.enablePan();
+              this.pz.enableZoom();
+              this.pz.enableControlIcons();
+              setTimeout(() => {
+                if (this.pz) {
+                  this.pz.resize();
+                  this.pz.fit();
+                  this.pz.center();
+                }
+              }, 50);
+            }
+          });
+        }
+      });
+
+      block.parentElement.replaceWith(wrapper);
+      wrappers.push(wrapper);
+    });
+
     function loadScript(src) {
       return new Promise((resolve, reject) => {
         const s = document.createElement('script');
@@ -95,143 +153,93 @@
       });
     }
 
-    Promise.all([
-      loadScript('https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js'),
-      import('https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.esm.min.mjs')
-    ]).then(([_, mermaidModule]) => {
+    let mermaidPromise = null;
+    function ensureMermaidLoaded() {
+      if (mermaidPromise) return mermaidPromise;
+      mermaidPromise = Promise.all([
+        loadScript('https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js'),
+        import('https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.esm.min.mjs')
+      ]).then(([_, mermaidModule]) => {
         const mermaid = mermaidModule.default;
 
-        // 1. Initial DOM setup (done once)
-        blocks.forEach((block) => {
-            const wrapper = document.createElement('div');
-            wrapper.classList.add('mermaid-wrapper');
-            
-            const mermaidDiv = document.createElement('div');
-            mermaidDiv.classList.add('mermaid');
-            mermaidDiv.dataset.originalCode = block.textContent;
-            mermaidDiv.textContent = block.textContent;
-            wrapper.appendChild(mermaidDiv);
-            
-            // Construct the Close Button dynamically
-            const closeBtn = document.createElement('button');
-            closeBtn.className = 'mermaid-close-btn';
-            closeBtn.textContent = '✖ Exit Presentation';
-            wrapper.appendChild(closeBtn);
-            
-            // Attach event listeners ONCE
-            closeBtn.addEventListener('click', (e) => {
-                e.stopPropagation(); // prevent wrapper re-trigger
-                wrapper.classList.remove('mermaid-fullscreen');
-                document.body.style.overflow = '';
-                closeBtn.style.display = 'none';
-                if (wrapper.pz) {
-                    wrapper.pz.disablePan();
-                    wrapper.pz.disableZoom();
-                    wrapper.pz.disableControlIcons();
-                    wrapper.pz.resize();
-                    wrapper.pz.fit();
-                    wrapper.pz.center();
-                }
-            });
-            
-            wrapper.addEventListener('click', function(e) {
-                const isFullscreen = this.classList.contains('mermaid-fullscreen');
-                if (!isFullscreen) {
-                    this.classList.add('mermaid-fullscreen');
-                    document.body.style.overflow = 'hidden';
-                    closeBtn.style.display = 'block';
-                    
-                    if (this.pz) {
-                        this.pz.enablePan();
-                        this.pz.enableZoom();
-                        this.pz.enableControlIcons();
-                        setTimeout(() => {
-                            if (this.pz) {
-                                this.pz.resize();
-                                this.pz.fit();
-                                this.pz.center();
-                            }
-                        }, 50);
-                    }
-                }
-            });
-            
-            block.parentElement.replaceWith(wrapper);
-        });
-        
-        // 2. Define the render/re-render logic
         function renderDiagrams() {
-            const currentTheme = document.documentElement.dataset.theme || 'light';
-            mermaid.initialize({ 
-                startOnLoad: false,
-                theme: currentTheme === 'dark' ? 'dark' : 'default'
+          const currentTheme = document.documentElement.dataset.theme || 'light';
+          mermaid.initialize({
+            startOnLoad: false,
+            theme: currentTheme === 'dark' ? 'dark' : 'default'
+          });
+
+          document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+            const wrapper = mermaidDiv.closest('.mermaid-wrapper');
+            if (wrapper && wrapper.pz) {
+              wrapper.pz.destroy();
+              delete wrapper.pz;
+            }
+            mermaidDiv.removeAttribute('data-processed');
+            mermaidDiv.textContent = mermaidDiv.dataset.originalCode;
+          });
+
+          return mermaid.run({
+            querySelector: '.mermaid',
+          }).then(() => {
+            document.querySelectorAll('.mermaid-wrapper').forEach((wrapper) => {
+              const svg = wrapper.querySelector('.mermaid svg');
+              if (!svg) return;
+
+              const pz = svgPanZoom(svg, {
+                zoomEnabled: true,
+                controlIconsEnabled: true,
+                fit: true,
+                center: true,
+                minZoom: 0.1,
+                maxZoom: 20,
+                mouseWheelZoomEnabled: true
+              });
+
+              wrapper.pz = pz;
+              pz.disablePan();
+              pz.disableZoom();
+              pz.disableControlIcons();
+
+              if (wrapper.classList.contains('mermaid-fullscreen')) {
+                pz.enablePan();
+                pz.enableZoom();
+                pz.enableControlIcons();
+                pz.resize();
+                pz.fit();
+                pz.center();
+              }
             });
-            
-            // For each diagram: destroy pan-zoom, clear processed attribute, restore text content
-            document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
-                const wrapper = mermaidDiv.closest('.mermaid-wrapper');
-                if (wrapper && wrapper.pz) {
-                    wrapper.pz.destroy();
-                    delete wrapper.pz;
-                }
-                mermaidDiv.removeAttribute('data-processed');
-                mermaidDiv.textContent = mermaidDiv.dataset.originalCode;
-            });
-            
-            return mermaid.run({
-                querySelector: '.mermaid',
-            }).then(() => {
-                // Initialize svg-pan-zoom on newly generated SVGs
-                document.querySelectorAll('.mermaid-wrapper').forEach((wrapper) => {
-                    const svg = wrapper.querySelector('.mermaid svg');
-                    if (!svg) return;
-                    
-                    const pz = svgPanZoom(svg, {
-                        zoomEnabled: true,
-                        controlIconsEnabled: true,
-                        fit: true,
-                        center: true,
-                        minZoom: 0.1,
-                        maxZoom: 20,
-                        mouseWheelZoomEnabled: true
-                    });
-                    
-                    wrapper.pz = pz;
-                    
-                    // Lock by default
-                    pz.disablePan();
-                    pz.disableZoom();
-                    pz.disableControlIcons();
-                    
-                    // If already fullscreen, enable pan-zoom
-                    if (wrapper.classList.contains('mermaid-fullscreen')) {
-                        pz.enablePan();
-                        pz.enableZoom();
-                        pz.enableControlIcons();
-                        pz.resize();
-                        pz.fit();
-                        pz.center();
-                    }
-                });
-            }).catch((err) => {
-                console.error('Mermaid render error:', err);
-            });
+          }).catch((err) => {
+            console.error('Mermaid render error:', err);
+          });
         }
-        
-        // 3. Initial run
-        renderDiagrams();
-        
-        // 4. Bind listener to #theme-toggle for dynamic theme re-rendering
+
         const themeToggle = document.getElementById('theme-toggle');
         if (themeToggle) {
-            themeToggle.addEventListener('click', () => {
-                // Wait for the theme state transition to complete on the <html> tag
-                setTimeout(() => {
-                    renderDiagrams();
-                }, 50);
-            });
+          themeToggle.addEventListener('click', () => {
+            setTimeout(() => {
+              renderDiagrams();
+            }, 50);
+          });
         }
-    });
+
+        return renderDiagrams();
+      });
+      return mermaidPromise;
+    }
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          io.disconnect();
+          ensureMermaidLoaded();
+        }
+      }, { rootMargin: '400px 0px' });
+      wrappers.forEach((w) => io.observe(w));
+    } else {
+      ensureMermaidLoaded();
+    }
   });
 </script>
 

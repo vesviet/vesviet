@@ -7,11 +7,11 @@
     {{- $alt := (.Params.cover.alt | default .Params.cover.caption | plainify) }}
     {{- $responsiveImages := (.Params.cover.responsiveImages | default site.Params.cover.responsiveImages) | default true }}
 
-    {{- $pageBundleCover := (.Resources.ByType "image").GetMatch (printf "*%s*" (.Params.cover.image)) }}
-    {{- $globalResourcesCover := (resources.ByType "image").GetMatch (printf "*%s*" (.Params.cover.image)) }}
-    {{- $cover := (or $pageBundleCover $globalResourcesCover)}}
-    {{- /* We are not using the .Param.cover.relative to decide the location of image */}}
-    {{- /* If we have the image in pageBundle or globalResources we can process the image */}}
+    {{- $imgPath := strings.TrimPrefix "/" .Params.cover.image }}
+    {{- $pageBundleCover := .Resources.GetMatch (printf "*%s*" $imgPath) }}
+    {{- $globalResourcesCover := resources.Get $imgPath }}
+    {{- $cover := (or $pageBundleCover $globalResourcesCover) }}
+    {{- /* If we have the image in pageBundle or assets (including static/images mount) we can process the image */}}
 
     {{- $processableFormats := (slice "jpg" "jpeg" "png" "tif" "bmp" "gif") -}}
     {{- if hugo.IsExtended -}}
@@ -28,22 +28,22 @@
     {{- end }}
 
     {{- if $cover -}}
-        {{/* i.e it is present in page bundle or assets */}}
         {{- if (and (in $processableFormats $cover.MediaType.SubType) ($responsiveImages)) }}
-            {{- $w1 := $cover.Resize "720x webp" }}
-            {{- $w2 := $cover.Resize "1080x webp" }}
-            <img loading="{{$loading}}"
-                srcset="{{ $w1.RelPermalink }} 720w, {{ $w2.RelPermalink }} 1080w"
-                src="{{ $cover.Permalink }}"
-                sizes="(max-width: 768px) 720px, 1080px"
+            {{- $w0 := $cover.Resize "480x webp q80" }}
+            {{- $w1 := $cover.Resize "720x webp q80" }}
+            {{- $w2 := $cover.Resize "1080x webp q80" }}
+            <img loading="{{ $loading }}"{{ if $.IsSingle }} fetchpriority="high"{{ end }} decoding="async"
+                srcset="{{ $w0.RelPermalink }} 480w, {{ $w1.RelPermalink }} 720w, {{ $w2.RelPermalink }} 1080w"
+                src="{{ $w2.RelPermalink }}"
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 720px, 960px"
                 width="{{ $cover.Width }}" height="{{ $cover.Height }}"
                 alt="{{ $alt }}">
         {{- else }}{{/* Unprocessable image or responsive images disabled */}}
-            <img loading="{{ $loading }}" src="{{ $imgdl }}" alt="{{ $alt }}">
+            <img loading="{{ $loading }}"{{ if $.IsSingle }} fetchpriority="high"{{ end }} decoding="async" src="{{ $imgdl }}" alt="{{ $alt }}">
         {{- end }}
     {{- else }}
         {{- /* For absolute urls and external links, no img processing here */}}
-        <img loading="{{ $loading }}" src="{{ $imgdl }}" alt="{{ $alt }}">
+        <img loading="{{ $loading }}"{{ if $.IsSingle }} fetchpriority="high"{{ end }} decoding="async" src="{{ $imgdl }}" alt="{{ $alt }}">
     {{- end }}
 
     {{- if $addLink }}
