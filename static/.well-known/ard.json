@@ -1,0 +1,40 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:tanhdev.com:discovery:agent-card",
+      "displayName": "tanhdev.com A2A Agent Card",
+      "type": "application/a2a-agent-card+json",
+      "url": "https://tanhdev.com/.well-known/agent-card.json",
+      "description": "A2A 1.0 Agent Card for Tanhdev technical architecture playbooks, benchmarks, and advisory services.",
+      "representativeQueries": [
+        "Find Go microservices and TiDB scaling architecture guides on tanhdev.com",
+        "Check Le Tuan Anh backend engineering credentials and consulting availability",
+        "Discover A2A 1.0 capabilities and structured playbooks for distributed systems"
+      ]
+    },
+    {
+      "identifier": "urn:air:tanhdev.com:discovery:mcp-server-card",
+      "displayName": "tanhdev.com MCP Server Card",
+      "type": "application/mcp-server-card+json",
+      "url": "https://tanhdev.com/.well-known/mcp/server-card.json",
+      "description": "Model Context Protocol server card exposing knowledge discovery endpoints on tanhdev.com.",
+      "representativeQueries": [
+        "Connect an MCP client to inspect tanhdev.com distributed systems guides",
+        "List available MCP tools and resources for tanhdev.com",
+        "Query production benchmarks and Go architecture series via MCP"
+      ]
+    },
+    {
+      "identifier": "urn:air:tanhdev.com:discovery:agent-registry",
+      "displayName": "tanhdev.com Agent Registry",
+      "type": "application/ai-registry+json",
+      "url": "https://tanhdev.com/.well-known/agent-registry.json",
+      "description": "Machine-readable directory of published agentic endpoints and skills on tanhdev.com.",
+      "representativeQueries": [
+        "List registered agent endpoints on tanhdev.com",
+        "Discover machine-readable schemas and API catalogs on tanhdev.com",
+        "Browse available technical knowledge resources on tanhdev.com"
+      ]
+    }
+  ]
+}
