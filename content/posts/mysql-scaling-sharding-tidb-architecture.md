@@ -3,7 +3,7 @@ title: "Alternatives to Sharding MySQL for Read Scaling: ProxySQL, Vitess & TiDB
 slug: "mysql-scaling-sharding-tidb-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-05-26T14:00:00+07:00"
-lastmod: "2026-11-29T11:30:00+07:00"
+lastmod: "2026-11-30T21:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -25,9 +25,7 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/mysql-scaling-sharding-tidb-architecture/"
 ---
 
-# MySQL Sharding Alternatives: Vitess vs TiDB Guide
-
-> **Answer-first:** TiDB is the leading open-source MySQL sharding alternative, replacing fragile application-level sharding logic (Vitess, GORM Sharding) with an auto-partitioned Distributed SQL architecture. By distributing 96MB Raft Regions across TiKV storage nodes and utilizing the Percolator distributed transaction protocol, TiDB delivers horizontal write scaling, cross-node ACID transactions, and zero-downtime online DDL while maintaining 100% MySQL wire compatibility.
+> **Answer-first:** Before sharding MySQL for read scaling, use asynchronous Read Replicas (3x–10x QPS), ProxySQL read/write splitting (4x–12x with connection multiplexing), or Redis singleflight caching (20x–100x on hot keys). Adopt Vitess VTGate or TiDB with TiFlash only when datasets exceed 1 TiB, online DDL blocks traffic, or single-primary write IOPS saturates despite read offload.
 
 > **Prerequisite:** Basic knowledge of MySQL replication, sharding concepts, and Go database connectivity.
 
