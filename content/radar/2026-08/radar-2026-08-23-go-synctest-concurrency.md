@@ -20,8 +20,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-08/go-synctest-concurrency/"
 keywords: ["go synctest testing", "go 1.25 synctest bubble", "deterministic concurrency golang", "fake clock testing go", "eliminate flaky tests go"]
 ---
 
-# Tech Radar: Deterministic Concurrency Testing with Go 1.25 testing/synctest
-
 > **Answer-first:** The standard library testing synctest package in Go 1.25 eliminates flaky concurrency tests by isolating goroutines inside a deterministic concurrency bubble governed by a synthetic clock. Virtual time advances instantaneously whenever all bubble goroutines become durably blocked, reproducing multi step race conditions, exponential backoff retries, and lease timeouts in 2ms without fragile sleep delays.
 
 > **Prerequisite:** Readers should have production experience with Go's M:N runtime scheduler (`G-M-P` model), goroutine lifecycle states (`_Grunnable`, `_Grunning`, `_Gwaiting`, `_Gsyscall`), channel and `select` synchronization internals, `context.Context` cancellation propagation, and distributed resilience patterns (token-bucket rate limiters, circuit breakers, and Raft lease heartbeats).

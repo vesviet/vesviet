@@ -19,8 +19,6 @@ draft: false
 canonicalURL: "https://tanhdev.com/radar/2026-09/wasi-03-component-model-wasmtime/"
 keywords: ["wasi 0 3 component model", "wasmtime cloud native microservices", "native async stream future wasi", "webassembly interface types wit", "nanosecond ipc wasm", "wasmtime 46 benchmarks"]
 ---
-# Tech Radar: WASI 0.3 & Component Model: Polyglot Cloud-Native Wasm in 2026
-
 > **Answer-First:** Ratification of **WASI 0.3** introduces first-class asynchronous streaming (`stream<T>`, `future<T>`) into the WebAssembly Component Model. Powered by **Wasmtime 46+** and Cranelift AOT, server-side Wasm delivers **sub-millisecond cold starts (<1ms)**, **1–10MB memory footprints** (95% smaller than containers), and **nanosecond inter-component IPC**, making Wasm the premier high-density execution sandbox for cloud-native microservices and edge computing.
 
 > **Prerequisite:** Readers should understand WebAssembly fundamental execution models (linear memory, stack-based bytecode), the WebAssembly Component Model specification (WIT interfaces, canonical ABI), cloud-native runtime sandboxing (OCI containers vs microVMs vs Wasm), and systems programming in Rust and Go.

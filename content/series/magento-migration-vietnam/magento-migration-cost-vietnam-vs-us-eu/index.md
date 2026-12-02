@@ -24,8 +24,6 @@ canonicalURL: "https://tanhdev.com/series/magento-migration-vietnam/magento-migr
 
 > **Prerequisite:** Read [Part 10 — Enterprise Project Scoping](/series/magento-migration-vietnam/magento-development-in-vietnam/) and [Part 12 — Vetting Senior Go Engineers in Vietnam](/series/magento-migration-vietnam/go-engineers-vietnam-migration-vetting/).
 
-# Magento Migration Cost: Vietnam vs US/EU Team (2027 Financial Model)
-
 **Answer-first:** Migrating an enterprise Adobe Commerce / Magento 2 monolith ($20M–$150M GMV) to a composable Go microservices architecture requires an average of **6,500 to 8,800 engineering hours** over a 9-to-12 month delivery roadmap. Hiring an onshore US systems integrator (SI) at $180–$240/hour yields an all-in labor cost of **$1,170,000 to $2,112,000**. Nearshore EU agencies ($90–$140/hour) total **$585,000 to $1,232,000**. 
 
 In contrast, an elite, senior-heavy dedicated Golang engineering squad in Vietnam ($38–$52/hour blended rate) completes the identical re-architecture for **$247,000 to $457,600**—yielding a direct **72% to 78% capital saving**. When combined with the elimination of Adobe Commerce cloud licensing ($70,000–$180,000/year) and an 80% reduction in cloud hosting (slashing $14,000/month AWS bills down to $2,800/month), the full migration project reaches financial break-even within **10.8 months post-cutover**.

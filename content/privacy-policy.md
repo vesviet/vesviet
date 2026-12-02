@@ -160,11 +160,13 @@ For privacy queries, data requests, or compliance feedback:
 
 ---
 
-## 9. Browser Extensions (MarkPDF)
+## 9. Browser Extensions (MarkPDF & MarkTable)
 
-**Answer-first:** For users of our browser extensions (such as **MarkPDF - PDF to Markdown Converter** for Microsoft Edge and Google Chrome), we enforce a strict offline-first, zero-telemetry policy.
+**Answer-first:** For users of our browser extensions (**MarkPDF - PDF to Markdown Converter** and **MarkTable - Web Table & Virtual Grid to Excel** for Microsoft Edge and Google Chrome), we enforce a strict offline-first, zero-telemetry policy.
 
-- **100% Client-Side Conversion**: All PDF document parsing and text extractions are executed locally within your browser. No document content is transmitted to our servers.
+- **100% Client-Side Processing**: All PDF document parsing, DOM/grid table extraction, and exports are executed locally within your browser. Document content is never transmitted to our servers unless you explicitly configure a webhook destination.
 - **API Key Storage (BYOK)**: If you use optional AI capabilities (Google Gemini), your API key is stored strictly on your local device via `chrome.storage.local`.
 - **Zero Tracking**: We do not collect, monitor, or profile your browsing activity or document data.
-- **Dedicated Extension Policy:** For full technical details and permissions justification, please refer to our dedicated [Privacy Policy for MarkPDF](https://tanhdev.com/privacy-policy/markpdf/).
+- **Dedicated Extension Policies:**
+  - [Privacy Policy for MarkPDF](/privacy-policy/markpdf/)
+  - [Privacy Policy for MarkTable](/privacy-policy/marktable/)

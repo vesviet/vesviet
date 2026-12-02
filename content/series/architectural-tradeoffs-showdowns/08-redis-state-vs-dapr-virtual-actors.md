@@ -37,8 +37,6 @@ mermaid: true
 
 > 📖 **Series Navigation**: [← Previous Chapter: Modular Monolith vs Microservices vs SpinKube Wasm](/series/architectural-tradeoffs-showdowns/07-modular-monolith-vs-microservices-vs-spinkube-wasm/) | [Series Hub](/series/architectural-tradeoffs-showdowns/)
 
-# Part 8: Redis State Store vs Dapr Virtual Actors Showdown
-
 ---
 
 > **Answer-first:** Redis in-memory state with atomic Lua scripts achieves 3.4ms P99 at 100k+ QPS for flat caching, whereas Redlock suffers from clock drift and spinlock contention. Conversely, Dapr Virtual Actors maintain a flat 6.8ms P99 with 0.0% aborts and 87% lower RAM across 1M stateful AI agents via turn-based mailboxes, automatic state hydration, and consistent hashing placement.

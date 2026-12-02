@@ -21,8 +21,6 @@ series: ["Architectural Anti-Patterns"]
 canonicalURL: "https://tanhdev.com/posts/microservices-delusion-why-golang-modular-monolith-is-the-destination/"
 ---
 
-# Golang Modular Monolith: The Anti-Microservices Guide
-
 **Answer-first:** A Go Modular Monolith organizes distinct business domains into isolated Go packages within a single repository and deployable binary, enforcing physical compile-time boundaries via `internal/` packages while communicating through in-memory interfaces and event channels. It eliminates the 100x network latency tax, operational toil, and distributed transaction complexity of microservices while providing identical logical domain encapsulation.
 
 ```mermaid

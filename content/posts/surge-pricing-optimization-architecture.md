@@ -18,8 +18,6 @@ mermaid: true
 canonicalURL: "https://tanhdev.com/posts/surge-pricing-optimization-architecture/"
 ---
 
-# Surge Pricing Algorithm & Spatial Indexing Architecture
-
 > **Answer-first:** A **surge multiplier** is a dynamic pricing coefficient (e.g., 1.5x, 2.0x) applied to baseline fares in ride-hailing and logistics marketplaces when real-time demand exceeds available driver supply within a geospatial zone (such as an Uber H3 hexagonal cell). It restores marketplace equilibrium by attracting drivers and filtering price-sensitive requests.
 
 Why is it that every time it rains, ride-hailing fares double, or even triple? It's not a human operator manually adjusting the prices behind a desk. Rather, it's the result of an incredibly sophisticated Stream Processing engine running in the background executing the **surge pricing algorithm**.

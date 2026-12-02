@@ -21,8 +21,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-10/radar-2026-10-05-kratos-dapr-mi
 keywords: ["kratos v2 9 clean architecture", "dapr 1 15 virtual actors go", "dapr durable workflows saga", "go 1 25 microservices", "wire compile time dependency injection", "grpc http dual protocol"]
 ---
 
-# Tech Radar: Kratos v2.9 & Dapr 1.15: Virtual Actors, Distributed Workflows & Resilience Patterns for High-Throughput Microservices in Go 1.25
-
 > **Answer-First:** Building high-throughput microservices capable of exceeding 150K RPS requires decoupling business domain logic from distributed infrastructure complexity. Go 1.25 combined with Kratos v2.9 establishes strict Clean Architecture boundaries with zero database leakage, while Dapr 1.15 offloads virtual actor concurrency, durable workflow sagas, and state resilience to high-performance localhost sidecars, reducing distributed coordination latency by 68% and eliminating manual mutex deadlocks.
 
 > **Prerequisite:** Readers should possess solid foundations in Go 1.25+ concurrency primitives (goroutines, channels, sync.Mutex), microservice clean architecture (Kratos layout, domain layer isolation), and containerized distributed systems (Kubernetes, Dapr sidecar runtime, gRPC/Protobuf contracts).

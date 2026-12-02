@@ -25,8 +25,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/cloudflare-d1-durable-objects-realtime-cart/"
 ---
 
-# Cloudflare D1 + Durable Objects: Building a Real-Time Cart
-
 > **Answer-first:** Building a real-time e-commerce cart on Cloudflare Workers utilizes Durable Objects as single-writer transactional actors for strongly consistent session state and Cloudflare D1 SQLite for low-latency globally replicated order persistence. This edge-native architecture eliminates distributed Redis cluster overhead, guarantees race-free inventory reservations, and reduces cross-device synchronization latency below fifteen milliseconds across three hundred edge PoPs.
 
 > **Prerequisite:** Practical proficiency in TypeScript 5.5+, Cloudflare Workers runtime (workerd), Actor concurrency models, Durable Objects SQLite transactional storage, and distributed edge state synchronization patterns.

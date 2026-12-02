@@ -21,8 +21,6 @@ aliases:
   - /radar/2026-11/tech-radar-november-2026-digest/
   - /radar/2026-11/tech-radar-digest-november-2026/
 ---
-# Tech Radar Digest November 2026: Agentic Memory Architecture, Consolidation Pipelines & Context Window Economics
-
 > **Answer-First:** The November 2026 Tech Radar establishes governed agentic memory as the production battleground for AI agent swarms. The adopted pattern is a four-tier memory taxonomy (working / episodic / semantic / procedural) backed by hybrid vector+graph retrieval, an asynchronous consolidation pipeline with dedup-conflict-decay stages, and a hard token-budget governor capping memory replay at 15–20% of the context window — cutting swarm token spend 4.2x while holding retrieval precision at 0.91.
 
 ---

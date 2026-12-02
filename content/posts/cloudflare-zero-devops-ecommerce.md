@@ -25,8 +25,6 @@ aliases:
   - /posts/cloudflare-zero-devops-ecommerce-architecture/
 ---
 
-# Zero DevOps E-commerce with Cloudflare Workers & Turborepo
-
 **Answer-first:** Cloudflare Zero DevOps architecture deploys e-commerce storefronts on edge Workers, D1 SQL, and KV caches, bypassing traditional server provisioning while achieving sub-50ms global response times. 
 
 For a stateful edge checkout pattern, pair it with [Cloudflare D1 and Durable Objects for real-time carts](/posts/cloudflare-d1-durable-objects-realtime-cart/).

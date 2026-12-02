@@ -40,8 +40,6 @@ mermaid: true
 
 > 📖 **Series Navigation**: [← Previous Chapter: Part 9 — Cookie vs. SessionStorage vs. LocalStorage](/series/architectural-tradeoffs-showdowns/09-cookie-vs-sessionstorage-vs-localstorage/) | [Next Chapter: Part 11 — Client-Side Rendering (CSR) vs. Server-Side Rendering (SSR) in the Modern AI Era →](/series/architectural-tradeoffs-showdowns/11-client-side-rendering-csr-vs-server-side-rendering-ssr-ai-era/) | [Series Hub](/series/architectural-tradeoffs-showdowns/)
 
-# Part 10: Envoy Gateway vs. Cilium eBPF Service Mesh: Kernel Performance & Layer 7 Governance Showdown
-
 > **Answer-first:** Envoy Gateway excels as a North-South Edge API Gateway with dedicated Envoy pods for advanced L7 policies (WAF, JWT, rate limiting, AI token quotas). Cilium eBPF dominates East-West cluster networking by bypassing the TCP/IP stack via `sockops` and cutting 92% RAM with node-level Envoy daemons. The 2026 standard combines both.
 
 > **Prerequisite:** Deep knowledge of Kubernetes networking (CNI, Ingress, Gateway API), Linux kernel network stack, eBPF socket layer redirection, and mTLS service mesh.

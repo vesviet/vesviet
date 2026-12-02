@@ -21,8 +21,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-11/radar-2026-11-10-composable-ban
 keywords: ["composable banking architecture", "double entry ledger concurrency", "hot account sharding", "bian service domains", "optimistic sub ledger sharding", "postgresql for update nowait ledger", "uuidv7 idempotency banking", "tidb vs tigerbeetle vs postgresql ledger"]
 ---
 
-# Tech Radar: Composable Banking & Double-Entry Ledger Concurrency: BIAN Service Domains, Optimistic Sub-Ledger Hot-Account Sharding & Deterministic ACID Locking at 50K TPS
-
 > **Answer-first:** Legacy core banking ledgers collapse under hot account lock contention above five hundred transactions per second. Modern composable banking architectures adopt BIAN service domains, partitioning high velocity settlement accounts into sixteen optimistic sub ledger buckets with deterministic lock ordering and monotonic UUIDv7 idempotency guards to sustain fifty thousand ACID postings per second with zero drift.
 
 > **Prerequisite:** Readers should be familiar with distributed banking domain decomposition (see our flagship [Banking Microservices Architecture & Core Ledger Deep Dive](/posts/banking-microservices-architecture/)), durable saga orchestration and compensation boundaries (see [Distributed Saga Orchestration with Dapr & Temporal](/posts/dapr-workflow-saga-orchestration-guide/)), production Golang service resilience (see [Go Microservices Production Playbook](/posts/go-microservices/)), and zero-trust workload identity (see [Zero-Trust Service Mesh Security with SPIFFE/SPIRE](/posts/zero-trust-service-mesh-security-spiffe-spire-istio-golang/)).

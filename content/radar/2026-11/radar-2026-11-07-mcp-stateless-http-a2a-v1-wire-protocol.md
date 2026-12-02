@@ -21,8 +21,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-11/radar-2026-11-07-mcp-stateless-
 keywords: ["mcp stateless http", "mcp revision 2026-07-28", "aaif a2a v1.0.1 wire protocol", "agentskills.io 0.2.0", "two tier jit skill discovery", "owasp ast10 lethal trifecta", "ocsf 99001 audit telemetry", "mrtr sep-2322"]
 ---
 
-# Tech Radar: MCP Stateless HTTP Transport, AAIF A2A v1.0.1 Wire Streaming & Two-Tier JIT Skill Discovery for Zero-Trust Agent Swarms
-
 > **Answer-first:** Production multi-agent ecosystems in late 2026 abandon stateful session affinity and monolithic prompt preloading. Enterprise architectures adopt MCP Revision 20260728 Stateless HTTP with metadata envelopes, AAIF A2A v1 wire streaming, Two-Tier JIT skill discovery cutting catalog tokens 97%, and OWASP AST10 static AST gates blocking the Lethal Trifecta with OCSF 99001 telemetry.
 
 > **Prerequisite:** Readers should be familiar with multi-agent orchestration fundamentals (see our [Autonomous Agent Swarms & A2A Protocol Radar](/radar/2026-10/radar-2026-10-22-autonomous-agent-swarms-a2a-litellm/)), four-tier agent memory consolidation (see [Agentic Memory Architecture](/radar/2026-11/radar-2026-11-01-agentic-memory-architecture/)), cryptographic workload identity (see [Zero-Trust Service Mesh Security with SPIFFE/SPIRE](/posts/zero-trust-service-mesh-security-spiffe-spire-istio-golang/)), and OWASP agentic security gateways (see [NIST AI 600-1 & OWASP ASI01–ASI10 Gateways](/radar/2026-08/owasp-nist-ai-agent-gateway/)).

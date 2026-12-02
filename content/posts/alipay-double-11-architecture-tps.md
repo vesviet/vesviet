@@ -30,8 +30,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/alipay-double-11-architecture-tps/"
 ---
 
-# Alipay Double 11: 544,000 TPS Architecture Explained
-
 > **Answer-first:** Alipay sustains 544,000 payment TPS and 61 million database QPS using cell-based Local Deployment Center (LDC) unitization, OceanBase LSM-tree Paxos consensus engine, memory-first hot-merchant account sharding, and RocketMQ two-phase transactional messaging. This architecture achieves zero transaction loss with RPO=0 and automated sub-minute failover RTO<30s across distributed multi-datacenter regions during peak Double 11 shopping spikes.
 
 > **Prerequisite:** In-depth knowledge of distributed consensus protocols (Multi-Paxos, Raft), database storage engines (LSM-trees vs B-Trees), two-phase commit (2PC) messaging mechanics, and cell-based unitization routing topologies.

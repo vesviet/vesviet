@@ -28,8 +28,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/banking-microservices-architecture/"
 ---
 
-# Banking Microservices in Go: Saga & Event Sourcing
-
 > **Answer-First:** Banking microservices architecture in Go enforces strict bounded context isolation, double-entry immutable ledgers, and distributed Saga orchestration to guarantee zero financial data loss. By combining optimistic concurrency control, transactional outbox event streams, and SPIFFE/SPIRE zero-trust mutual TLS, financial platforms process over 10,000 TPS while maintaining sub-10ms latency and strict PCI-DSS v4.0 regulatory compliance.
 
 > **Prerequisite:** Readers should possess solid foundations in relational database transactions (ACID, isolation levels, row locks), distributed systems primitives (Saga patterns, outbox pattern, idempotency keys), and Go concurrency patterns (goroutines, contexts, connection pooling). 

@@ -20,8 +20,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-09/sglang-eagle-2-speculative-deco
 keywords: ["sglang eagle 2 speculative decoding", "speculative decoding tree attention", "llm inference acceleration h100", "multi layer feature drafter", "dynamic tree draft expansion"]
 ---
 
-# Tech Radar: SGLang EAGLE-2: Speculative Decoding & Tree-Attention Latency Acceleration
-
 > **Answer-First:** SGLang's native EAGLE-2 implementation establishes the 2026 state-of-the-art for autoregressive latency acceleration, overcoming the memory-bandwidth wall (<1 FLOP/byte) by combining lightweight multi-layer feature extrapolation with dynamic tree-attention verification. On 8x NVIDIA H100 GPU clusters, EAGLE-2 achieves an empirical **2.5x to 3.5x generation speedup** and reduces Time-Per-Output-Token from 35.7ms to 11.6ms on Llama-3-70B, with mathematically zero output distribution degradation.
 
 > **Prerequisite:** Readers should understand Transformer autoregressive decoding mechanics (arithmetic intensity under single-token generation, KV cache memory footprint), basic speculative decoding principles (draft-and-verify loops), and GPU runtime profiling (CUDA event queries, Tensor Core saturation, and PyTorch/Triton kernel execution).
@@ -43,7 +41,10 @@ justification: "Empirically verified across Llama-3-70B and DeepSeek-Coder-33B o
 
 Large language model inference is characterized by two distinct computational phases: the **Prefill Phase** and the **Decode Phase**. During Prefill, prompt tokens are processed concurrently in compute-dense matrix multiplications, fully saturating modern GPU Tensor Cores. However, during the sequential Decode Phase, generation is strictly memory-bandwidth bound:
 
-$$	ext{Arithmetic Intensity} = rac{	ext{FLOPs}}{	ext{Bytes Transferred}} pprox rac{2 	imes P 	imes B}{2 	imes P + 2 	imes B 	imes L 	imes N 	imes d_{	ext{head}} 	imes n_{	ext{heads}}} < 1.0 \, rac{	ext{FLOP}}{	ext{Byte}}$$
+$$	ext{Arithmetic Intensity} = 
+rac{	ext{FLOPs}}{	ext{Bytes Transferred}} pprox 
+rac{2 	imes P 	imes B}{2 	imes P + 2 	imes B 	imes L 	imes N 	imes d_{	ext{head}} 	imes n_{	ext{heads}}} < 1.0 \, 
+rac{	ext{FLOP}}{	ext{Byte}}$$
 
 where $P$ is parameter count, $B$ is batch size, and $L$ is sequence length. For single-request interactive workloads ($B = 1$), an NVIDIA H100 GPU with 3.35 TB/s HBM3 bandwidth achieves fewer than 45 tokens per second on an unquantized 70-billion-parameter model, leaving over 90% of its FP16/FP8 Tensor Core compute capacity entirely idle.
 

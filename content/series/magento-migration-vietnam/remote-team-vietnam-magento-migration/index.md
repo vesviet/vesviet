@@ -24,8 +24,6 @@ canonicalURL: "https://tanhdev.com/series/magento-migration-vietnam/remote-team-
 
 > **Prerequisite:** Read [Part 12 — Vetting Senior Go Engineers in Vietnam](/series/magento-migration-vietnam/go-engineers-vietnam-migration-vetting/) and [Part 13 — Magento Migration Cost Model](/series/magento-migration-vietnam/magento-migration-cost-vietnam-vs-us-eu/).
 
-# Managing Vietnam Engineers Through a Magento Migration (2027 Remote Operating Model)
-
 **Answer-first:** Successfully managing a remote engineering squad in Vietnam (GMT+7) from North America or Western Europe requires converting the 11-to-15 hour timezone difference from a communication hurdle into a competitive **24-hour Follow-The-Sun development engine**. By establishing an **Asynchronous-First Governance Model**—anchored by version-controlled Architecture Decision Records (ADRs), a daily 90-minute synchronous overlap window (08:00–09:30 VN / 17:00–18:30 PT), and automated CI/CD shadow testing gates—engineering leaders eliminate blocked workflows and sustain rapid delivery cadence.
 
 ---

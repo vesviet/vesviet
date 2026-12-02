@@ -25,8 +25,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/go-mcp-server-development-production-guide/"
 ---
 
-# Build Production Go MCP Servers: The Definitive Guide
-
 **Answer-first:** Developing production-grade Go Model Context Protocol (MCP) servers requires structured JSON-RPC handlers, SSE transport gateways, OAuth 2.1 authentication, and gVisor container sandboxing. 
 
 ---

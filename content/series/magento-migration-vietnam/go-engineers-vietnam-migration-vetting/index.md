@@ -27,8 +27,6 @@ aliases:
 
 > **Prerequisite:** Read [Part 11 — Deconstructing the Ecosystem by Domain](/series/magento-migration-vietnam/deconstructing-ecommerce-service-details-domain/) for service boundaries.
 
-# Vetting Go Engineers in Vietnam: 5 Production Migration Scenarios
-
 **Answer-first:** Vetting senior Go engineers for a Magento re-architecture project requires evaluating **distributed systems migration competency** rather than basic greenfield syntax or algorithmic trivia. Technical interview scorecards must stress-test five concrete production scenarios: **1) Distributed Saga Rollbacks** during gateway failures, **2) Debezium CDC Event Deduplication**, **3) Zero-Downtime Dual-Write Identity Mapping (`magento_id_map`)**, **4) Redis Distributed Locking against Flash Sale Overselling**, and **5) Zero-Allocation Memory Pooling** under 10,000 concurrent goroutines.
 
 A developer who can write a clean Go REST API from scratch is not necessarily qualified to dismantle a live, high-volume Magento monolith.

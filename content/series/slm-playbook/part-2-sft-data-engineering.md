@@ -25,8 +25,6 @@ keywords: ["sft data curation", "neftune embedding noise", "semdedup deduplicati
 
 ---
 
-# Part 2: SFT Data Engineering: NEFTune & Synthetic Curation
-
 > **Answer-first:** Supervised Fine-Tuning data engineering dictates 90% of SLM performance. Following the LIMA paradigm, 3,500 curated instruction samples outperform 100,000 noisy scraped records. Injecting uniform embedding noise via NEFTune provides an 18.4% AlpacaEval gain against rote memorization, while SemDeDup clustering eliminates 45% semantic redundancy without accuracy loss, cutting GPU training hours by 50%.
 
 > **Prerequisite:** Read [Part 1: Hybrid AI Architecture & Self-Hosting vLLM](/series/slm-playbook/part-1-slm-hybrid-architecture/) for inference routing and self-hosted gateway topology.

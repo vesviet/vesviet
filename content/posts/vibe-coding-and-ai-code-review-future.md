@@ -18,8 +18,6 @@ mermaid: true
 canonicalURL: "https://tanhdev.com/posts/vibe-coding-and-ai-code-review-future/"
 ---
 
-# What is Vibe Coding? Why AI Code Review is the Future
-
 **Answer-first:** Vibe coding accelerates prototype development through AI generation, shifting engineering effort toward automated AST code review, security auditing, and architectural quality governance. 
 
 In February 2025, Andrej Karpathy, former Tesla AI Lead and OpenAI co-founder, tweeted a phrase that would define a new paradigm in software development: 

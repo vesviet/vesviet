@@ -24,7 +24,6 @@ series: ["core-banking-developer"]
 
 > **Prerequisite:** Solid foundation in financial messaging protocols, XML/JSON schema validation, ISO standards taxonomy, and inter-bank clearing flows.
 
-# Part 5: ISO 8583 & ISO 20022 Core Banking Standards
 > **Answer-first:** Integrating core banking platforms with international payment networks requires implementing the ISO 20022 messaging standard using strict XML schemas, validating pacs.008 customer credit transfers, pacs.002 payment status reports, and pain.001 customer payments to achieve seamless interoperability with SWIFT MX rails, national automated clearing houses, and instant settlement systems.
 
 ---

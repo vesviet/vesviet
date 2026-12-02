@@ -111,7 +111,28 @@
 </script>
 {{ end }}
 
-<!-- Schema.org — Site-wide graph (Person + WebSite + SearchAction) -->
+<!-- Schema.org — Site-wide graph (Person + Organization + WebSite + SearchAction) -->
+{{- $organization := dict
+  "@type" "Organization"
+  "@id" "https://tanhdev.com/#organization"
+  "name" "TanhDev"
+  "url" "https://tanhdev.com/"
+  "logo" (dict
+    "@type" "ImageObject"
+    "url" "https://tanhdev.com/vesviet.png"
+    "width" 240
+    "height" 240
+  )
+  "founder" (dict
+    "@type" "Person"
+    "@id" "https://tanhdev.com/#person"
+  )
+  "sameAs" (slice
+    "https://www.linkedin.com/in/vesviet"
+    "https://github.com/vesviet"
+    "https://dev.to/vesviet"
+  )
+-}}
 {{- $website := dict
   "@type" "WebSite"
   "@id" "https://tanhdev.com/#website"
@@ -119,8 +140,8 @@
   "name" .Site.Title
   "description" .Site.Params.description
   "publisher" (dict
-    "@type" "Person"
-    "@id" "https://tanhdev.com/#person"
+    "@type" "Organization"
+    "@id" "https://tanhdev.com/#organization"
   )
   "potentialAction" (dict
     "@type" "SearchAction"
@@ -183,7 +204,7 @@
 -}}
 {{- $siteGraph := dict
   "@context" "https://schema.org"
-  "@graph" (slice $website $person)
+  "@graph" (slice $website $organization $person)
 -}}
 <script type="application/ld+json">
 {{ $siteGraph | jsonify (dict "indent" "  ") | safeJS }}
@@ -206,10 +227,6 @@
   "name" .Title
   "description" .Description
   "url" .Permalink
-  "author" (dict
-    "@type" "Person"
-    "@id" "https://tanhdev.com/#person"
-  )
   "itemListElement" $items
 -}}
 <script type="application/ld+json">
@@ -325,9 +342,9 @@
 </script>
 {{- end }}
 
-{{- if and .IsPage .File (or (eq .Section "posts") (eq .Section "series") (eq .Section "radar")) }}
+{{- if and .IsPage .File (or (eq .Section "posts") (eq .Section "series") (eq .Section "radar") (eq .File.ContentBaseName "reading-map")) }}
 {{- $isTech := or (intersect .Params.categories (slice "Architecture" "Backend" "Engineering" "DevOps" "System Design" "Machine Learning" "AI" "Golang" "Microservices" "Distributed Systems")) (findRE "(?i)(vs|comparison|benchmark|architecture|guide|blueprint)" .Title) -}}
-<!-- Schema.org — Article / TechArticle for /posts/*, /series/*/part-*, /radar/* (E-E-A-T + Rich Results) -->
+<!-- Schema.org — Article / TechArticle for /posts/*, /series/*/part-*, /radar/*, /reading-map/ (E-E-A-T + Rich Results) -->
 {{- $imgUrl := "https://tanhdev.com/vesviet.png" -}}
 {{- with .Params.cover.image -}}
   {{- if (urls.Parse .).IsAbs -}}
@@ -338,7 +355,7 @@
 {{- end -}}
 {{- $articleType := "Article" -}}
 {{- if $isTech -}}
-  {{- $articleType = "TechArticle" -}}
+  {{- $articleType = (slice "TechArticle" "Article") -}}
 {{- end -}}
 {{- $articleDesc := .Summary -}}
 {{- with .Description -}}

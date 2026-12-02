@@ -24,7 +24,6 @@ series: ["core-banking-developer"]
 
 > **Prerequisite:** Proficiency in database schema design (PostgreSQL), atomic transactions, ACID guarantees, and general ledger chart of accounts.
 
-# Double-Entry Bookkeeping: Core Banking Ledger Guide
 > **Answer-first:** The double-entry general ledger forms the immutable mathematical foundation of core banking systems, enforcing the strict financial accounting invariant that total debits must equal total credits across all multi-currency journal postings, preventing financial discrepancies, ledger drift, and fraudulent balance manipulation through append-only database transaction logs and cryptographically verified audit trails.
 
 ---

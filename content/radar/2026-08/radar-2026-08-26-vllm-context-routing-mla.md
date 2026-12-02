@@ -20,8 +20,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-08/vllm-context-routing-mla/"
 keywords: ["vllm context aware routing", "multi head latent attention mla", "kv cache compression gpu", "ai agent inference latency ttft", "kubernetes prefix routing vllm"]
 ---
 
-# Tech Radar: vLLM Context-Aware Routing & MLA KV Cache Architecture
-
 > **Answer-first:** Multi Head Latent Attention combined with Context Aware Prefix Routing in vLLM eliminates the GPU memory bandwidth wall during multi turn autonomous agent execution loops. Compressing Key and Value states into 512 dimensional latent vectors and routing shared prefix requests via bounded load consistent hashing reduces VRAM footprint by 75% and cuts TTFT to 165ms.
 
 > **Prerequisite:** Readers should be familiar with Transformer self-attention matrix mechanics, Rotary Position Embeddings (RoPE), GPU High-Bandwidth Memory (HBM) memory hierarchies, vLLM PagedAttention block allocation, and Layer-7 consistent-hash routing in Kubernetes.

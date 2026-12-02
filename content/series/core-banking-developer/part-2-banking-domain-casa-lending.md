@@ -24,7 +24,6 @@ series: ["core-banking-developer"]
 
 > **Prerequisite:** Knowledge of retail banking financial instruments, compound interest formulas, loan amortization mechanics, and state machine architecture.
 
-# Core Banking Domain Modeling: CIF, CASA & Lending Guide
 > **Answer-first:** CASA deposit engines and lending subsystems govern real-time customer account balances, overdraft protection facilities, and automated loan amortization calculations, utilizing high-precision fixed-point decimal arithmetic, daily compound interest accrual algorithms, and deterministic repayment state machines that eliminate floating-point rounding errors and ensure full regulatory compliance with central banking accounting standards reliably.
 
 ---

@@ -36,8 +36,6 @@ mermaid: true
 
 [← Previous Chapter: Part 6 — Apache Kafka vs. NATS JetStream](/series/architectural-tradeoffs-showdowns/06-apache-kafka-vs-nats-jetstream/) | [Series Hub](/series/architectural-tradeoffs-showdowns/) | [Next Chapter: Part 8 — Redis Distributed State vs. Dapr Virtual Actors →](/series/architectural-tradeoffs-showdowns/08-redis-state-vs-dapr-virtual-actors/)
 
-# Part 7: Modular Monolith vs. Microservices vs. SpinKube Wasm Showdown
-
 ---
 
 > **Answer-first:** Modular Monoliths deliver unmatched developer velocity, zero-latency in-memory calls (~0.5ns), and local ACID transactions for small-to-medium teams. Containerized Microservices provide independent deployments and polyglot boundaries at the cost of high network serialization and memory overhead. SpinKube WebAssembly represents the next paradigm, achieving sub-millisecond cold starts, 100x container density, and 75% FinOps savings.

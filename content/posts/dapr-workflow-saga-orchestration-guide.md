@@ -27,8 +27,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/dapr-workflow-saga-orchestration-guide/"
 ---
 
-# Dapr Workflow Go Tutorial: Orchestrated Saga Pattern
-
 **Answer-first:** Dapr Workflow simplifies Saga orchestration in Go by maintaining deterministic state transitions, automated retry policies, and compensating transaction execution for long-running microservice workflows. 
 
 - Compensation handlers configuration in Dapr to guarantee atomic rollback.

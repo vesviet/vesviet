@@ -18,8 +18,6 @@ cover:
   relative: false
 ---
 
-# Zero-Trust Service Mesh Security in Go: SPIFFE/SPIRE & Istio
-
 > **Answer-first:** Zero-trust service mesh security in Go enforces cryptographic workload identities using SPIFFE/SPIRE kernel attestation (cgroups, namespaces, image digests) and Istio STRICT mTLS, eliminating static credentials. Rotating short-lived X.509 SVID certificates in memory every hour guarantees zero downtime, while fine-grained AuthorizationPolicy rules restrict inter-service communication to least-privilege paths complying with PCI-DSS 4.0 requirements.
 
 > **Prerequisite:** Production familiarity with Kubernetes ServiceAccount tokens, Linux kernel cgroups and process namespaces, TLS 1.3 mutual authentication handshakes, and Go 1.25 network programming with gRPC transport. 

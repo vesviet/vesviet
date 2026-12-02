@@ -19,8 +19,6 @@ draft: false
 canonicalURL: "https://tanhdev.com/radar/2026-09/deepseek-v3-multi-head-latent-attention/"
 keywords: ["deepseek v3 multi head latent attention", "mla kv cache compression", "low rank key value projection", "decoupled rope attention", "llm inference vram optimization"]
 ---
-# Tech Radar: DeepSeek-V3 Multi-Head Latent Attention (MLA) Architecture & KV Cache Compression
-
 > **Answer-First:** DeepSeek-V3's Multi-Head Latent Attention (MLA) overcomes inference memory bandwidth bottlenecks by projecting Keys and Values into a low-rank latent compressed space (d_c = 512). MLA achieves a **75% VRAM reduction** versus MHA/GQA while preserving full attention expressive capacity via Decoupled Rotary Position Embedding (RoPE), enabling 4x larger batch sizes on standard GPU clusters.
 
 > **Prerequisite:** Readers should possess a rigorous understanding of multi-head self-attention mathematics (query-key-value projections, attention score matrices, softmax scaling), Rotary Position Embedding (RoPE) mechanisms, GPU memory bandwidth limits during autoregressive decoding, and distributed MoE architectures.

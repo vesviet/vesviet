@@ -24,8 +24,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/order-fulfillment-algorithm-warehouse-last-mile/"
 ---
 
-# Order Fulfillment Algorithm: Warehouse to Last-Mile
-
 **Answer-first:** E-commerce order fulfillment engines optimize cross-regional delivery through a **4-stage algorithmic pipeline**: real-time Available-to-Promise (ATP) soft reservations in Redis, multi-warehouse constraint optimization minimizing distance and split-shipment penalties in Go, warehouse wave picking route heuristics, and last-mile Capacitated Vehicle Routing (CVRP) with Time Windows via Google OR-Tools.
 
 ```mermaid

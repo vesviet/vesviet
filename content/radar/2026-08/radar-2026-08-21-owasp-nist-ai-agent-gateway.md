@@ -17,8 +17,6 @@ aliases:
   - /radar/owasp-nist-ai-agent-gateway/
 canonicalURL: "https://tanhdev.com/radar/2026-08/owasp-nist-ai-agent-gateway/"
 ---
-# Tech Radar: NIST AI 600-1 & OWASP ASI01–ASI10 — Hardening Enterprise Agent Gateways in Kubernetes
-
 > **Answer-First:** Deploying autonomous AI agent swarms into enterprise Kubernetes clusters demands transitioning from *Least Privilege* to **Least Agency**. Unifying **NIST AI 600-1** with **OWASP ASI Top 10** enforces 4-tier defense: L7 Gateway API with CEL for tool sanitization, SPIFFE/SPIRE for ephemeral NHI mTLS attestation, and Cilium Tetragon eBPF for real-time kernel syscall termination (`SIGKILL < 15µs`).
 
 > **Prerequisite:** Production familiarity with Kubernetes Gateway API v1.2+, Envoy External Processing (`ext_proc`) gRPC filters in Go 1.25+, SPIFFE/SPIRE X.509 SVID workload identity attestation, Redis 7.4 Lua atomic scripting, and Linux kernel eBPF kprobe/tracepoint security via Cilium Tetragon.

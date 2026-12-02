@@ -51,8 +51,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/building-custom-kubernetes-operators-ebpf-golang-cilium/"
 ---
 
-# Custom Kubernetes Operators in Go: Kubebuilder & eBPF
-
 > **Answer-first:** Building custom Kubernetes operators in Go with eBPF and Cilium enables kernel-level network packet filtering, zero-overhead observability tracing, and dynamic security policy enforcement without sidecar proxy latency. Running these eBPF-powered controllers streams telemetry directly through lockless kernel ring buffers, enforces wire-speed Cilium XDP packet filters, and drives declarative security state synchronization through idempotent Kubebuilder reconciliation loops.
 
 > **Prerequisite:** Proficiency in Go 1.25+, Linux kernel fundamentals (kprobes/tracepoints), Kubernetes CRDs, and Kubebuilder v4 controller architecture.

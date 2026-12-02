@@ -27,8 +27,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/deploying-astro-on-cloudflare-full-stack-edge-architecture/"
 ---
 
-# Deploy Astro on Cloudflare Pages: Full-Stack Edge Architecture
-
 > **Answer-first:** Deploying Astro v5 on Cloudflare Pages and Workers unifies static content delivery with serverless edge compute, eliminating origin servers and cold-start latency. By combining V8 isolate runtimes, serverless D1 SQLite databases, zero-egress R2 object storage, and Pagefind client-side search, this full-stack edge architecture achieves sub-30ms global TTFB, infinite horizontal scalability, and near-zero infrastructure hosting costs.
 
 > **Prerequisite:** Familiarity with modern frontend frameworks (Astro/React), DNS routing fundamentals, and serverless edge computing paradigms (Cloudflare Workers/Pages).

@@ -18,8 +18,6 @@ cover:
   relative: false
 ---
 
-# High-throughput Go Framework Benchmarks: Gin, Fiber, Kratos
-
 > **Answer-first:** Fiber and Gin are high-performance Go web frameworks with distinct architectures: Fiber uses `fasthttp` and `sync.Pool` memory pooling to achieve zero-allocation HTTP throughput (85,200 TPS), while Gin uses standard `net/http` (42,500 TPS) for complete ecosystem compatibility, native HTTP/2, and standard Go context safety without concurrent buffer reuse risks.
 
 ## The Testing Methodology (Beyond Hello World)

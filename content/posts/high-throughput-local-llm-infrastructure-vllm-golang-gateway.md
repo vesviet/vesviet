@@ -49,8 +49,6 @@ aliases:
   - /research/high-throughput-local-llm-infrastructure-vllm-golang-gateway/
 ---
 
-# High-Throughput Local LLM Gateway: Go & vLLM Blueprint
-
 **Answer-first:** High-throughput local LLM infrastructure pairs vLLM continuous batching inference servers with a Go API gateway for dynamic request queuing, load balancing, and token rate limiting. 
 
 > **Key Takeaways**

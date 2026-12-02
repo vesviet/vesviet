@@ -22,8 +22,6 @@ aliases:
   - /posts/laravel-vs-golang-when-to-add-features/
 ---
 
-# Laravel vs Golang: When Should You Extract Microservices into Go?
-
 Every CTO and Lead Architect running a successful PHP/Laravel system faces a thorny question at the moment the business enters hypergrowth:
 
 > *"Our current Laravel system is slowing down under load in several modules. Should we keep writing new features on Laravel, or is this the moment we must extract microservices into Golang?"*

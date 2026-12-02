@@ -21,8 +21,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-10/cilium-tetragon-ebpf-ai-agent-s
 keywords: ["cilium 1 17 ebpf", "tetragon 1 4 zero trust", "ebpf ai agent security", "sidecarless service mesh sockops", "kernel space tracingpolicy sigkill"]
 ---
 
-# Tech Radar: Cilium 1.17 & Tetragon 1.4: In-Kernel eBPF Observability, Sidecarless Service Mesh & Zero-Trust Sandboxing for Autonomous AI Agents
-
 > **Answer-First:** Deploying autonomous AI agent swarms with dynamic tool execution creates severe remote code execution exposure. Cilium 1.17 replaces high-overhead Envoy sidecars with in-kernel sockops socket splicing, reducing P99 latency by 92.3% to 1.12ms under 100K RPS. Concurrently, Tetragon 1.4 intercepts sys_enter_execve within the Linux 6.8 kernel, delivering synchronous SIGKILL termination in under 12 microseconds.
 
 > **Prerequisite:** Readers should possess solid foundations in Linux kernel architecture (eBPF bytecode, kprobes, LSM, socket buffers), container networking (CNI, iptables, veth pairs), and Kubernetes workload security (cgroup v2, Pod Security Standards, SPIFFE/SPIRE identity attestation).

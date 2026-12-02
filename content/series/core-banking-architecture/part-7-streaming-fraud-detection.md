@@ -22,8 +22,6 @@ mermaid: true
 
 > **Series Navigation:** This is Part 7 of the **Core Banking Systems Architecture Masterclass**. [← Previous: Part 6 — FAPI 2.0 Security](/series/core-banking-architecture/part-6-fapi-2-api-security/) | [Master Curriculum Hub](/series/core-banking-architecture/) | [Next: Part 8 — QA & SDET Testing Handbook →](/series/core-banking-architecture/part-8-qa-sdet-handbook/) | [Core Banking Hub](/posts/banking-microservices-architecture/) | [Alipay High-Concurrency Architecture](/posts/alipay-double-11-architecture-tps/)
 
-# Part 7: Streaming Fraud Detection: Go 1.25 Engine, Flink CEP & RocksDB
-
 > **Answer-first:** Modern core banking fraud systems deploy a dual-layer defense topology: an inline Go wire micro-engine evaluating lock-free sliding velocity windows under 2 milliseconds directly in payment authorization, paired with an asynchronous Apache Flink CEP cluster backed by RocksDB state for multi-week behavioral mining. This architecture intercepts account takeover and money mule routing inline before funds settle across instant clearing rails.
 
 > **Prerequisite:** Practical familiarity with real-time stream processing, sliding window semantics, and low-latency state backends (RocksDB). Review [Part 6: FAPI 2.0 Security Profile](/series/core-banking-architecture/part-6-fapi-2-api-security/) and our [Alipay High-Concurrency Architecture](/posts/alipay-double-11-architecture-tps/).

@@ -27,8 +27,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/generative-ui-with-mcp-ai-native-frontend/"
 ---
 
-# Generative UI with MCP: Architecting AI-Native Frontends
-
 > **Answer-first:** Generative UI powered by Model Context Protocol (MCP) transitions AI web applications from plain-text chat streams to dynamic, schema-driven interactive interfaces. By combining MCP's standardized JSON-RPC tools/call primitives with client-side dynamic component registries, runtime Zod schema validation, and Server-Sent Events (SSE), backend AI agents orchestrate native React components with sub-50ms render latency while preserving strict frontend security boundaries.
 
 > **Prerequisite:** Experience with modern React/Next.js architectures, JSON-RPC 2.0 protocols, and foundational understanding of LLM function calling and streaming APIs.

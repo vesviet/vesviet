@@ -20,8 +20,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/architecting-21-service-ecommerce-golang-ddd/"
 ---
 
-# Architecting 21-Service E-commerce with Golang & DDD
-
 > **Answer-first:** Architecting a 21-service Go e-commerce platform using Domain-Driven Design (DDD) separates core bounded contexts, utilizes gRPC for inter-service communication, and implements Dapr event meshes for scalable distributed transactions. Deploying this pattern enforces strict bounded context separation, eliminates cross-domain database coupling, and ensures reliable distributed transaction compensation via asynchronous Sagas.
 
 > **Prerequisite:** Deep understanding of Domain-Driven Design (DDD) bounded contexts, Go 1.25 concurrency primitives (channels, errgroup), gRPC Protobuf serialization, distributed transactions (Saga choreography), and Kubernetes container networking.

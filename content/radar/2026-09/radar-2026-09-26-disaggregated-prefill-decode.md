@@ -20,8 +20,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-09/disaggregated-prefill-decode/"
 keywords: ["disaggregated prefill decode serving", "prefill decode disaggregation", "rocev2 rdma kv cache transfer", "mooncake vllm v1 disaggregated engine", "llm inference h100 benchmark"]
 ---
 
-# Tech Radar: Disaggregated Prefill-Decode Architecture: Decoupling Compute & Memory Bandwidth via RoCEv2 KV-Transfer
-
 > **Answer-First:** Disaggregated Prefill-Decode serving establishes the 2026 enterprise LLM standard by physically decoupling compute-dense prefill nodes from memory-bandwidth-bound decode clusters. Streaming active KV caches over 400Gbps RoCEv2 fabrics with kernel-bypass RDMA slashes P99 TTFT by 11x (420ms down to 38ms), eliminates inter-request latency jitter, and scales cluster throughput 2.8x on 64x NVIDIA H100 deployments.
 
 > **Prerequisite:** Readers should possess solid foundations in distributed LLM serving architectures (continuous batching, PagedAttention, Tensor Parallelism), high-performance network protocols (RoCEv2, InfiniBand RDMA, GPUDirect RDMA zero-copy), and cluster orchestration across heterogeneous GPU nodes (NVIDIA HGX H100/H200).

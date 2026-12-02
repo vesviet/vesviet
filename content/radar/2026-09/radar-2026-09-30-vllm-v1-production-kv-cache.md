@@ -20,8 +20,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-09/vllm-v1-production-kv-cache/"
 keywords: ["vllm v1 production engine", "pagedattention v3", "distributed kv cache optimization", "dynamic chunked prefill", "rocev2 rdma kv offloading", "h100 h200 benchmark", "llm inference low latency"]
 ---
 
-# Tech Radar: vLLM v1 Production Engine Architecture & Distributed KV Cache Optimization: PagedAttention v3, Dynamic Chunked Prefill & RoCEv2 Zero-Copy Transfers
-
 > **Answer-First:** vLLM v1 re-engineers production LLM serving by replacing Python-Ray actor coordination with a zero-overhead C++ core and lock-free execution loop. Coupling PagedAttention v3, dynamic chunked prefill, and multi-tier RoCEv2 KV offloading slashes P99 TTFT by 78% (410ms to 92ms), restricts memory fragmentation to <2.4%, and boosts 8x NVIDIA H100/H200 cluster throughput by 2.7x.
 
 > **Prerequisite:** Readers should possess foundational knowledge of LLM transformer inference architectures (KV cache memory mechanics, self-attention computational bounds), familiarity with distributed tensor parallelism (vLLM engine topologies, Megatron-LM), and practical experience deploying high-performance GPU workloads (NVIDIA H100/H200, CUDA runtime, and RoCEv2 RDMA fabrics).

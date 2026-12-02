@@ -21,8 +21,6 @@ aliases:
 canonicalURL: "https://tanhdev.com/radar/2026-08/stateless-mcp-k8s-gateway/"
 keywords: ["stateless mcp 2.0", "kubernetes gateway api mcp", "agentgateway envoy filter", "spiffe spire mtls agent", "go 1.25 mcp server redis"]
 ---
-# Tech Radar: Stateless MCP 2.0 & Kubernetes Gateway API Architecture
-
 > **Answer-first:** The Model Context Protocol revision transitions tool execution to stateless JSON-RPC 2.0 over HTTP and SSE while eliminating sticky-session bottlenecks across enterprise clusters. Combined with Kubernetes Gateway API (`agentgateway`) and Redis 7.4 context hydration, this architecture horizontally scales thousands of Go 1.25 MCP server pods, enforces SPIFFE mTLS authentication, and reduces P99 latency below 12ms.
 
 > **Prerequisite:** Readers should have production familiarity with Kubernetes Gateway API v1.2+ (`GatewayClass`, `HTTPRoute`, `BackendTLSPolicy`), Envoy L7 filter chains, JSON-RPC 2.0 wire framing, SPIFFE/SPIRE X.509 SVID workload identity attestation, and concurrent network programming in Go 1.25+ and Redis 7.4 Cluster.

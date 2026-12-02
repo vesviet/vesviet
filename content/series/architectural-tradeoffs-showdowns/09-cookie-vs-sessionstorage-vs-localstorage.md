@@ -32,8 +32,6 @@ mermaid: true
 
 > 📖 **Series Navigation**: [← Previous Chapter: Redis Distributed State vs. Dapr Virtual Actors](/series/architectural-tradeoffs-showdowns/08-redis-state-vs-dapr-virtual-actors/) | [Series Hub](/series/architectural-tradeoffs-showdowns/) | [Next Chapter: Part 10 — Envoy Gateway vs. Cilium eBPF Service Mesh →](/series/architectural-tradeoffs-showdowns/10-envoy-gateway-vs-cilium-ebpf-service-mesh/)
 
-# Part 9: Cookie vs. SessionStorage vs. LocalStorage Showdown: Network Headers Tax, Tab Isolation & Token Storage Architecture
-
 > **Answer-first:** Choose **HTTP Cookies (`HttpOnly; Secure; SameSite=Strict`)** for server-authenticated sessions and SSR edge gatekeeping to eliminate XSS token theft. Use **`sessionStorage`** for tab-isolated multi-step checkouts to prevent state collision. Reserve **`localStorage`** exclusively for non-sensitive UI preferences (<50KB) to prevent synchronous main-thread I/O blocking that degrades INP. Use **IndexedDB** for large offline state.
 
 > **Prerequisite:** Solid understanding of browser security sandboxes, XSS and CSRF attack vectors, the browser event loop, and web performance metrics (INP, FCP).

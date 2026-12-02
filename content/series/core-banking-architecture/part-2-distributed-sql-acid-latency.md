@@ -22,8 +22,6 @@ mermaid: true
 
 > **Series Navigation:** This is Part 2 of the **Core Banking Systems Architecture Masterclass**. [← Previous: Part 1 — Double-Entry Ledger Schema](/series/core-banking-architecture/part-1-double-entry-ledger-schema/) | [Master Curriculum Hub](/series/core-banking-architecture/) | [Next: Part 3 — Event Sourcing & CQRS →](/series/core-banking-architecture/part-3-event-sourcing-cqrs/) | [Pillar Hub: Go Microservices Guide](/posts/go-microservices/)
 
-# Distributed SQL ACID Latency: TiDB, CockroachDB & Spanner
-
 > **Answer-first:** Distributed SQL platforms achieve horizontal write scalability and multi-region fault tolerance by pairing Multi-Raft consensus with bounded distributed clock synchronization. However, speed-of-light propagation across geographic regions imposes unavoidable 15ms to 45ms round-trip consensus latencies. Core banking architectures mitigate these penalties through locality-aware range leasing, pipelined Percolator two-phase commits, and stale follower reads for high-throughput balance inquiries.
 
 > **Prerequisite:** Practical familiarity with distributed consensus protocols (Paxos, Raft), multi-datacenter network topologies, and distributed transactions. Review [Part 1: Double-Entry Ledger Schema](/series/core-banking-architecture/part-1-double-entry-ledger-schema/) and our [Go Microservices Guide](/posts/go-microservices/).

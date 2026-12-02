@@ -26,8 +26,6 @@ cover:
   relative: false
 ---
 
-# OSRM vs GraphHopper: Routing Engine Architecture Compared
-
 > **Answer-first:** Comparing OSRM and GraphHopper shows OSRM excelling in raw speed (<2ms single queries, <20ms 100x100 matrix) via C++ Contraction Hierarchies and Linux POSIX shared memory (mmap), while GraphHopper provides flexible Java-based runtime Custom Models, turn restrictions, and multi-profile vehicle fleets. For static ride-hailing matrices, choose OSRM; for heterogeneous delivery fleets with weight/height limits, choose GraphHopper.
 
 > **Prerequisite:** Solid understanding of graph algorithms (Dijkstra, A*), Linux virtual memory management (`mmap`, POSIX shared memory), OpenStreetMap (OSM) protocol buffers (.pbf), and Go 1.25 concurrent network programming.

@@ -24,7 +24,6 @@ series: ["core-banking-developer"]
 
 > **Prerequisite:** Mastery of microservices architecture, event-driven domain modeling, Event Sourcing invariants, and distributed transaction patterns.
 
-# Banking Microservices Architecture: Event Sourcing & Saga
 > **Answer-first:** Modern core banking architecture transitions legacy monolithic mainframe deployments into decoupled event-driven microservices utilizing Event Sourcing for immutable transaction history, Command Query Responsibility Segregation (CQRS) for microsecond balance queries, and Saga Orchestration patterns with compensating transactions to guarantee eventual consistency across distributed banking sub-domains without two-phase commit overhead.
 
 ---

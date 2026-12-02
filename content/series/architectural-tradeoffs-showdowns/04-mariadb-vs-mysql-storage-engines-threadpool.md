@@ -32,8 +32,6 @@ mermaid: true
 
 [← Previous Chapter: Part 3 — Primary Key Showdown: UUIDv7 vs. Snowflake](/series/architectural-tradeoffs-showdowns/03-primary-key-showdown-uuidv7-vs-snowflake-vs-bigint/) | [Series Hub](/series/architectural-tradeoffs-showdowns/) | [Next Chapter: Part 5 — Sharded MySQL vs. TiDB NewSQL →](/series/architectural-tradeoffs-showdowns/05-sharded-mysql-vs-tidb-newsql/)
 
-# Part 4: MariaDB vs. MySQL: Storage Engines & Thread Pool Showdown
-
 ---
 
 > **Answer-first:** MariaDB is no longer a drop-in replacement for MySQL. MySQL 8.4/9.0 dominates Cloud-Native ecosystems (AWS Aurora) with InnoDB tuning, binary JSONB O(1) updates, and Vector AI. Conversely, MariaDB 11.x excels on Bare-Metal/Kubernetes via native ThreadPool (50k+ conns), Galera 4 zero-lag multi-master, and MyRocks LSM storage compressing disk by 70%.

@@ -29,8 +29,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/go-microservices-distributed-tracing-architecture/"
 ---
 
-# Go Microservices Distributed Tracing Architecture (2026)
-
 **Answer-first:** Distributed tracing in Go microservices uses OpenTelemetry context propagation, W3C trace headers, Jaeger collection, and low-overhead span sampling to diagnose microservice latency bottlenecks. 
 
 > 

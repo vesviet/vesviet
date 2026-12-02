@@ -84,7 +84,7 @@ flowchart TD
 
 ---
 
-# DIMENSION 1: Executive Verdict & Core Trade-off Matrix
+## DIMENSION 1: Executive Verdict & Core Trade-off Matrix
 
 ## 1.1 Comprehensive Architectural Trade-Off Matrix
 
@@ -129,7 +129,7 @@ flowchart TD
 
 ---
 
-# DIMENSION 2: Wire & Memory Internals: Binary Protobuf vs. JSON Serialization
+## DIMENSION 2: Wire & Memory Internals: Binary Protobuf vs. JSON Serialization
 
 ## 2.1 Protobuf Binary Wire Encoding Mechanics
 
@@ -458,7 +458,7 @@ func FastBytesToString(b []byte) string {
 
 ---
 
-# DIMENSION 3: Multiplexing & Connection Pooling Under High Concurrency (50k RPS)
+## DIMENSION 3: Multiplexing & Connection Pooling Under High Concurrency (50k RPS)
 
 ## 3.1 Transport Evolution: HTTP/1.1 vs HTTP/2 vs HTTP/3 QUIC
 
@@ -563,7 +563,7 @@ Every HTTP/2 frame starts with an immutable **9-octet (72-bit)** header:
 
 ---
 
-# DIMENSION 4: Production Failure Modes & Operational Traps
+## DIMENSION 4: Production Failure Modes & Operational Traps
 
 ## 4.1 The Single-Connection HTTP/2 Concurrency Bottleneck
 
@@ -656,7 +656,7 @@ func MapBusinessErrorToGRPC(domainErr error) error {
 
 ---
 
-# DIMENSION 5: Practical Hybrid Architecture & In-Process Dual-Protocol Blueprint
+## DIMENSION 5: Practical Hybrid Architecture & In-Process Dual-Protocol Blueprint
 
 ## 5.1 Architecture Overview
 

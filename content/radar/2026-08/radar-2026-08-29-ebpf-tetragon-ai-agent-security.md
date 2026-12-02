@@ -20,8 +20,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-08/ebpf-tetragon-ai-agent-security
 keywords: ["ebpf ai agent security", "cilium tetragon prompt injection rce", "zero trust kernel syscall enforcement", "owasp llm security tetragon", "kubernetes ai agent isolation"]
 ---
 
-# Tech Radar: eBPF Zero-Trust Security for AI Agents with Tetragon 1.4
-
 > **Answer-First:** Granting tool-execution permissions to AI Agents dramatically expands the attack surface for Remote Code Execution (RCE) via Indirect Prompt Injection. Cilium Tetragon 1.4 leverages eBPF probes inside the Linux kernel to intercept unauthorized system calls (`execve`, `socket`, `openat`), executing in-kernel **`SIGKILL` enforcement in under 15 microseconds** before malicious payloads can spawn reverse shells or exfiltrate credentials.
 
 ---

@@ -25,8 +25,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/serverless-ecommerce-cloudflare-d1/"
 ---
 
-# Cloudflare D1 & Workers: Serverless E-Commerce Architecture
-
 > **Answer-first:** A serverless e-commerce architecture pairs Cloudflare Workers with D1 edge SQLite and Durable Objects to deliver sub-15ms global API latency with zero cold starts. Durable Objects act as transactional single-writer actors preventing inventory overselling, while D1 provides globally read-replicated SQL persistence, eliminating dedicated Redis clusters and reducing infrastructure operating costs by up to 85%.
 
 > **Prerequisite:** Familiarity with TypeScript, Cloudflare Workers runtime (workerd), relational SQL schemas, and distributed actor concurrency models.

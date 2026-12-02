@@ -24,8 +24,6 @@ tags:
 canonicalURL: "https://tanhdev.com/posts/production-ai-apis-oauth-versioning-meta-predictions/"
 ---
 
-# Production AI APIs: OAuth 2.1, Gateway Rate Limiting & Prompt Versioning
-
 **Answer-first:** Designing production AI APIs requires OAuth 2.1 authentication with PKCE, strict semantic API versioning, token rate limiting, and standard JSON-RPC interface contracts. 
 
 Running AI APIs in production for the past 18 months has produced three lessons that I did not find in any "getting started with LLMs" tutorial. They emerged from incidents, postmortems, and that specific kind of 2 AM Slack message where a word you never wanted to see — "silent," as in "silent failure" — appears in a production context.

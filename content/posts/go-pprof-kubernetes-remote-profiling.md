@@ -26,8 +26,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/go-pprof-kubernetes-remote-profiling/"
 ---
 
-# Go pprof in Kubernetes: Remote Profiling & Flame Graphs
-
 > **Answer-First:** Remote Go pprof profiling in Kubernetes safely captures runtime CPU and heap profiles under live production load using dedicated internal diagnostic ports. By combining secure kubectl port-forwarding with ephemeral debug containers and continuous eBPF profiling agents, platform teams isolate goroutine leaks, eliminate mutex contention, and generate actionable flame graphs without exposing endpoints publicly.
 
 > **Prerequisite:** Readers should possess working knowledge of Go runtime internals (goroutines, garbage collection, heap allocations), Linux process management, and Kubernetes workload debugging (kubectl commands, pod networking, port-forwarding). 

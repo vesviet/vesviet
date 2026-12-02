@@ -21,8 +21,6 @@ cover:
   relative: false
 ---
 
-# Multi-region Geo-distributed API Routing Architecture
-
 **Answer-first:** Multi-region geo-distributed API routing uses Anycast DNS, Cloudflare edge proxies, local database read replicas, and conflict-free replicated data types (CRDTs) to minimize global latency. 
 
 ## The Need for Geo-Distributed APIs

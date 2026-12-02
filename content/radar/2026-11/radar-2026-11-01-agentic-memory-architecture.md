@@ -21,8 +21,6 @@ canonicalURL: "https://tanhdev.com/radar/2026-11/radar-2026-11-01-agentic-memory
 keywords: ["agentic memory", "agentic memory architecture", "mem0 vs letta vs zep", "agent long term memory", "memory consolidation pipeline", "context window economics", "vector database agent memory", "memory poisoning owasp"]
 ---
 
-# Tech Radar: Agentic Memory Architecture: Episodic vs Semantic Stores, Consolidation Pipelines & Context Window Economics for Production Agent Swarms
-
 > **Answer-First:** Production AI agent swarms in 2026 bottleneck on memory rather than reasoning capabilities. High-scale architectures implement a governed four-tier memory store—working, episodic, semantic, and procedural—anchored by hybrid vector-graph retrieval, asynchronous dedup-decay consolidation pipelines, and token-budget governors capping replay at 15–20% of context capacity, cutting token expenditure 4.2x while preserving 0.91 retrieval precision across multi-turn sessions.
 
 > **Prerequisite:** Readers should be comfortable with vector database internals (HNSW graphs, Product Quantization — see our [pure-Go HNSW engine deep dive](/posts/building-custom-golang-vector-database-engine-hnsw/)), LLM KV-cache economics (see [vLLM context-aware routing & MLA KV cache architecture](/radar/2026-08/vllm-context-routing-mla/)), multi-agent orchestration contracts (see [A2A protocols & role-skill tool locking](/radar/2026-10/radar-2026-10-22-autonomous-agent-swarms-a2a-litellm/)), and OWASP agentic AI risk mapping (see [NIST AI 600-1 & OWASP ASI01–ASI10 gateways](/radar/2026-08/owasp-nist-ai-agent-gateway/)).

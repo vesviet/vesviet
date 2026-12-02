@@ -18,8 +18,6 @@ mermaid: true
 canonicalURL: "https://tanhdev.com/posts/dapr-state-store-consistency-tradeoffs/"
 ---
 
-# Dapr State Store Consistency Trade-offs Explained
-
 **Answer-first:** Dapr state stores balance strong versus eventual consistency using optimistic concurrency control (ETags) and transactional write boundary choices to prevent race conditions across distributed microservices. 
 
 ## Dapr State Store Architecture & Consistency Models

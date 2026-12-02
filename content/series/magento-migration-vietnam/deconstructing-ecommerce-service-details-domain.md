@@ -21,8 +21,6 @@ mermaid: true
 aliases:
 ---
 
-# Deconstructing the Ecosystem: 21 Microservices Across 6 DDD Domains
-
 *"Why does an e-commerce system need as many as 21 independent microservices? Isn't that overkill — making the problem more complicated than it needs to be?"*
 
 This is the familiar question every Lead Architect faces when proposing to restructure a monolith that is collapsing under its own load. The answer, a law of software engineering, is **Conway's Law** — *Systems designed by organizations inevitably mirror the communication structure of the organizations that built them*.

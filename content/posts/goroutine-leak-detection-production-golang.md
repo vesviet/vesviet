@@ -25,8 +25,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/goroutine-leak-detection-production-golang/"
 ---
 
-# Goroutine Leak Detection and Fix in Production Go Services
-
 **Answer-first:** Detecting goroutine leaks in production Go applications relies on `goleak` unit testing, `pprof/goroutine` stack inspections, and context cancellation hygiene to prevent RAM exhaustion. 
 
 - Writing automated test cases that detect goroutine leaks before deploying.

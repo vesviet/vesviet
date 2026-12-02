@@ -43,8 +43,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/"
 ---
 
-# Go 1.24 High-Performance: Zero-Alloc & GC Tuning Guide
-
 **Answer-first:** Modern Go 1.23/1.24 performance engineering leverages profile-guided optimization (PGO), `unique` string interning, and zero-allocation memory pools to minimize GC pressure under heavy workloads. 
 
 > **Key Takeaways**

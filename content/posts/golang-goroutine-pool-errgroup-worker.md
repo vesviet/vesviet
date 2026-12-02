@@ -26,8 +26,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/golang-goroutine-pool-errgroup-worker/"
 ---
 
-# Golang Goroutine Pool Patterns: errgroup & Backpressure
-
 > **Answer-first:** Unbounded goroutine creation in high-throughput Go services causes severe memory spikes, GC thrashing, and Kubernetes OOM pod terminations under burst traffic. Production systems must implement bounded concurrency using `errgroup.WithContext` and channel-based worker pools, enforcing strict backpressure queues to process thousands of jobs predictably while guaranteeing clean context cancellation and deterministic memory bounds.
 
 > **Prerequisite:** Working knowledge of Go channels, context propagation, synchronization primitives (`sync.WaitGroup`, `sync.Mutex`), and Go runtime scheduling mechanics.

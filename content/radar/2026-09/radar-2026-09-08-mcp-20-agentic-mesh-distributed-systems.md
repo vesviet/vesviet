@@ -22,8 +22,6 @@ aliases:
   - /radar/mcp-20-agentic-mesh-distributed-systems/
 ---
 
-# Tech Radar: Model Context Protocol 2.0 (MCP 2.0): Distributed Multi-Agent Mesh & Zero-Trust Tool Sandboxing
-
 > **Answer-First:** The ratification of Model Context Protocol 2.0 transforms AI agent tool execution from rigid point-to-point client-server RPC into a distributed event-driven Agentic Mesh. Featuring bidirectional SSE streaming, dynamic capability discovery reducing prompt tokens by 72%, and WASI 0.3 kernel-isolated sandboxing, production Go 1.26 implementations achieve sub-12ms P99 latency at 10,000 QPS with cryptographic SPIFFE/SPIRE workload attestation.
 
 > **Prerequisite:** Readers should possess working knowledge of client-server RPC protocols (JSON-RPC 2.0, HTTP/2 Server-Sent Events), container and microservice isolation primitives (Linux namespaces, cgroups v2, eBPF syscall tracing), and familiarity with distributed identity standards (SPIFFE/SPIRE mTLS X.509 SVIDs) and concurrent systems programming in Go.

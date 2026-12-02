@@ -29,8 +29,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/graphhopper-distance-matrix-production-guide/"
 ---
 
-# GraphHopper Distance Matrix: API & OSM Hosting Guide
-
 > **Answer-first:** GraphHopper distance matrix is a high-performance open-source routing engine endpoint that calculates travel times and road distances for N×M origin-destination coordinate pairs using OpenStreetMap data. By utilizing Contraction Hierarchies and memory-mapped graphs, self-hosted GraphHopper evaluates a 100×100 matrix in under 52ms, providing 99.7% cost savings over commercial APIs with runtime vehicle customization.
 
 > **Prerequisite:** Familiarity with Docker containerization, REST API design, and OpenStreetMap (OSM) routing primitives.

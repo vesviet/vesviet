@@ -29,8 +29,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/slm-fine-tune-vs-prompt-engineering/"
 ---
 
-# Prompt Engineering vs Fine Tuning vs RAG: Complete 2026 Decision Guide
-
 ---
 
 ## Prompt Engineering vs Fine Tuning: Executive Decision Framework

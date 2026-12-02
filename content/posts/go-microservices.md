@@ -22,8 +22,6 @@ aliases:
   - /posts/golang-microservices
 ---
 
-# Go Microservices Architecture: Production Guide
-
 > **Answer-First:** Building production Go microservices requires Clean Architecture layer separation (api, biz, data, service), compile-time dependency injection with Wire, and dual gRPC/HTTP protocol multiplexing. By pairing Kratos v2.9 domain boundaries with OpenTelemetry distributed tracing and resilient connection pooling, engineering teams sustain over 160K RPS while completely eliminating database driver leakage and runtime reflection overhead.
 
 > **Prerequisite:** Readers should possess working knowledge of Go concurrency (goroutines, channels, sync primitives), Protobuf v3 schemas, gRPC transport concepts, and microservices architectural patterns (Clean Architecture, Dependency Injection). 

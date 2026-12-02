@@ -35,8 +35,6 @@ mermaid: true
 
 [← Previous Chapter: Part 4 — MariaDB vs. MySQL](/series/architectural-tradeoffs-showdowns/04-mariadb-vs-mysql-storage-engines-threadpool/) | [Series Hub](/series/architectural-tradeoffs-showdowns/) | [Next Chapter: Part 6 — Apache Kafka vs. NATS JetStream →](/series/architectural-tradeoffs-showdowns/06-apache-kafka-vs-nats-jetstream/)
 
-# Part 5: Sharded MySQL (Vitess) vs. TiDB NewSQL: Distributed ACID, Scale-Out Limits & Latency Penalties
-
 ---
 
 > **Answer-first:** Sharded MySQL (Vitess) delivers unmatched sub-2ms write latency and isolated failure blast radius for clean single-shard workloads (`tenant_id`/`user_id`). Conversely, TiDB NewSQL is the definitive architecture for unpartitionable relational schemas and cross-shard queries via zero-touch 96MB Region auto-splits, trading off an 8–15ms write latency floor due to Google Percolator 2PC and Raft consensus hops.

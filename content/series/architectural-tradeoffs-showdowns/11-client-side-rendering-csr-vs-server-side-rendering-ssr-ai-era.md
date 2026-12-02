@@ -35,8 +35,6 @@ mermaid: true
 
 > 📖 **Series Navigation**: [← Previous Chapter: Part 10 — Envoy Gateway vs. Cilium eBPF Service Mesh](/series/architectural-tradeoffs-showdowns/10-envoy-gateway-vs-cilium-ebpf-service-mesh/) | [Series Hub](/series/architectural-tradeoffs-showdowns/)
 
-# Part 11: Client-Side Rendering (CSR) vs. Server-Side Rendering (SSR) in the Modern AI Era: React 19 RSC, Streaming PPR, Generative UI & Autonomous Agent WebMCP DOM
-
 > **Answer-first:** Traditional Client-Side Rendering (CSR) minimizes initial server CPU but cripples First Contentful Paint, inflates hydration interaction penalties (INP), and blinds autonomous AI agents behind unrendered JavaScript blobs. Modern Server-Side Rendering with React 19 Server Components, Streaming Partial Prerendering, and WebMCP protocol endpoints delivers sub-second LCP, zero-bundle client execution, and low-token agentic structured access.
 
 > **Prerequisite:** Deep understanding of modern JavaScript runtimes, browser rendering pipelines (DOM, CSSOM, Layout, Paint), React component lifecycles, streaming HTTP/2 protocols, and AI LLM tool-calling conventions.

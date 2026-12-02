@@ -24,7 +24,6 @@ series: ["core-banking-developer"]
 
 > **Prerequisite:** Deep understanding of double-entry accounting fundamentals, ACID database guarantees, high-concurrency backend programming in Go, and distributed financial systems architecture.
 
-# Core Banking Developer Roadmap & System Architecture
 > **Answer-first:** A Core Banking Developer designs, constructs, and maintains the mission-critical financial core of a bank, governing immutable double-entry general ledgers, real-time balance calculations, multi-currency deposit engines, loan amortization schedules, and high-security clearing integrations while enforcing strict mathematical balance invariants, sub-50ms P99 latency SLAs, and absolute zero data loss under extreme distributed concurrency.
 
 ---

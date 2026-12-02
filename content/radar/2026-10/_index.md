@@ -21,8 +21,6 @@ aliases:
   - /radar/2026-10/tech-radar-october-2026-digest/
   - /radar/2026-10/tech-radar-digest-october-2026/
 ---
-# Tech Radar Digest October 2026: Cilium 1.17, Tetragon 1.4 & eBPF Autonomous Agent Security
-
 > **Answer-First:** The October 2026 Tech Radar establishes in-kernel eBPF as the mandatory architectural foundation for autonomous AI agent infrastructure. By pairing **Cilium 1.17** sidecarless socket splicing (eliminating 15ms–35ms Envoy IPC tax with sub-1.2ms P99 latency) with **Tetragon 1.4** synchronous in-kernel enforcement (`SIGKILL` in under 12 microseconds), platform engineering teams achieve hardware-grade zero-trust sandboxing and unassailable egress containment.
 
 ---

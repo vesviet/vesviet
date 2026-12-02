@@ -20,8 +20,6 @@ canonicalURL: "https://tanhdev.com/series/magento-migration-vietnam/why-migrate-
 weight: 2
 ---
 
-# Why You Should Migrate from Magento to Microservices (And When You Shouldn't)
-
 Let's be blunt about one naked truth: **Magento (Adobe Commerce) is not a bad platform**. For tens of thousands of businesses worldwide, it is a perfectly tuned profit machine. It boasts an enormous plugin ecosystem built over nearly two decades, a large developer community, and the capability to serve most e-commerce models from B2C to wholesale B2B.
 
 However, every monolithic system has a **"Physical Architectural Ceiling"**. Once the business scales past the breakout point — hundreds of thousands of orders per day, a development organization swollen beyond 30 engineers split into 5 independent squads — the pain shows up in every corner:

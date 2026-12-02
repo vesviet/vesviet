@@ -19,8 +19,6 @@ canonicalURL: "https://tanhdev.com/posts/black-october-2026-ai-accelerated-vulne
 keywords: ["black october 2026", "cve-2026-109618", "cve-2026-109619", "php2shell", "time to exploit negative", "ai generated code vulnerabilities", "slopsquatting", "mcp tool poisoning", "xbow hackerone"]
 ---
 
-# Black October 2026: Anatomy of the Vulnerability Wave & How AI Collapses Time-to-Exploit to Negative
-
 > **Answer-First:** Black October 2026 marked a structural turning point as machine-speed offensive AI collapsed mean time-to-exploit from 32 days down to negative seven days across Citrix NetScaler, FortiMail, and PHP2Shell zero-days. With automated exploit synthesis outpacing traditional patch cycles, resilient defense mandates kernel-level eBPF runtime enforcement, edge virtual patching, KEV-driven triage, and treating all AI-generated application code as untrusted input.
 
 > **Prerequisite:** Readers should know CVE/KEV fundamentals (the CISA Known Exploited Vulnerabilities catalog and its patching deadlines), basic memory-corruption classes (UAF, RCE), OWASP Top 10 and the ASI (Agentic AI) series, and modern runtime security primitives (eBPF enforcement). For the PHP2Shell technical anatomy itself, read our dedicated deep dive: [PHP2Shell (CVE-2026-109618 & CVE-2026-109619): Zend Engine OOM Bailout & SRE Remediation](/radar/2026-10/radar-2026-10-23-php2shell-cve-2026-109618-zend-engine-sre-remediation/).

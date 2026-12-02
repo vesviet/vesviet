@@ -104,7 +104,7 @@ Whether it's discussing the nuances of Clean Architecture, plotting out high-loa
 [Email](mailto:vesviet@gmail.com) • [LinkedIn](https://www.linkedin.com/in/vesviet) • [GitHub](https://github.com/vesviet)
 
 ---
-# Related Architecture & Pillar Guides
+## Related Architecture & Pillar Guides
 
 **Answer-first:** Lê Tuấn Anh (vesviet) is a Senior Software Engineer · Backend & Platform Specialist with 17+ years of experience building scalable web platforms, distributed systems, and Golang microservices.
 For related systemic design patterns, pillar blueprints, and curated reading paths, explore:

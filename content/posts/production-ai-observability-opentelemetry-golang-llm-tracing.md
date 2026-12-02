@@ -47,8 +47,6 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/production-ai-observability-opentelemetry-golang-llm-tracing/"
 ---
 
-# Production AI Observability: Go LLM Tracing with OTel
-
 **Answer-first:** Production AI observability instruments Go microservices with OpenTelemetry spans to capture LLM API latency, prompt token usage, cost metrics, and error rates in real-time. 
 
 > **Key Takeaways**

@@ -24,7 +24,6 @@ series: ["core-banking-developer"]
 
 > **Prerequisite:** In-depth knowledge of applied cryptography, public key infrastructure (PKI), HSM operations, PCI-DSS compliance specifications, and distributed audit logging.
 
-# Part 6: Core Banking Security, PCI-DSS & Audit Trails
 > **Answer-first:** Core banking security and regulatory compliance mandates implementing PCI-DSS v4.0 cryptographic key management with hardware security modules, FAPI 2.0 mutual TLS authentication with sender-constrained tokens, real-time machine learning fraud detection engines, and tamper-evident Merkle tree cryptographic audit trails that guarantee non-repudiation and withstand rigorous state regulatory compliance examinations.
 
 ---
