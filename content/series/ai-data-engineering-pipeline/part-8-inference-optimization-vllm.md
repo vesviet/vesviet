@@ -2,7 +2,7 @@
 title: "Inference Optimization: vLLM & PagedAttention Guide"
 slug: "part-8-inference-optimization-vllm"
 date: "2026-05-21T08:00:00+07:00"
-lastmod: "2026-09-08T20:00:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["vLLM", "PagedAttention", "Inference", "Python", "Performance", "Speculative Decoding"]

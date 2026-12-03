@@ -3,7 +3,7 @@ title: "Event-Driven Microservices in Go: NATS JetStream & CQRS"
 slug: "building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs"
 author: "Lê Tuấn Anh"
 date: "2026-07-23T07:55:07+07:00"
-lastmod: "2026-07-23T07:55:07+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 description: "Technical guide to building high-throughput event-driven microservices in Go using NATS JetStream and CQRS, with production-ready benchmarks."
 tags: ["Go", "CQRS", "Microservices", "Event-Driven"]
@@ -562,4 +562,6 @@ Combining **Go, NATS JetStream, and CQRS** establishes a highly performant bluep
 
 ## Explore by Category
 
+- [System Design: Load Balancing & API Gateway in Go](/series/system-design/02-load-balancing-api-gateway-go/) — Edge ingress routing and circuit breaking ahead of event-driven Go services.
+- [E-Commerce Order Allocation Part 2: Real-Time Inventory Locking](/series/ecommerce-order-allocation/part-2-inventory-realtime/) — Combining Redis/DB locking with asynchronous CQRS inventory projections.
 - [Microservices](/categories/microservices/) — every in-depth article I have published on this topic.

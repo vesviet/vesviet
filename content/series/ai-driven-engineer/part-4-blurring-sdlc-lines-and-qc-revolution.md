@@ -2,7 +2,7 @@
 title: "Part 4: Blurring SDLC Lines & The QC Revolution"
 slug: "part-4-blurring-sdlc-lines-and-qc-revolution"
 date: "2026-05-12T08:00:00+07:00"
-lastmod: "2026-09-29T08:00:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["SDLC", "Testing", "PromptOps", "CI/CD", "Mutation Testing", "DevOps", "Semgrep"]

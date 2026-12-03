@@ -2,7 +2,7 @@
 title: "Chapter 3: Shopee Traffic Shield — Kafka Peak Shaving & Circuit Breaking in Go"
 slug: "03-traffic-shield"
 date: "2026-05-05T08:30:00+07:00"
-lastmod: "2026-09-28T06:35:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 weight: 3
 series: ["shopee-architecture"]

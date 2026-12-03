@@ -3,7 +3,7 @@ title: "Custom Kubernetes Operators in Go: Kubebuilder & eBPF"
 slug: "building-custom-kubernetes-operators-ebpf-golang-cilium"
 author: "Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-08-23T08:30:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 mermaid: true
 description: "Build custom Kubernetes v4 operators in Go with kubebuilder, controller-runtime reconciliation loops, and deep eBPF kernel observability via cilium/ebpf."
@@ -1125,6 +1125,8 @@ Combining **Kubebuilder v4** with **`cilium/ebpf`** unlocks a new generation of 
 For production deployment strategies, service mesh benchmarks, and cloud-native blueprints, explore:
 - [Go Microservices Distributed Tracing Architecture](/posts/go-microservices/)
 - [AWS EKS vs ECS: Architecture, Cost & Use Cases](/posts/aws-eks-vs-ecs-comparison/)
+- [System Design 02: Load Balancing & API Gateway Architecture in Go](/series/system-design/02-load-balancing-api-gateway-go/) — L4/L7 traffic shaping and zero-downtime edge routing above eBPF-instrumented nodes.
+- [Generative UI Part 4: Streaming Security, CSP & Accessibility](/series/generative-ui-architecture/part-4-security-a11y/) — Runtime sandboxing and strict Content-Security-Policy enforcement for cloud-native apps.
 
 ## Explore by Category
 

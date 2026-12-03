@@ -1,7 +1,7 @@
 ---
 title: "tanhdev Reading Map — Production Go & AI Architecture"
 date: "2026-07-07T10:00:00+07:00"
-lastmod: "2026-11-19T21:40:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 description: "Curated reading map of production-grade technical essays on Go microservices, AI systems, e-commerce modernization, platform operations, and architecture."
 author: "Lê Tuấn Anh"
@@ -166,7 +166,7 @@ The articles listed below represent the recommended sequential reading path for 
 - [Autonomous Hybrid-AI Pipeline: Cron to State-Machine](/posts/architecting-an-autonomous-hybrid-ai-content-pipeline/)
 - [Production Agentic AI Swarm: OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/)
 - [Generative UI with MCP: Architecting AI-Native Frontends](/posts/generative-ui-with-mcp-ai-native-frontend/)
-- [Generative UI Architecture Series](/series/generative-ui-architecture/)
+- [Generative UI Architecture Series](/series/generative-ui-architecture/) ([Part 4: Streaming Security, CSP & Accessibility](/series/generative-ui-architecture/part-4-security-a11y/))
 - [GraphRAG vs Naive RAG: Enterprise Architecture Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/)
 - [Architecting Agentic E-commerce Search with Golang](/posts/agentic-ecommerce-search-golang-vector-databases/)
 - [OAuth 2.1 & Prompt Versioning for Production AI Agents](/posts/production-ai-apis-oauth-versioning-meta-predictions/)
@@ -205,25 +205,25 @@ For fast-moving signals, framework releases, runtime benchmarks, and daily techn
 For deep, multi-part engineering masterclasses, explore our 25 comprehensive series spanning enterprise commerce, fintech scale, cloud infrastructure, and AI engineering:
 
 ### High-Throughput & Financial Systems
-- [PayPay Architecture: Scaling Payments to 70M Users](/series/paypay-architecture/) — Scaling distributed payments, TiDB Multi-Raft NewSQL, and 99.999% availability under campaign spikes ([Part 5: Campaign Architecture](/series/paypay-architecture/part-5-campaign-architecture/)).
-- [Shopee Architecture: Scaling E-Commerce to 100M Users](/series/shopee-architecture/) — Go/gRPC Kitex, Redis Lua flash-sale, message queue peak-shaving, and distributed scale.
+- [PayPay Architecture: Scaling Payments to 70M Users](/series/paypay-architecture/) — Scaling distributed payments, TiDB Multi-Raft NewSQL, and 99.999% availability under campaign spikes ([Part 5: Campaign Architecture](/series/paypay-architecture/part-5-campaign-architecture/) | [Part 6: AI Integration 2025](/series/paypay-architecture/part-6-ai-integration-2025/)).
+- [Shopee Architecture: Scaling E-Commerce to 100M Users](/series/shopee-architecture/) — Go/gRPC Kitex, Redis Lua flash-sale, message queue peak-shaving, and distributed scale ([03: Traffic Shield & Anti-Bot Defense](/series/shopee-architecture/03-traffic-shield/)).
 - [Alipay Double 11 Masterclass](/series/alipay-double-11/) — Managing 583,000 peak TPS, unitized data cells, and distributed transaction consensus.
 - [Core Banking Architecture](/series/core-banking-architecture/) — Immutable double-entry bookkeeping, ledger audit compliance, and ISO 20022 messaging.
 - [Core Banking Developer Handbook](/series/core-banking-developer/) — Practical implementation patterns for account balance tracking and transaction state machines.
 - [High Concurrency Systems](/series/high-concurrency-systems/) — Rate limiting, circuit breaking, distributed cache stamps, and backpressure ([Executive Summary](/series/high-concurrency-systems/executive-summary/)).
 
 ### System Architecture & Distributed Engineering
-- [System Design Masterclass](/series/system-design/) — Go system design masterclass: sharding, caching, and horizontal scaling.
+- [System Design Masterclass](/series/system-design/) — Go system design masterclass: sharding, caching, and horizontal scaling ([02: Load Balancing & API Gateway in Go](/series/system-design/02-load-balancing-api-gateway-go/)).
 - [Architectural Tradeoffs Showdowns](/series/architectural-tradeoffs-showdowns/) — In-depth architectural comparisons and production trade-offs ([Envoy Gateway vs. Cilium eBPF Mesh](/series/architectural-tradeoffs-showdowns/10-envoy-gateway-vs-cilium-ebpf-service-mesh/)).
 - [Cornerstone Technologies](/series/cornerstone-technologies/) — Foundation technologies: NATS JetStream, Temporal, Zero-Trust SPIFFE, Qdrant, and Cloudflare Edge.
 - [Routing & Geospatial Architecture](/series/routing-geospatial-architecture/) — GraphHopper, OSRM, spatial indexing, and map-matching algorithms.
 - [Ride-Hailing Realtime Architecture](/series/ride-hailing-realtime-architecture/) — Real-time driver matching, spatial partitioning, and high-frequency geolocation streams.
-- [Modular Monolith Architecture](/series/modular-monolith-architecture/) — Bounded context enforcement, domain events, and scalable monoliths in Go.
+- [Modular Monolith Architecture](/series/modular-monolith-architecture/) — Bounded context enforcement, domain events, and scalable monoliths in Go ([Migration Playbook: Microservices to Modular Monolith](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/)).
 
 ### E-Commerce & Platform Modernization
 - [Magento Migration Vietnam](/series/magento-migration-vietnam/) — Complete Strangler Fig migration playbook from legacy monoliths to microservices.
 - [Composable Commerce Migration](/series/composable-commerce-migration/) — Transitioning to headless commerce, monorepos, and micro-frontends.
-- [E-Commerce Order Allocation Engine](/series/ecommerce-order-allocation/) — Real-time multi-warehouse inventory allocation and routing logic ([Part 9: Order Splitting & Graph Coloring OPA](/series/ecommerce-order-allocation/part-9-order-splitting-graph-coloring-opa/)).
+- [E-Commerce Order Allocation Engine](/series/ecommerce-order-allocation/) — Real-time multi-warehouse inventory allocation and routing logic ([Executive Summary](/series/ecommerce-order-allocation/executive-summary/) | [Part 2: Real-Time Inventory Locking](/series/ecommerce-order-allocation/part-2-inventory-realtime/) | [Part 9: Order Splitting & Graph Coloring OPA](/series/ecommerce-order-allocation/part-9-order-splitting-graph-coloring-opa/)).
 
 ### AI Engineering, Agents & SLM
 - [MCP Engineering in Production](/series/mcp-engineering-in-production/) — Production Model Context Protocol server design, security, and transport protocols.

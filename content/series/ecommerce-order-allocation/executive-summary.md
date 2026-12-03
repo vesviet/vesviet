@@ -2,7 +2,7 @@
 title: "Executive Summary: The Mathematical & Architectural Landscape of Order Allocation"
 slug: "executive-summary"
 date: 2026-05-07T08:00:00+07:00
-lastmod: 2026-09-21T14:00:00+07:00
+lastmod: 2026-12-03T20:30:00+07:00
 author: "Lê Tuấn Anh"
 description: "Mathematical modeling of the Order Allocation Problem: Multi-Choice Knapsack formulations, split-shipment economic cost curves, solver benchmarks, and sub-100ms latency budgets."
 categories: ["Series", "Software Engineering", "Logistics Architecture", "Algorithms"]

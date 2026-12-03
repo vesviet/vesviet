@@ -3,7 +3,7 @@ title: "Building a Custom Go Vector DB Engine with HNSW & SIMD"
 slug: "building-custom-golang-vector-database-engine-hnsw"
 author: "Lê Tuấn Anh"
 date: "2026-07-23T08:00:00+07:00"
-lastmod: "2026-07-23T08:00:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 description: "Systems engineering guide to building a production-grade, Go-native vector search engine featuring HNSW graphs, SIMD cosine distance, and lock-free concurrency."
 ShowToc: true
@@ -1162,6 +1162,8 @@ The engine implements fine-grained striped mutex locking combined with lock-free
 - [GraphRAG vs Naive RAG: Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/) — when graph traversal beats flat vector similarity.
 - [Go 1.26: Green Tea GC & CGO Performance](/posts/go-126-green-tea-gc-cgo-performance-guide/) — the GC and CGO behaviour that motivates the off-heap design above.
 - [Go pprof Tutorial: CPU & Memory Profiling](/posts/golang-pprof-profiling-memory-cpu-tutorial/) — measuring the allocation and pause behaviour of a vector engine.
+- [AI Data Pipeline Part 8: Inference Optimization & vLLM PagedAttention](/series/ai-data-engineering-pipeline/part-8-inference-optimization-vllm/) — serving embeddings and high-throughput LLM inference alongside vector retrieval.
+- [Agentic E-Commerce Search Part 2: Ingestion & Semantic Chunking](/series/agentic-ecommerce-search/part-2-ingestion-chunking/) — preparing SKU attribute documents for low-latency hybrid vector indexes.
 
 {{< author-cta >}}
 

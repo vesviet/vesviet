@@ -2,7 +2,7 @@
 title: "Alipay Double 11 Architecture: Executive Summary Guide"
 slug: "executive-summary"
 date: "2026-05-02T18:10:00+07:00"
-lastmod: "2026-09-12T12:45:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 description: "Alipay Double 11 scaling: 544,000 peak TPS (2019), 583,000 (2020) via LDC unitization, OceanBase Paxos, and production stress testing — 99.99% availability, RPO=0."
 ShowToc: true
@@ -283,3 +283,6 @@ For further exploration of high-concurrency payment architectures, distributed l
 - [MySQL Sharding Alternatives: Replace Sharding with TiDB](/posts/mysql-scaling-sharding-tidb-architecture/) — Replace complex manual sharding with TiDB Distributed SQL.
 - [Alipay Double 11 High-Availability Architecture](/posts/alipay-double-11-architecture-tps/)
 - [PayPay Architecture & Scaling Playbook](/posts/paypay-architecture-scaling/)
+- [PayPay Part 5: Campaign Architecture & Spike Isolation](/series/paypay-architecture/part-5-campaign-architecture/) — Multi-Raft campaign throttling and flash-event isolation for 70M+ payment users.
+- [PayPay Part 6: AI Fraud & Operations Integration (2025)](/series/paypay-architecture/part-6-ai-integration-2025/) — Real-time anomaly scoring across national payment surges.
+- [Shopee 03: Traffic Shield & Anti-Bot Defense](/series/shopee-architecture/03-traffic-shield/) — Go/Kitex edge rate-limiting and automated traffic shielding at 100M-user e-commerce scale.

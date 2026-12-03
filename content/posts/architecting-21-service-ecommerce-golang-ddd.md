@@ -5,7 +5,7 @@ author: "Lê Tuấn Anh"
 aliases:
   - /posts/architecting-a-21-service-e-commerce-ecosystem-with-golang-ddd/
 date: "2026-04-12T10:00:00+07:00"
-lastmod: "2026-10-01T19:27:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 mermaid: true
 tags: ["Golang", "Microservices", "Architecture", "Domain-Driven Design", "Kratos", "Dapr", "Saga Pattern"]
@@ -708,6 +708,8 @@ Operating 21 microservices at enterprise scale is an ongoing exercise in distrib
 - [Go Microservices Architecture: Production Engineering Guide](/posts/go-microservices/) — Comprehensive deep-dive on Go microservice internals and Kratos.
 - [Visualizing 21 Microservices: The Complete Architectural Blueprint](/posts/blueprint-ecommerce-microservices-architecture-diagram/) — Interactive architectural diagram of the entire platform.
 - [MySQL Horizontal Scaling: Vitess, Sharding & Distributed Transactions](/posts/mysql-horizontal-scaling/) — High-concurrency database patterns for e-commerce.
+- [Migration Playbook: Microservices Back to Modular Monolith](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/) — When and how to consolidate distributed DDD boundaries using Reverse Strangler Fig.
+- [AI-Driven Engineer Part 4: Blurring SDLC Lines & QC Revolution](/series/ai-driven-engineer/part-4-blurring-sdlc-lines-and-qc-revolution/) — Enforcing architectural contracts and quality gates across AI-assisted 21-service teams.
 - [System Architecture Reading Map & Engineering Curriculum](/reading-map/) — Curated master roadmap for distributed systems architects.
 
 {{< author-cta >}}

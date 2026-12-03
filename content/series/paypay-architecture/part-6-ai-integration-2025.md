@@ -2,7 +2,7 @@
 title: "Part 6: AI Platform — Real-Time Fraud Detection & Enterprise LLM Hub"
 slug: "part-6-ai-integration-2025"
 date: "2026-05-05T21:00:00+07:00"
-lastmod: "2026-09-28T12:00:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 weight: 6
 series: ["paypay-architecture"]

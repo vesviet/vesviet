@@ -2,7 +2,7 @@
 title: "Part 2: Real-Time Multi-Warehouse Inventory Management"
 slug: "part-2-inventory-realtime"
 date: 2026-05-09T08:00:00+07:00
-lastmod: 2026-09-21T14:00:00+07:00
+lastmod: 2026-12-03T20:30:00+07:00
 author: "Lê Tuấn Anh"
 description: "High-concurrency distributed inventory architecture: atomic reservations, Redis Lua token buckets, PostgreSQL advisory locking, sharded virtual inventory counters, and Merkle reconciliation."
 categories: ["Series", "Software Engineering", "Logistics Architecture", "Algorithms"]

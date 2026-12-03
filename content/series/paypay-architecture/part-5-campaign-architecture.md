@@ -2,7 +2,7 @@
 title: "Part 5: Campaign Architecture — Surviving the 10-Billion Yen Surge & Virtual Waiting Rooms"
 slug: "part-5-campaign-architecture"
 date: "2026-05-05T21:00:00+07:00"
-lastmod: "2026-09-28T12:00:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 weight: 5
 series: ["paypay-architecture"]

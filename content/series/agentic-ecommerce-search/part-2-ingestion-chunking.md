@@ -2,7 +2,7 @@
 title: "Part 2: Data Ingestion & E-commerce Chunking: Bringing Product Catalogs to AI"
 slug: "part-2-ingestion-chunking"
 date: "2026-06-12T08:00:00+07:00"
-lastmod: "2026-09-11T08:45:00+07:00"
+lastmod: "2026-12-03T20:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Data Ingestion", "Debezium", "Kafka", "Qdrant", "CDC", "E-commerce", "Golang"]
