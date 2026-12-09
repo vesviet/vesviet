@@ -1,7 +1,7 @@
 ---
 title: "Privacy Policy"
 date: "2026-07-25T10:00:00+07:00"
-lastmod: "2026-10-13T13:45:00+07:00"
+lastmod: "2026-12-09T20:55:00+07:00"
 description: "Comprehensive Privacy Policy for tanhdev.com covering Google AdSense, GA4 Consent Mode v2, GDPR & CCPA rights, data retention, and privacy contact info."
 slug: "privacy-policy"
 aliases:
@@ -143,7 +143,7 @@ To exercise any of these privacy rights, contact us via email at **vesviet@gmail
 Our content frequently links to third-party services, including:
 - **GitHub Repositories:** [`github.com/vesviet`](https://github.com/vesviet)
 - **LinkedIn Profile:** [`linkedin.com/in/vesviet`](https://www.linkedin.com/in/vesviet)
-- **Subdomains:** IT Tools (`it-tools.tanhdev.com`), Wiki (`wiki.tanhdev.com`)
+- **Subdomains:** IT Tools (`it-tools.tanhdev.com`)
 
 We encourage visitors to review the privacy policies of any third-party website they visit.
 

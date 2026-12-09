@@ -31535,7 +31535,7 @@ To exercise any of these privacy rights, contact us via email at **vesviet@gmail
 Our content frequently links to third-party services, including:
 - **GitHub Repositories:** [`github.com/vesviet`](https://github.com/vesviet)
 - **LinkedIn Profile:** [`linkedin.com/in/vesviet`](https://www.linkedin.com/in/vesviet)
-- **Subdomains:** IT Tools (`it-tools.tanhdev.com`), Wiki (`wiki.tanhdev.com`)
+- **Subdomains:** IT Tools (`it-tools.tanhdev.com`)
 
 We encourage visitors to review the privacy policies of any third-party website they visit.
 

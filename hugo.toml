@@ -110,12 +110,6 @@ apple_touch_icon = "/apple-touch-icon.png"
     name = "Dev Tools"
     url = "https://it-tools.tanhdev.com/"
     weight = 10
-  [[menu.main]]
-    parent = "external"
-    identifier = "wiki"
-    name = "Wiki"
-    url = "https://wiki.tanhdev.com/"
-    weight = 20
 
   [[menu.footer]]
     identifier = "privacy"
