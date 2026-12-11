@@ -55,6 +55,25 @@ LAYOUTS_DIR = ROOT / "layouts"
 CSS_DIR = ROOT / "assets" / "css"
 
 
+def _launch_chromium(p):
+    """Launch Playwright Chromium cleanly, falling back to Chrome/Edge or installed ms-playwright binary."""
+    try:
+        return p.chromium.launch(headless=True)
+    except Exception:
+        for ch in ("chrome", "msedge"):
+            try:
+                return p.chromium.launch(headless=True, channel=ch)
+            except Exception:
+                pass
+        local_app = Path.home() / "AppData" / "Local" / "ms-playwright"
+        for exe in sorted(
+            local_app.glob("chromium_headless_shell-*/chrome-headless-shell-win64/chrome-headless-shell.exe"),
+            reverse=True,
+        ):
+            return p.chromium.launch(headless=True, executable_path=str(exe))
+        raise
+
+
 class TestAdversarialChallenger(unittest.TestCase):
     httpd: socketserver.TCPServer | None = None
     server_thread: threading.Thread | None = None
@@ -96,7 +115,7 @@ class TestAdversarialChallenger(unittest.TestCase):
     def test_1_1_empty_dom_resilience(self):
         """1.1 Empty DOM: portfolio.js initializes cleanly with zero errors."""
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -112,7 +131,7 @@ class TestAdversarialChallenger(unittest.TestCase):
     def test_1_2_missing_intersection_observer_fallback(self):
         """1.2 Environment without IntersectionObserver: executes without throwing."""
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -133,7 +152,7 @@ class TestAdversarialChallenger(unittest.TestCase):
     def test_1_3_missing_sections_and_missing_data_attributes(self):
         """1.3 Malformed DOM: missing section targets, missing data-attributes."""
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -177,7 +196,7 @@ class TestAdversarialChallenger(unittest.TestCase):
     def test_1_4_rapid_filter_clicks_stress(self):
         """1.4 Stress Test: 50 rapid filter switches across multiple categories."""
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -217,7 +236,7 @@ class TestAdversarialChallenger(unittest.TestCase):
     def test_1_5_repeated_drawer_toggling_and_keyboard_stress(self):
         """1.5 Stress Test: 40 rapid drawer toggles via buttons, backdrop, and Escape key."""
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -264,7 +283,7 @@ class TestAdversarialChallenger(unittest.TestCase):
     def test_1_6_missing_drawer_elements_resilience(self):
         """1.6 Edge Case: Drawer triggers exist but close button & backdrop are missing."""
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -289,7 +308,7 @@ class TestAdversarialChallenger(unittest.TestCase):
     def test_1_7_missing_delegation_targets(self):
         """1.7 Edge Case: Rail theme & search buttons clicked without native PaperMod elements."""
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -317,7 +336,7 @@ class TestAdversarialChallenger(unittest.TestCase):
     def test_1_8_production_dom_live_execution(self):
         """1.8 Production DOM: Full interaction test on public/index.html across desktop and mobile viewports."""
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -490,7 +509,7 @@ class TestAdversarialChallenger(unittest.TestCase):
         }
 
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _launch_chromium(p)
             page = browser.new_page()
 
             # Execute the calculation formula directly in Chromium JS environment

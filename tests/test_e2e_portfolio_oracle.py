@@ -182,7 +182,7 @@ class PortfolioE2EOracle:
         # 3. Four verified production metrics
         metric_cards = sidebar.select(".sidebar-metric-card")
         metric_pairs = [(m.select_one(".metric-num").text.strip(), m.select_one(".metric-desc").text.strip()) for m in metric_cards if m.select_one(".metric-num") and m.select_one(".metric-desc")]
-        expected_metrics = ["17+", "21+", "Millions", "-35%"]
+        expected_metrics = ["18+", "21+", "Millions", "-35%"]
         nums_found = [num for num, _ in metric_pairs]
         if len(metric_cards) == 4 and all(exp in nums_found for exp in expected_metrics):
             self.record_pass("F2.3 Production Metrics Strip", f"4 verified metrics: {nums_found}")

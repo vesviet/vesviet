@@ -27,7 +27,7 @@ apple_touch_icon = "/apple-touch-icon.png"
 [params]
   env = "production"
   images = ["/vesviet.png"]
-  description = "Senior Software Engineer with 17+ years building Go microservices, e-commerce platforms & Kubernetes infrastructure. Available for architecture consulting."
+  description = "Senior Software Engineer with 18+ years building Go microservices, e-commerce platforms & Kubernetes infrastructure. Available for architecture consulting."
   author = "Lê Tuấn Anh"
   defaultTheme = "dark"
   ShowReadingTime = true
@@ -49,7 +49,7 @@ apple_touch_icon = "/apple-touch-icon.png"
 [params.profileMode]
   enabled = true
   title = "Lê Tuấn Anh: Senior Software Engineer · Backend & Platform Specialist"
-  subtitle = """<span style="font-size: 1.1em;">**Backend Architecture & Platform Specialist**</span><br><br>17+ years building resilient, scalable platforms in Vietnam and beyond.<div class="exp-list"><div class="exp-item">🚀 **17+ Years Experience** (Building scalable web & distributed systems since 2008)</div><div class="exp-item">⚡ **PHP Monolith → Go Microservices** (-35% API latency, zero-downtime EKS at Vigo Retail)</div><div class="exp-item">📦 **21+ Services Architecture** (Personal Composable Commerce Platform with Go, K3s, Dapr)</div></div>"""
+  subtitle = """<span style="font-size: 1.1em;">**Backend Architecture & Platform Specialist**</span><br><br>18+ years building resilient, scalable platforms in Vietnam and beyond.<div class="exp-list"><div class="exp-item">🚀 **18+ Years Experience** (Building scalable web & distributed systems since 2008)</div><div class="exp-item">⚡ **PHP Monolith → Go Microservices** (-35% API latency, zero-downtime EKS at Vigo Retail)</div><div class="exp-item">📦 **21+ Services Architecture** (Personal Composable Commerce Platform with Go, K3s, Dapr)</div></div>"""
   imageUrl = "vesviet.png"
   imageTitle = "Le Tuan Anh - Senior Software Engineer and Backend Architecture Specialist"
   imageWidth = 120

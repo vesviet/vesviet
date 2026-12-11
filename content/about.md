@@ -2,11 +2,11 @@
 
 title: "Lê Tuấn Anh — Senior Software Engineer · Backend & Platform Specialist"
 date: "2021-10-14T18:48:02+07:00"
-lastmod: "2026-07-23T13:34:42+07:00"
+lastmod: "2026-12-11T06:45:00+07:00"
 aliases:
   - /about-me/
   - /contact/
-description: "Lê Tuấn Anh — Senior Software Engineer with 17+ years building scalable web platforms, distributed systems, and Golang microservices."
+description: "Lê Tuấn Anh — Senior Software Engineer with 18+ years building scalable web platforms, distributed systems, and Golang microservices."
 author: "Lê Tuấn Anh"
 cover:
   image: "/images/posts/hire-cover.jpg"
@@ -17,7 +17,7 @@ canonicalURL: "https://tanhdev.com/about/"
 
 > *"Architecting scalable systems and leading teams to build resilient, high-performance platforms."*
 
-**Lê Tuấn Anh** (vesviet) is a **Senior Software Engineer · Backend & Platform Specialist** based in Vietnam with over **17 years** of hands-on experience building scalable web platforms and distributed systems. Specialized in backend architecture, e-commerce platforms (Magento 2), and Golang microservices. Proven track record of migrating monolithic systems to microservices, optimizing high-traffic applications, and leading technical initiatives across cross-functional teams. Currently Senior Engineer at Lotte Innovate, formerly Senior Engineer at Vigo Retail.
+**Lê Tuấn Anh** (vesviet) is a **Senior Software Engineer · Backend & Platform Specialist** based in Vietnam with **18+ years** of hands-on experience building scalable web platforms and distributed systems. Specialized in backend architecture, e-commerce platforms (Magento 2), and Golang microservices. Proven track record of migrating monolithic systems to microservices, optimizing high-traffic applications, and leading technical initiatives across cross-functional teams. Currently Senior Engineer at Lotte Innovate, formerly Senior Engineer at Vigo Retail.
 
 > 💼 Available for consulting and advisory work. [See engagement options →](/hire/)
 
@@ -106,6 +106,6 @@ Whether it's discussing the nuances of Clean Architecture, plotting out high-loa
 ---
 ## Related Architecture & Pillar Guides
 
-**Answer-first:** Lê Tuấn Anh (vesviet) is a Senior Software Engineer · Backend & Platform Specialist with 17+ years of experience building scalable web platforms, distributed systems, and Golang microservices.
+**Answer-first:** Lê Tuấn Anh (vesviet) is a Senior Software Engineer · Backend & Platform Specialist with 18+ years of experience building scalable web platforms, distributed systems, and Golang microservices.
 For related systemic design patterns, pillar blueprints, and curated reading paths, explore:
 - [AWS EKS vs ECS: Architecture, Cost & Use Cases](/posts/aws-eks-vs-ecs-comparison/)

@@ -1,9 +1,9 @@
 ---
 
-title: "Hire a Senior Backend Architect: Go, EKS, 17+ Years"
+title: "Hire a Senior Backend Architect: Go, EKS, 18+ Years"
 date: "2026-06-06T10:00:00+07:00"
-lastmod: "2026-07-23T13:34:42+07:00"
-description: "Hire a senior backend architect in Vietnam: 17+ years in Go microservices, e-commerce platforms and Kubernetes. Available for consulting & team audits."
+lastmod: "2026-12-11T06:45:00+07:00"
+description: "Hire a senior backend architect in Vietnam: 18+ years in Go microservices, e-commerce platforms and Kubernetes. Available for consulting & team audits."
 keywords: ["hire backend engineer vietnam", "golang developer vietnam", "magento microservices migration", "backend architecture", "go engineer vietnam"]
 slug: "hire"
 aliases:
@@ -22,13 +22,13 @@ canonicalURL: "https://tanhdev.com/hire/"
 
 > *"Let's solve hard backend problems together — the kind that keep your engineers up at night."*
 
-**Senior Software Engineer · Backend & Platform Specialist with 17+ years of hands-on experience, based in Vietnam (UTC+7). Proven track record migrating PHP monoliths to Golang microservices (-35% latency, zero downtime on EKS), handling millions of monthly requests, and architecting a 21+ service personal composable commerce platform. Available for technical advisory, architecture reviews, and consulting. Contact: vesviet@gmail.com.**
+**Senior Software Engineer · Backend & Platform Specialist with 18+ years of hands-on experience, based in Vietnam (UTC+7). Proven track record migrating PHP monoliths to Golang microservices (-35% latency, zero downtime on EKS), handling millions of monthly requests, and architecting a 21+ service personal composable commerce platform. Available for technical advisory, architecture reviews, and consulting. Contact: vesviet@gmail.com.**
 
 ## 👋 Who I Am
 
-**Answer-first:** Lê Tuấn Anh (vesviet) is a Senior Software Engineer · Backend & Platform Specialist with 17+ years of experience building scalable web platforms, distributed systems, and Golang microservices.
+**Answer-first:** Lê Tuấn Anh (vesviet) is a Senior Software Engineer · Backend & Platform Specialist with 18+ years of experience building scalable web platforms, distributed systems, and Golang microservices.
 
-I am **Lê Tuấn Anh** ([vesviet](https://github.com/vesviet)), a Senior Software Engineer · Backend & Platform Specialist with **17+ years** of hands-on experience. At Vigo Retail, I led the migration of monolithic PHP applications to Golang microservices reducing average API latency by 35% with zero downtime on EKS, while handling millions of requests per month. Currently, I am also architecting a 21+ service personal e-commerce platform using Go, Kubernetes, and event-driven architecture.
+I am **Lê Tuấn Anh** ([vesviet](https://github.com/vesviet)), a Senior Software Engineer · Backend & Platform Specialist with **18+ years** of hands-on experience. At Vigo Retail, I led the migration of monolithic PHP applications to Golang microservices reducing average API latency by 35% with zero downtime on EKS, while handling millions of requests per month. Currently, I am also architecting a 21+ service personal e-commerce platform using Go, Kubernetes, and event-driven architecture.
 
 I work with teams that need:
 - Deep backend architecture expertise they cannot hire full-time

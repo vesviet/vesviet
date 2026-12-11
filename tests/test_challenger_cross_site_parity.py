@@ -7,7 +7,7 @@ Empirically validates:
 1. Exact binary and checksum match for Le-Tuan-Anh-Resume.pdf between vesviet and learn
 2. Anchor link resolution and 1:1 section bijection across both homepages
 3. Download link integrity for /Le-Tuan-Anh-Resume.pdf on both rendered sites
-4. Core 4 metrics parity (17+, 21+, Millions, -35%) in hero and sidebar
+4. Core 4 metrics parity (18+, 21+, Millions, -35%) in hero and sidebar
 5. Career timeline order and company parity (Lotte -> Vigo -> SnapMart -> ICM -> Earlier Career)
 6. Education parity (Industrial Economic and Technical College 2, 2005-2008)
 7. Absence of exaggerated/untruthful claims across rendered sites
@@ -166,21 +166,21 @@ def verify_cross_site_parity():
 
     # 4. Core 4 Metrics Parity
     print("\n[CHECK 4] Core 4 Metrics Parity Across Hero and Sidebar...")
-    # Metric 1: 17+
+    # Metric 1: 18+
     # Metric 2: 21+
     # Metric 3: Millions
     # Metric 4: -35%
     for name, content in hp_contents.items():
-        m_17 = "17+" in content or ("17" in content and "metric-accent" in content)
+        m_18 = "18+" in content or ("18" in content and "metric-accent" in content)
         m_21 = "21+" in content or ("21" in content and "metric-accent" in content)
         m_millions = "Millions" in content
         m_latency = "-35%" in content or "-35" in content
 
-        print(f"  {name} metric indicators: 17+={m_17}, 21+={m_21}, Millions={m_millions}, -35%={m_latency}")
-        if m_17 and m_21 and m_millions and m_latency:
-            print(f"  [PASS] {name} has all 4 verified production metrics (17+, 21+, Millions, -35%).")
+        print(f"  {name} metric indicators: 18+={m_18}, 21+={m_21}, Millions={m_millions}, -35%={m_latency}")
+        if m_18 and m_21 and m_millions and m_latency:
+            print(f"  [PASS] {name} has all 4 verified production metrics (18+, 21+, Millions, -35%).")
         else:
-            failures.append(f"{name} missing core metrics: 17={m_17}, 21={m_21}, millions={m_millions}, latency={m_latency}")
+            failures.append(f"{name} missing core metrics: 18={m_18}, 21={m_21}, millions={m_millions}, latency={m_latency}")
 
     # 5. Career Timeline Parity & Chronological Order
     print("\n[CHECK 5] Career Timeline Companies & Chronological Ordering...")

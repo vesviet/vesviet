@@ -54,7 +54,7 @@
     "agent_skills": "https://tanhdev.com/.well-known/agent-skills/index.json",
     "llms_txt": "https://tanhdev.com/llms.txt",
     "rss": "https://tanhdev.com/posts/index.xml",
-    "server_card_legacy": "https://tanhdev.com/.well-known/mcp/server-card.json",
+    "server_card": "https://tanhdev.com/.well-known/mcp/server-card.json",
     "sitemap": "https://tanhdev.com/sitemap.xml"
   },
   "endpoints": {
@@ -94,13 +94,18 @@
       }
     ]
   },
-  "last_updated": "2026-07-21",
-  "protocolVersion": "2025-11-25",
+  "last_updated": "2026-12-11",
+  "mcp_version": "2026-07-28",
+  "protocolVersion": "2026-07-28",
   "serverInfo": {
-    "description": "Technical blog by Lê Tuấn Anh (Senior Software Engineer) — Go backend architecture, microservices, distributed systems, AI engineering, Magento platform migration, and Kubernetes/GitOps. 17+ years production experience. Real case studies from high-traffic e-commerce platforms (millions of req/month).",
-    "name": "tanhdev-com",
-    "title": "tanhdev.com — Go Architecture \u0026 Distributed Systems",
+    "description": "Technical blog by Lê Tuấn Anh (Senior Software Engineer) — Go backend architecture, microservices, distributed systems, AI engineering, Magento platform migration, and Kubernetes/GitOps. 18+ years production experience. Real case studies from high-traffic e-commerce platforms (millions of req/month).",
+    "name": "tanhdev-mcp",
+    "title": "tanhdev.com — Go Architecture & Distributed Systems",
     "version": "1.0.0"
+  },
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://tanhdev.com/mcp"
   },
   "update_frequency": "weekly"
 }

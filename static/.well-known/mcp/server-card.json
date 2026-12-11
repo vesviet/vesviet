@@ -7,7 +7,7 @@
     "name": "tanhdev-mcp",
     "version": "1.0.0",
     "title": "tanhdev.com — Go Architecture & Distributed Systems",
-    "description": "Technical blog by Lê Tuấn Anh (Senior Software Engineer) — Go backend architecture, microservices, distributed systems, AI engineering, Magento platform migration, and Kubernetes/GitOps. 17+ years production experience. Real case studies from high-traffic e-commerce platforms (millions of req/month)."
+    "description": "Technical blog by Lê Tuấn Anh (Senior Software Engineer) — Go backend architecture, microservices, distributed systems, AI engineering, Magento platform migration, and Kubernetes/GitOps. 18+ years production experience. Real case studies from high-traffic e-commerce platforms (millions of req/month)."
   },
   "transport": {
     "type": "streamable-http",
@@ -108,5 +108,5 @@
   },
   "content_language": "en",
   "update_frequency": "weekly",
-  "last_updated": "2026-10-31"
+  "last_updated": "2026-12-11"
 }

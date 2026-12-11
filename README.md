@@ -2,13 +2,13 @@
 
 **Senior Software Engineer · Backend & Platform Specialist**
 
-Ho Chi Minh City, Vietnam · [vesviet@gmail.com](mailto:vesviet@gmail.com) · [LinkedIn](https://www.linkedin.com/in/vesviet) · [GitHub](https://github.com/vesviet)
+Ho Chi Minh City, Vietnam · [tanhdev.com](https://tanhdev.com/) · [Advisory / Hire](https://tanhdev.com/hire/) · [vesviet@gmail.com](mailto:vesviet@gmail.com) · [LinkedIn](https://www.linkedin.com/in/vesviet) · [GitHub](https://github.com/vesviet) · [PDF Resume (2 pages)](https://tanhdev.com/Le-Tuan-Anh-Resume.pdf)
 
 ---
 
 ## 👤 About
 
-Senior Software Engineer with **17+ years** of hands-on experience building scalable web platforms and distributed systems. Specialized in **backend architecture**, **e-commerce platforms (Magento 2)**, and **Golang microservices**. Proven track record of migrating monolithic systems to microservices, optimizing high-traffic applications, and leading technical initiatives across cross-functional teams. Currently architecting a **21+ service e-commerce platform** using Go, Kubernetes, and event-driven architecture.
+Senior Software Engineer with **18+ years** of hands-on experience (since Dec 2008) designing and operating scalable web platforms, e-commerce systems, and distributed architectures. Specialized in **backend architecture**, **Go (Golang) microservices**, **Magento 2 platform engineering**, and **Kubernetes / GitOps**. Proven track record migrating legacy PHP monoliths to Go microservices with zero downtime, tuning high-traffic data/caching pipelines, and adopting **AI-assisted engineering workflows** (Claude Code, MCP, A2A 1.0 agent skills, and deterministic AST quality gates).
 
 ---
 
@@ -16,13 +16,13 @@ Senior Software Engineer with **17+ years** of hands-on experience building scal
 
 | Category | Technologies |
 |---|---|
-| **Languages** | Go, PHP, JavaScript (Node.js), TypeScript, HTML/CSS, C/C++ |
-| **Backend Frameworks** | Kratos (Go), Laravel, Magento 1 & 2, Yii2, CodeIgniter |
-| **Frontend** | Next.js, React, jQuery, Bootstrap, Flutter (Mobile UI) |
-| **Databases** | PostgreSQL, MySQL, MongoDB, Redis, Elasticsearch, MS SQL |
-| **Infrastructure** | Kubernetes (EKS/K3s), Docker, AWS (EC2, RDS, S3, EKS), Linux |
-| **Architecture** | Microservices, Event-Driven (Dapr), Clean Architecture, DDD, gRPC, REST |
-| **DevOps & Tools** | ArgoCD (GitOps), GitLab CI/CD, GitHub Actions, Prometheus, Grafana, Jaeger |
+| **Languages** | Go (1.25+), PHP, TypeScript, JavaScript (Node.js), SQL |
+| **Backend & Frameworks** | Kratos (Go), Magento 2, Laravel, Next.js, React, Flutter (Mobile UI) |
+| **Data & Caching** | PostgreSQL, MySQL (8.4 LTS), Redis (7.4+), Elasticsearch, MongoDB |
+| **Cloud & Infrastructure** | Kubernetes (EKS / K3s), AWS (EC2, RDS, S3, EKS), Cloudflare Workers, Docker, Linux |
+| **Architecture & Messaging** | Microservices, Strangler Fig, Event-Driven (Dapr, Kafka, NATS), Saga & Outbox, DDD, gRPC, REST |
+| **DevOps & Observability** | ArgoCD (GitOps), GitLab CI/CD, GitHub Actions, Prometheus, Grafana, Jaeger, OpenTelemetry |
+| **AI & Agentic Tooling** | Claude Code, Model Context Protocol (MCP), A2A 1.0, Agent Skills Governance, AST Gates |
 
 ---
 
@@ -32,8 +32,10 @@ Senior Software Engineer with **17+ years** of hands-on experience building scal
 `Dec 2025 – Present` · Ho Chi Minh City
 
 - Optimized Magento 2 data processing pipelines for high-traffic e-commerce operations, reducing page load times and improving system throughput.
-- Improved database query performance and implemented caching strategies, contributing to lower latency and higher system stability across production environments.
-- **Tech**: Magento 2, PHP, Laravel, MySQL, Redis, AWS (EC2, RDS, S3), Docker, GitLab CI/CD.
+- Improved database query performance and implemented Redis caching strategies, contributing to lower latency and higher stability across production environments.
+- Integrated AI coding agents (Claude Code + MCP toolchains) into engineering workflows for scaffolding, unit-test generation, and AI-assisted code review gated by deterministic AST checks before merge.
+- Applied LLM-assisted SQL query profiling and log triage to accelerate root-cause isolation on production incidents, alongside maintaining `@vesviet/agent-skills`.
+- **Tech**: Magento 2, PHP, Laravel, MySQL, Redis, AWS (EC2, RDS, S3), Docker, GitLab CI/CD, Claude Code, MCP.
 
 ---
 
@@ -42,29 +44,30 @@ Senior Software Engineer with **17+ years** of hands-on experience building scal
 
 - Designed and developed scalable RESTful APIs handling **millions of requests per month** for B2B and B2C e-commerce platforms.
 - Led migration of monolithic PHP applications to **Golang-based microservices**, reducing average API latency by **35%**.
-- Architected and implemented CI/CD pipelines (GitLab CI + GitHub Actions), achieving **zero-downtime deployments** across EKS clusters.
+- Architected and implemented CI/CD pipelines (GitLab CI + GitHub Actions), achieving **zero-downtime deployments** across AWS EKS clusters.
 - Optimized SQL queries and Redis caching layers, improving overall system performance by **40%**.
-- Mentored a team of 3 junior developers, conducting code reviews and establishing coding standards.
+- Mentored a team of 3 junior developers, conducting code reviews and establishing engineering standards.
 - **Tech**: Go, PHP, Magento 2, Laravel, Kubernetes (EKS), Docker, PostgreSQL, MySQL, Redis, GitLab CI/CD.
 
 ---
 
 ### Magento 2 Backend Developer — SnapMart Inc.
-`Apr 2020 – Sep 2021`
+`Apr 2020 – Sep 2021` · Remote
 
-- Developed custom Magento 2 extensions for [landers.ph](https://landers.ph), serving the Philippine grocery e-commerce market.
-- Implemented unit testing practices and improved code coverage, reducing production bug rate.
-- Debugged and resolved complex platform issues across payment, catalog, and checkout modules.
-- **Tech**: Magento 2, PHP, AWS (EC2, RDS, S3, K8s), Docker, Git.
+- Developed custom Magento 2 extensions across catalog, payment, and checkout flows for [landers.ph](https://landers.ph), serving the Philippine grocery e-commerce market.
+- Implemented unit testing practices and improved automated test coverage to reduce production regression rates.
+- Diagnosed and resolved complex transactional issues across payment gateways, order checkout, and inventory synchronization modules.
+- **Tech**: Magento 2, PHP, AWS (EC2, RDS, S3, EKS), Docker, Git.
 
 ---
 
 ### Solution Architect — ICM Factory Direct
-`Apr 2019 – Present` · Part-time / Maintenance
+`Apr 2019 – Present` · Part-time / Advisory & Maintenance
 
-- Designed and maintained the full-stack Magento 2 platform for [Regna.com](https://regna.com).
-- Built RESTful APIs powering mobile applications (Rb39, Elite) with Flutter-based UI.
-- **Tech**: Magento 2, Flutter, PHP, AWS (EC2, RDS, S3), Docker.
+- Architected and maintained the full-stack Magento 2 commerce platform for [Regna.com](https://regna.com) on AWS infrastructure.
+- Designed RESTful backend APIs powering cross-platform mobile applications (Rb39, Elite) with Flutter-based UI.
+- Oversee technical maintenance, release stability, and cloud infrastructure operations in an ongoing part-time advisory capacity.
+- **Tech**: Magento 2, PHP, Flutter, AWS (EC2, RDS, S3), Docker.
 
 ---
 
@@ -79,48 +82,49 @@ Senior Software Engineer with **17+ years** of hands-on experience building scal
 
 ---
 
-## 💻 Featured Project
+## 💻 Featured Projects
 
-### [🛍️ E-Commerce Microservices Platform](https://github.com/vesviet/Composable-Commerce-Service-Architecture)
-`2025 – Present` · Personal / Portfolio
+### 1. [Composable E-Commerce Microservices Platform](https://github.com/vesviet/Composable-Commerce-Service-Architecture)
+`2025 – Present` · Personal / Reference Architecture · [Architecture Case Study →](https://tanhdev.com/posts/architecting-21-service-ecommerce-golang-ddd/)
 
-A production-grade, composable e-commerce ecosystem with **21+ independently deployable microservices**, designed for high availability and horizontal scalability.
+A production-patterned composable e-commerce reference architecture spanning **21+ independently deployable Go microservices**, designed for high availability, clean domain boundaries, and horizontal scalability.
 
-**Architecture & Stack:**
-- **Backend**: Go 1.25+ (Kratos Framework), gRPC + REST dual protocol, Wire (DI).
-- **Frontend**: Next.js, React, TypeScript.
-- **Infrastructure**: Kubernetes (K3s), Dapr (Service Mesh & Pub/Sub), ArgoCD (GitOps), Docker.
-- **Data**: PostgreSQL, Redis, Elasticsearch.
-- **Observability**: Prometheus, Grafana, Jaeger (distributed tracing).
+- **Stack**: Go 1.25+ (Kratos Framework), gRPC + REST, Wire (DI), Next.js / TypeScript, Kubernetes (K3s), Dapr (Service Mesh & Pub/Sub), ArgoCD (GitOps), PostgreSQL, Redis, Elasticsearch, Prometheus, Grafana, Jaeger.
+- **Service Domains**:
+  - **Core**: Auth (OAuth2/JWT), User (RBAC), Customer (GDPR), Catalog (25k+ SKUs, EAV pattern)
+  - **Commerce**: Cart, Checkout (Saga orchestration), Order lifecycle, Payment (multi-gateway)
+  - **Operations & Engagement**: Multi-warehouse Inventory, Fulfillment, Shipping, Dynamic Pricing, Promotions, Loyalty, Search, API Gateway, Notification, Analytics
+- **Highlights**: Clean Architecture (`API → Service → Biz → Data`), Dapr Pub/Sub with Transactional Outbox for guaranteed event delivery, Saga orchestration for distributed checkout/payment compensation, and declarative GitOps with ArgoCD + Kustomize.
 
-**Key Service Domains:**
-| Domain | Services |
-|---|---|
-| **Core** | Auth (OAuth2/JWT), User (RBAC), Customer (GDPR), Catalog (25k+ SKUs, EAV pattern) |
-| **Commerce** | Cart, Checkout (Saga orchestration), Order lifecycle, Payment (multi-gateway) |
-| **Operations** | Multi-warehouse Inventory, Fulfillment (pick/pack/ship), Shipping (multi-carrier) |
-| **Engagement** | Dynamic Pricing, Promotions & Coupons, Loyalty Rewards, Reviews, AI-powered Search |
-| **Platform** | API Gateway, Notification (Email/SMS/Push), Analytics, Admin Dashboard |
+### 2. [@vesviet/agent-skills — Enterprise Multi-Agent Engineering Pack](https://github.com/vesviet/agent-skills)
+`2026 – Present` · Open Source · [Architecture Case Study →](https://tanhdev.com/posts/architecting-enterprise-agent-skills-pack-a2a-context-engineering/)
 
-**Engineering Highlights:**
-- Clean Architecture with strict layer separation (API → Service → Biz → Data).
-- Event-driven communication via Dapr Pub/Sub with Outbox pattern for guaranteed delivery.
-- Transactional Saga orchestration for checkout and payment flows.
-- Full GitOps deployment pipeline with ArgoCD and Kustomize overlays.
+A structured, versioned multi-agent engineering pack built to standardize AI-assisted software delivery with fail-closed security boundaries and contract-driven handoffs.
+
+- **Scale**: **40 specialized roles**, **199 skills** (`185` Core + `14` Overlays), **29 workflows**, and **63 JSON Schema contracts**.
+- **Governance & Protocols**: 4-layer prompt stack for KV cache efficiency, A2A 1.0 lifecycle contracts, Model Context Protocol (MCP) discovery/validation, and OWASP ASI01–10 policy-as-code boundaries across Antigravity and multi-IDE adapters.
+
+---
+
+## ✍️ Selected Technical Writing (`tanhdev.com`)
+
+- **[Architecture Reading Map](https://tanhdev.com/reading-map/)** — Curated deep-dive guides across Go, Magento migrations, and distributed systems (`68` articles, `25` multi-part series).
+- **[Tech Radar](https://tanhdev.com/radar/)** — Production benchmarks and SOTA engineering briefings across cloud, databases, and agentic systems.
+- **[Go Microservices Architecture Guide](https://tanhdev.com/posts/go-microservices/)** — Production patterns for gRPC, Dapr, observability, and goroutine leak prevention.
+- **[The Zero-Downtime Magento-to-Microservices Blueprint](https://tanhdev.com/series/magento-migration-vietnam/moving-from-magento-to-microservices/)** — Strangler Fig decomposition, Debezium CDC, and dual-write safety.
 
 ---
 
 ## 🎓 Education
 
-**Diploma in Information Technology**
+**Diploma in Information Technology**  
 Industrial Economic and Technical College 2 · Sep 2005 – Aug 2008
-
-Coursework: Database Management (MS SQL, MySQL), Networking & Server Administration, PHP, C/C++.
 
 ---
 
 ## 📫 Contact
 
+- **Website & Technical Blog**: [tanhdev.com](https://tanhdev.com/) · [Hire / Advisory](https://tanhdev.com/hire/)
 - **Email**: [vesviet@gmail.com](mailto:vesviet@gmail.com)
 - **LinkedIn**: [linkedin.com/in/vesviet](https://www.linkedin.com/in/vesviet)
 - **GitHub**: [github.com/vesviet](https://github.com/vesviet)

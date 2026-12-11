@@ -28,7 +28,7 @@ canonicalURL: "https://tanhdev.com/legal-notice/"
 
 - **Publisher Name:** Lê Tuấn Anh (online handle: `vesviet`)
 - **Professional Title:** Senior Software Engineer · Backend & Platform Specialist
-- **Years of Experience:** 17+ years in production software engineering and system architecture
+- **Years of Experience:** 18+ years in production software engineering and system architecture
 - **Location:** Vietnam (UTC+7)
 - **Primary Email Contact:** [vesviet@gmail.com](mailto:vesviet@gmail.com)
 - **Website Domain:** [https://tanhdev.com/](https://tanhdev.com/)
@@ -43,7 +43,7 @@ canonicalURL: "https://tanhdev.com/legal-notice/"
 **Answer-first:** We strictly enforce Google E-E-A-T standards across every guide, benchmark, and architecture article published on `tanhdev.com`.
 
 ### Firsthand Experience & Expertise
-- **Real-World Provenance:** Every technical article published on `tanhdev.com` is written directly by Lê Tuấn Anh based on 17+ years of hands-on engineering experience.
+- **Real-World Provenance:** Every technical article published on `tanhdev.com` is written directly by Lê Tuấn Anh based on 18+ years of hands-on engineering experience.
 - **Production Track Record:** Content draws from documented production achievements, including migrating monolithic PHP applications to Golang microservices reducing latency by 35%, handling millions of monthly requests, and architecting a 21+ service composable microservices platform.
 
 ### Editorial Independence & Transparency
