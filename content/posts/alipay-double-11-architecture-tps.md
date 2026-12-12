@@ -416,6 +416,10 @@ RocketMQ uses a two-phase transactional message protocol. It writes a half-messa
 - [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/) — double-entry ledgers and idempotent financial APIs.
 - [Replace MySQL Sharding with TiDB: Architecture Guide](/posts/mysql-scaling-sharding-tidb-architecture/) — migrating distributed database clusters.
 - [Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/) — absorbing massive edge traffic surges.
+- [PayPay Campaign Architecture: 10B Yen Surge & Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/) — edge virtual waiting rooms and Redis Lua atomic budget guards.
+- [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/) — kernel-bypass ingress routing ahead of payment clusters.
+
+*Author background & platform architecture experience: [Lê Tuấn Anh](/about/).*
 
 {{< author-cta >}}
 

@@ -1,11 +1,11 @@
 ---
-title: "NATS JetStream Production Guide for Go Developers: 100k RPS Architecture"
+title: "NATS JetStream Go Guide: 100k RPS vs Kafka Architecture"
 mermaid: true
 description: "In-depth guide to NATS JetStream architecture for Golang engineers. Compare NATS vs Kafka, production Go V2 SDK code, and 100k RPS benchmark analysis."
 author: "Le Tuan Anh (Senior Go Engineer)"
 slug: "nats-jetstream-golang-production-guide"
 date: "2026-07-25"
-lastmod: "2026-09-11T09:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 cover:
   image: "/images/posts/nats-jetstream-golang-production-guide.jpg"
   alt: "NATS JetStream Production Guide for Go Developers: 100k RPS Architecture"

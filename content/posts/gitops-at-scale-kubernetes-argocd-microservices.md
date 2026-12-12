@@ -367,7 +367,7 @@ Emergency rollbacks in GitOps are executed by running `git revert` on the offend
 
 ---
 
-**From the Tech Radar:** The [May 13, 2026 Tech Radar](/radar/2026-05/) covered a directly relevant signal — Signadot's AgentOps meets Kubernetes initiative, which bridges AI agent testing with Kubernetes sandbox environments. Relevant for any team running GitOps pipelines with agentic CI/CD workflows.
+**From the Tech Radar:** The [May 13, 2026 Tech Radar](/radar/2026-05/) covered a directly relevant signal — Signadot's AgentOps meets Kubernetes initiative, which bridges AI agent testing with Kubernetes sandbox environments. Relevant for any team running GitOps pipelines with agentic CI/CD workflows. Choosing between Kubernetes/EKS and managed ECS Fargate before setting up GitOps? See the cost and operations breakdown in [AWS EKS vs ECS: Real Costs & Decision Matrix](/posts/aws-eks-vs-ecs-comparison/).
 
 ## Explore by Category
 

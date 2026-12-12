@@ -1,9 +1,9 @@
 ---
-title: "Ecommerce Microservices Architecture Diagram: 6 DDD Domains & 21 Go Services"
+title: "Ecommerce Microservices Architecture Diagram (21 Go)"
 slug: "blueprint-ecommerce-microservices-architecture-diagram"
 author: "Lê Tuấn Anh"
 date: "2026-04-12T08:30:00+07:00"
-lastmod: "2026-11-29T11:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 mermaid: true
 tags: ["Architecture", "Microservices", "Golang", "API Gateway", "DDD", "Dapr", "Kubernetes"]

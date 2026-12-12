@@ -1,9 +1,9 @@
 ---
-title: "Alternatives to Sharding MySQL for Read Scaling: ProxySQL, Vitess & TiDB"
+title: "Alternatives to Sharding MySQL: ProxySQL, Vitess & TiDB"
 slug: "mysql-scaling-sharding-tidb-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-05-26T14:00:00+07:00"
-lastmod: "2026-11-30T21:00:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -16,7 +16,7 @@ tags:
   - "TiDB"
   - "Sharding"
   - "NewSQL"
-description: "Alternatives to sharding MySQL for read scaling and write growth: Read Replicas, ProxySQL query splitting, Redis caching, Vitess VReplication, and TiDB TiFlash."
+description: "Alternatives to sharding MySQL for read scaling: Read Replicas, ProxySQL query splitting, Redis caching, Vitess VReplication, and TiDB TiFlash."
 ShowToc: true
 TocOpen: true
 cover:

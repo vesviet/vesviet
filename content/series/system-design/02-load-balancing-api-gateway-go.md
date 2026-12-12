@@ -1,9 +1,9 @@
 ---
 title: "Part 2: L4/L7 Load Balancing, API Gateways & eBPF Routing"
 date: 2026-06-19T09:00:00+07:00
-lastmod: 2026-12-03T20:30:00+07:00
+lastmod: 2026-12-12T10:30:00+07:00
 author: "Lê Tuấn Anh"
-description: "Architecting high-throughput edge traffic distribution in Go: Layer 4 vs Layer 7 load balancing, Direct Server Return (DSR), eBPF/XDP kernel bypass, Envoy xDS control plane, and atomic token bucket rate limiting."
+description: "High-throughput edge load balancing in Go: L4 vs L7 gateways, Direct Server Return (DSR), eBPF/XDP kernel bypass, Envoy xDS, and atomic rate limiting."
 categories: ["Architecture", "Networking", "High Concurrency"]
 tags: ["Load Balancing", "API Gateway", "eBPF", "Golang", "Rate Limiting"]
 series: ["system-design"]

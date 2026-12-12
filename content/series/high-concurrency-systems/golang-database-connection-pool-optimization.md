@@ -1,7 +1,7 @@
 ---
 title: "Chapter 5: Optimizing Golang Database Connection Pools"
 date: "2026-06-09T10:20:00+07:00"
-lastmod: "2026-09-14T09:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 series: ["high-concurrency-systems"]
 series_order: 6
@@ -9,7 +9,7 @@ weight: 6
 tags: ["golang", "database", "performance", "postgresql"]
 mermaid: true
 slug: "golang-database-connection-pool-optimization"
-description: "Tune Go database/sql connection pool parameters using Little Law, eliminate TCP handshake churn with symmetric pool sizing, and deploy PgBouncer/Pgcat transaction pooling."
+description: "Optimize Go database/sql connection pools: SetMaxOpenConns via Little's Law, eliminate TCP churn, and deploy PgBouncer/Pgcat transaction pooling in 2026."
 ShowToc: true
 TocOpen: true
 aliases:

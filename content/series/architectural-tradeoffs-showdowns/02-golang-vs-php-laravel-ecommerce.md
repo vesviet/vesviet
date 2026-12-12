@@ -1,8 +1,8 @@
 ---
-title: "Part 2: Golang vs. PHP/Laravel in High-Concurrency E-Commerce: Architectural Trade-Offs, 50k RPS Benchmarks, and Zero-Downtime Strangler-Fig Blueprint"
-description: "An exhaustive architectural showdown between Golang (Kratos) and PHP/Laravel (FPM & Octane) under 50,000 RPS flash-sale loads. Covers Zend Engine vs M:N runtime physics, Go 1.26 Green Tea GC 8 KiB page locality, AWS Graviton3 FinOps ($189k/yr savings), production failure modes, and a complete Strangler-Fig hybrid migration blueprint."
+title: "Golang vs PHP/Laravel: 50k RPS E-Commerce Benchmarks"
+description: "Golang (Kratos) vs PHP/Laravel (FPM & Octane) at 50k RPS: runtime memory physics, Go Green Tea GC, Graviton3 FinOps savings, and Strangler-Fig migration."
 date: "2026-08-16T10:00:00+07:00"
-lastmod: "2026-08-26T20:10:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 slug: "02-golang-vs-php-laravel-ecommerce"
 series: ["architectural-tradeoffs-showdowns"]
 weight: 2

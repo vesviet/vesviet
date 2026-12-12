@@ -1,8 +1,8 @@
 ---
-title: "Core Banking Developer Roadmap & System Architecture"
+title: "Core Banking Architecture Executive Summary & Stack"
 slug: "executive-summary"
 date: "2026-05-06T18:00:00+07:00"
-lastmod: "2026-09-08T21:06:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 description: "Overview of the Core Banking Developer role: responsibilities, required skills, and why it is one of the highest-paid engineering specializations."
 weight: 1
@@ -518,3 +518,5 @@ Standard IEEE-754 floating-point representations introduce non-deterministic rou
 {{< faq "How does an immutable ledger handle incorrect transactions?" >}}
 Financial ledgers never execute destructive UPDATE or DELETE operations. If an erroneous transaction occurs, an authorized compensating reversing journal entry is posted, preserving complete audit non-repudiation.
 {{< /faq >}}
+
+> **Series Navigation:** Looking for the full 7-part learning path from monolith to Go Core Banking? Visit the [Core Banking Developer Masterclass hub](/series/core-banking-developer/).

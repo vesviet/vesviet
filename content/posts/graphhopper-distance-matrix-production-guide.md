@@ -1,12 +1,12 @@
 ---
-title: "GraphHopper Distance Matrix API: Self-Host, OSRM & Google Maps Benchmarks"
+title: "GraphHopper Distance Matrix API: OSRM & Maps Benchmarks"
 slug: "graphhopper-distance-matrix-production-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-11T20:00:00+07:00"
-lastmod: "2026-11-29T11:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 mermaid: true
-description: "Self-host the GraphHopper /matrix API with OSM vs OSRM, Valhalla & Google Maps Distance Matrix: 100x100 benchmarks, H3 Redis caching, and 99.7% cost savings."
+description: "Self-host GraphHopper Distance Matrix API vs OSRM, Valhalla & Google Maps: 100x100 benchmarks, H3 Redis caching, and 99.7% routing cost savings."
 categories:
   - "Architecture"
   - "Engineering"

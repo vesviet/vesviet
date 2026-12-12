@@ -1,8 +1,8 @@
 ---
 
-title: "Lê Tuấn Anh — Senior Software Engineer · Backend & Platform Specialist"
+title: "Lê Tuấn Anh — Senior Backend & Platform Architect"
 date: "2021-10-14T18:48:02+07:00"
-lastmod: "2026-12-11T06:45:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 aliases:
   - /about-me/
   - /contact/

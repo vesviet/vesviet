@@ -3,7 +3,7 @@ title: "Event-Driven Microservices in Go: NATS JetStream & CQRS"
 slug: "building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs"
 author: "Lê Tuấn Anh"
 date: "2026-07-23T07:55:07+07:00"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 description: "Technical guide to building high-throughput event-driven microservices in Go using NATS JetStream and CQRS, with production-ready benchmarks."
 tags: ["Go", "CQRS", "Microservices", "Event-Driven"]
@@ -533,17 +533,44 @@ func FastMarshal(v any) ([]byte, error) {
 
 ## Frequently Asked Questions
 
-### Why choose NATS JetStream over Apache Kafka for Go-based microservices?
+### CQRS Projection & Consumer Lag Flow
 
-**Answer:** NATS JetStream is engineered natively in Go (`nats.go` with zero Cgo dependencies). In our benchmark it delivered sub-millisecond p99 pub/sub latency and a lightweight ~22MB broker footprint per node, versus JVM-based Kafka brokers that need gigabytes of RAM — though your own numbers will depend on tuning and hardware. Operating without external coordination services like ZooKeeper or KRaft, NATS JetStream embeds Raft consensus directly into the single binary, eliminating Cgo build friction, cross-boundary GC pauses, and operational complexity while providing built-in Key-Value and Object stores.
+```mermaid
+sequenceDiagram
+  participant Cmd as "Go Command Service"
+  participant JS as "NATS JetStream (LimitsPolicy)"
+  participant Wkr as "Projection Worker"
+  participant Redis as "Redis SETNX Idempotency"
+  participant ReadDB as "Read View Store"
+  Cmd->>JS: Publish Protobuf Event + MsgID
+  JS-->>Cmd: PubAck (Raft Quorum)
+  JS->>Wkr: Deliver Event Batch (MaxAckPending)
+  Wkr->>Redis: SETNX event_id TTL 24h
+  alt New Event
+    Wkr->>ReadDB: Upsert Denormalized View
+    Wkr->>JS: Msg.Ack()
+  else Duplicate Delivery
+    Wkr->>JS: Msg.Ack() Safely Skipped
+  end
+```
 
-### How does CQRS handle eventual consistency and prevent stale read views during asynchronous event processing?
+## Frequently Asked Questions
 
-**Answer:** In CQRS architectures, write commands update the command database and emit domain events asynchronously, creating a transient eventual consistency window before read projections receive updates. To manage this window cleanly, client interfaces return a `202 Accepted` status with a correlation ID or utilize optimistic read-guards where clients fetch projections using version tokens or fallback short-TTL cache invalidation. On the worker side, strict at-least-once idempotency guards using Redis `SETNX` lock keys guarantee that retried or out-of-order events update the read view deterministically without creating duplicate updates or inconsistent entity states.
+{{< faq q="Why choose NATS JetStream over Apache Kafka for Go-based microservices?" >}}
+NATS JetStream is engineered natively in Go (`nats.go` with zero Cgo dependencies), delivering sub-millisecond p99 pub/sub latency and a lightweight ~22MB baseline broker footprint per node compared to JVM Kafka clusters. Embedded Raft consensus eliminates ZooKeeper/KRaft coordination hops while adding native Key-Value and Object stores.
+{{< /faq >}}
 
-### What are the primary NATS JetStream stream retention policies and how do they impact event replay in microservices?
+{{< faq q="How does CQRS handle eventual consistency and prevent stale read views during asynchronous event processing?" >}}
+Write commands mutate the command store, publish domain events to NATS JetStream, and return `202 Accepted` with correlation IDs or version tokens. Downstream projection workers enforce idempotency with Redis `SETNX` locks so retries and out-of-order redeliveries never corrupt denormalized read views.
+{{< /faq >}}
 
-**Answer:** NATS JetStream supports three distinct stream retention policies defined via `StreamConfig.Retention`: `LimitsPolicy` (retains messages until maximum byte, count, or age limits are reached, making it ideal for event sourcing and CQRS replay), `InterestPolicy` (deletes messages once all registered durable consumers have acknowledged them, minimizing disk usage for pure pub/sub), and `WorkQueuePolicy` (deletes messages as soon as a single worker processes and ACKs them, functioning like a classic task queue). Selecting `LimitsPolicy` with SSD/NVMe `FileStorage` enables read projection workers to replay historical streams from sequence zero when rebuilding read databases or deploying new microservice features.
+{{< faq q="What are the primary NATS JetStream stream retention policies and how do they impact event replay in microservices?" >}}
+JetStream supports `LimitsPolicy` (retains events by age/byte/count for deterministic CQRS replay), `InterestPolicy` (deletes once registered durable consumers ACK), and `WorkQueuePolicy` (deletes immediately after one worker ACKs). Choosing `LimitsPolicy` on NVMe `FileStorage` lets projection workers replay streams from sequence zero cleanly.
+{{< /faq >}}
+
+{{< faq q="How should teams monitor and control consumer lag in production NATS JetStream clusters?" >}}
+Export Prometheus metrics for `ConsumerNumPending`, unacknowledged counts, and redelivery rates, and bound concurrency via `MaxAckPending` and explicit AckWait heartbeats. Backpressure slows pull subscribers before slow SQL read views exhaust DB connection pools.
+{{< /faq >}}
 
 ---
 

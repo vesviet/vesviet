@@ -1,9 +1,9 @@
 ---
-title: "Part 2: Hierarchical Memory — Episodic, Semantic & Temporal Graphs"
+title: "Agentic Memory Architecture: Episodic, Semantic & Temporal"
 date: 2026-08-18T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: 2026-12-12T10:30:00+07:00
 author: "Lê Tuấn Anh"
-description: "Production architectural guide to agentic memory: working scratchpads, episodic vector stores with exponential recency decay, and temporal knowledge graphs."
+description: "Production agent episodic, semantic, and temporal memory architecture: working scratchpads, vector decay scoring, and temporal knowledge graph consolidation."
 categories: ["Series", "AI Infrastructure", "Database"]
 tags: ["Agent Memory", "Vector Search", "Qdrant", "Neo4j", "Distributed Systems"]
 series: ["agentic-system-architecture"]

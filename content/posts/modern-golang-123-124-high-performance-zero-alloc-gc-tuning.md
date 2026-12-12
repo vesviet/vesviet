@@ -3,8 +3,9 @@ title: "Go 1.24 High-Performance: Zero-Alloc & GC Tuning Guide"
 slug: "modern-golang-123-124-high-performance-zero-alloc-gc-tuning"
 author: "Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-08-23T08:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
+mermaid: true
 description: "Master Go 1.24 performance: iter.Seq custom iterators, unique.Handle string interning, zero-alloc sync.Pool buffers, and GOMEMLIMIT GC microsecond tuning."
 summary: "High-performance Go 1.23/1.24 engineering guide covering iter.Seq push/pull iterators (76.9% latency reduction, 0 B/op), unique.Handle string interning for O(1) comparison, escape analysis remediation, multi-tiered sync.Pool buffers, and 85% GOMEMLIMIT Kubernetes GC tuning."
 keywords:
@@ -556,6 +557,29 @@ Yes. `iter.Seq` (push iterator) is completely inlined by the compiler with **0 B
 - [ ] **Multi-Tiered Memory Pools**: Implement tiered `sync.Pool` structures and discard buffers exceeding maximum thresholds (`cap > 64KB`).
 - [ ] **Kubernetes `GOMEMLIMIT`**: Configure `GOMEMLIMIT` to 85% of container RAM limit in deployment manifests.
 - [ ] **Remove Legacy Ballast**: Delete static memory ballast variables (`make([]byte, 1<<30)`) from codebase initialization.
+
+---
+
+### 7.1A Zero-Alloc Buffer & `GOMEMLIMIT` Control Loop
+
+```mermaid
+flowchart LR
+  Req["Incoming Request Payload"] --> Pool{"Check Tiered sync.Pool"}
+  Pool -->|"Size <= 64 KiB"| Reuse["Borrow Zero-Alloc Slab (0 B/op)"]
+  Pool -->|"Oversized Buffer"| Drop["Bypass Pool Return to Avoid Heap Bloat"]
+  Reuse --> Iter["Process Stream via Go 1.23 iter.Seq"]
+  Iter --> Intern["Deduplicate Keys via unique.Handle"]
+  Intern --> Put["Reset and Return Buffer to Pool"]
+```
+
+```mermaid
+flowchart TD
+  CGroup["Kubernetes Pod Memory Limit (100%)"] --> Soft["Set GOMEMLIMIT = 85% Container RAM"]
+  Heap["Live Heap + Runtime Overhead"] --> Check{"Approaching GOMEMLIMIT?"}
+  Check -->|"Below Threshold"| Normal["Run Standard GOGC=100 Pacing"]
+  Check -->|"Above Soft Target"| Collect["Trigger Proportional GC Sweep"]
+  Collect --> Safe["Avoid Linux cgroup OOMKilled (Exit 137)"]
+```
 
 ---
 

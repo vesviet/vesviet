@@ -6,7 +6,7 @@ slug: "temporal-workflow-go-architecture"
 author: "Le Tuan Anh (Senior Go Engineer)"
 series: ["cornerstone-technologies"]
 date: "2026-07-25"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 cover:
   image: "/images/posts/temporal-workflow-go-architecture.jpg"
   alt: "Temporal Workflow & Golang: Architecture & Production Guide"
@@ -386,7 +386,7 @@ Temporal Nexus establishes durable, asynchronous RPC contracts between independe
 
 🔗 **Next Step:** Continue to [Zero-Trust Architecture for Microservices](/series/cornerstone-technologies/zero-trust-architecture-microservices/) for the third module in the series.
 
-🔗 **Related Guide:** Building financial workflows on top of this engine? Read [Distributed Transactions in Go with the Temporal Saga Pattern](/posts/temporal-saga-pattern-golang-distributed-transactions-guide/) — compensations, idempotency, and event sourcing implemented as Temporal sagas in Golang.
+🔗 **Related Guide (Financial Sagas Scope):** This series chapter focuses on Temporal deterministic replay, worker tuning, Nexus RPC, and `ContinueAsNew` history compaction. For financial **Saga compensations**, zombie activity prevention, and idempotency tables, read [Distributed Transactions in Go with the Temporal Saga Pattern](/posts/temporal-saga-pattern-golang-distributed-transactions-guide/).
 
 - **Order Allocation Blueprint**: [E-Commerce Order Allocation Engine — Executive Summary](/series/ecommerce-order-allocation/executive-summary/) & [Part 2: Real-Time Inventory Locking](/series/ecommerce-order-allocation/part-2-inventory-realtime/) — durable workflow guarantees for distributed stock reservations.
 - **Monolith Consolidation**: [Microservices to Modular Monolith Migration Playbook](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/) — consolidating Temporal-heavy service sprawl back into clean module boundaries.

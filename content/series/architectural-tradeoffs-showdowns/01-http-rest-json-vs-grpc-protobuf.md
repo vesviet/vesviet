@@ -1,13 +1,13 @@
 ---
-title: "Part 1: HTTP/REST vs. gRPC Protobuf: Architectural Trade-offs in High-Concurrency Distributed Systems"
+title: "HTTP/REST vs gRPC Protobuf: 50k RPS Trade-Offs in Go"
 slug: "01-http-rest-json-vs-grpc-protobuf"
 author: "Lê Tuấn Anh"
 date: "2026-08-16T10:00:00+07:00"
-lastmod: "2026-08-16T10:00:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 1
-description: "Comprehensive architectural analysis of HTTP/REST (JSON) vs. gRPC (Protobuf v3): wire serialization internals, HTTP/2 vs HTTP/3 QUIC multiplexing, 50k RPS failure modes, and Go Kratos dual-protocol gateway blueprints."
+description: "HTTP/REST JSON vs gRPC Protobuf v3 under 50k RPS: wire serialization, HTTP/2 vs HTTP/3 QUIC, AWS NLB L4 pitfalls, and Go Kratos dual-protocol blueprints."
 categories:
   - "Architecture"
   - "Golang"

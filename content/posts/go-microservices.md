@@ -1018,8 +1018,15 @@ Each of these goes deeper on a subsystem referenced above — from gRPC contract
 - **[Go gRPC Microservices Production Guide](/posts/golang-grpc-microservices-production-guide/)** — Production-grade gRPC patterns, interceptors, and health checking in Go.
 - **[Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/)** — OpenTelemetry + Grafana Tempo tracing from service mesh to Kafka boundaries.
 - **[GitOps at Scale: Kubernetes, ArgoCD & Microservices](/posts/gitops-at-scale-kubernetes-argocd-microservices/)** — End-to-end GitOps pipeline for a 21-service Kubernetes deployment.
+- **[AWS EKS vs ECS Fargate Decision Matrix](/posts/aws-eks-vs-ecs-comparison/)** — Total cost, Karpenter scaling, and GitOps trade-offs when hosting Go microservices on AWS.
 - **[Mastering Event-Driven Architecture with Dapr](/posts/mastering-event-driven-architecture-dapr/)** — Dapr pub/sub, saga orchestration, and transactional outbox patterns.
+- **[Event-Driven Microservices in Go: NATS JetStream & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/)** — Lightweight Raft-backed streaming and read-view projections without JVM overhead.
 - **[Goroutine Leak Detection in Production](/posts/goroutine-leak-detection-production-golang/)** — Detecting and fixing goroutine leaks in production Go services with pprof.
+- **[Go 1.24 Zero-Alloc & GC Tuning Guide](/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/)** — `iter.Seq` zero-allocation iterators, `unique.Handle`, and Kubernetes `GOMEMLIMIT` tuning.
+- **[L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/)** — Edge DSR ingress routing and token bucket rate limiting in Go.
+- **[Microservices to Modular Monolith Migration Playbook](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/)** — Reverse Strangler Fig blueprint when microservice operational overhead outweighs team velocity.
+
+*Authored by [Lê Tuấn Anh](/about/) — Senior Backend & Platform Architect.*
 ---
 
 ## Explore by Category

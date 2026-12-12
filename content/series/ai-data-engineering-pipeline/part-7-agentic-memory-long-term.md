@@ -1,8 +1,8 @@
 ---
-title: "Agentic Memory Systems: Tri-Tier Architecture (Episodic + Working + Semantic) 2026"
+title: "Tri-Tier Agent Memory: Working, Episodic & Semantic Stores"
 slug: "part-7-agentic-memory-long-term"
 date: "2026-05-20T12:00:00+07:00"
-lastmod: "2026-09-08T20:00:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Agent Memory", "Redis", "Vector DB", "Python", "Architecture", "AI Agents"]
@@ -13,7 +13,7 @@ cover:
   relative: false
 mermaid: true
 canonicalURL: "https://tanhdev.com/series/ai-data-engineering-pipeline/part-7-agentic-memory-long-term/"
-description: "Engineering guide to tri-tier agentic memory: working scratchpad, episodic vector logs, semantic knowledge graphs. Auto-compaction, GDPR compliance, recency decay scoring."
+description: "Tri-tier agentic memory engineering: working scratchpads, episodic vector logs, semantic graphs, auto-compaction, recency decay, and GDPR retention controls."
 ShowToc: true
 TocOpen: true
 series: ["ai-data-engineering-pipeline"]
@@ -599,6 +599,7 @@ The retrieval engine calculates composite memory relevance using $S = w_{sim} \c
 
 With persistent memory established, high-throughput agent operations demand optimized inference runtimes capable of serving large models with minimal latency.
 
+- Review [Agentic Memory Architecture: Episodic, Semantic & Temporal](/series/agentic-system-architecture/part-2-memory/) for hierarchical temporal knowledge graphs and consolidation pipelines.
 - Continue to [Part 8 — Inference Optimization: vLLM & PagedAttention](/series/ai-data-engineering-pipeline/part-8-inference-optimization-vllm/) to eliminate KV cache fragmentation and double serving throughput.
 - Review [Part 6 — Rise of AI Agents: From Passive RAG to Autonomous Execution](/series/ai-data-engineering-pipeline/part-6-rise-of-ai-agents/) for ReAct execution engines.
 - Review [Part 5 — Enterprise Security & Data Poisoning](/series/ai-data-engineering-pipeline/part-5-enterprise-security-data-poisoning/) for prompt defense.

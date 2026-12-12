@@ -3,7 +3,7 @@ title: "Distributed Transactions in Go with Temporal Saga Pattern"
 slug: "temporal-saga-pattern-golang-distributed-transactions-guide"
 author: "Lê Tuấn Anh"
 date: "2026-07-23T08:00:00+07:00"
-lastmod: "2026-07-23T08:00:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 description: "Deep-dive architectural guide to implementing FinTech distributed transactions in Golang using Temporal Sagas, compensations, and event sourcing."
 ShowToc: true
@@ -24,6 +24,8 @@ cover:
 > **Answer-first:** Implementing distributed transactions in Go with the Temporal Saga pattern orchestrates multi-service workflows via code, eliminating blocking Two-Phase Commit locks. By pairing deterministic event-sourced execution with dynamic backward compensations, PostgreSQL transaction outbox deduplication, and exponential activity retries, Temporal guarantees eventual consistency and financial invariants across autonomous microservices during unexpected network partitions.
 
 > **Prerequisite:** Production experience with Go concurrency primitives, distributed microservices architecture, and foundational understanding of ACID transaction isolation levels.
+
+> **Scope Note:** This standalone guide focuses on financial **Saga compensations**, zombie activity prevention, and PostgreSQL idempotency tables. For Temporal server internals, deterministic replay debugging, and `ContinueAsNew` tuning, read [Temporal Workflow & Golang Architecture](/series/cornerstone-technologies/temporal-workflow-go-architecture/).
 
 Distributed transactions in Go microservices are commonly implemented using the Temporal Saga pattern: replacing blocking Two-Phase Commit (2PC) locks with imperative workflow orchestration, dynamic reverse compensations (`saga.AddCompensation`), and PostgreSQL idempotency tables to keep financial event consistency during network partitions. This guide covers:
 

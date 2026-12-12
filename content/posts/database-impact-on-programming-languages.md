@@ -4,7 +4,7 @@ slug: "database-impact-on-programming-languages"
 description: "Discover how database connection limits and I/O bottlenecks shaped the concurrency models, ORMs, and async runtimes of Go, PHP, Node.js, and Rust."
 author: "Lê Tuấn Anh"
 date: "2026-05-25T14:00:00+07:00"
-lastmod: "2026-07-23T10:00:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
@@ -150,21 +150,41 @@ These database access paradigms carry real operational trade-offs: pool sizing l
 2. **Process-per-request memory (PHP-FPM) vs. event loops**: PHP-FPM's process-per-request model needs an external pooler (PgBouncer) to avoid one-connection-per-worker exhaustion, which adds an extra network hop and a component to operate. Event-loop runtimes (Node.js) and green-thread runtimes (Go) avoid this but shift the failure mode to pool starvation under a slow query — one blocked query can starve the whole pool. Pick your monitoring accordingly.
 3. **Compile-time query validation vs. deploy-time coupling**: Rust's `sqlx` verifies SQL against a live schema at build time, catching column drift before deploy — but it couples your CI pipeline to a reachable database (or a cached schema snapshot). Weigh the safety against the build-infrastructure complexity, especially in air-gapped or offline build environments.
 
+### Runtime Multiplexing vs. Process-Per-Connection Topology
+
+```mermaid
+flowchart LR
+  subgraph GoRust["Go (database/sql) & Rust (sqlx / deadpool)"]
+    G1["10k Concurrent Requests / Tasks"] --> GP["Bounded Pool (SetMaxOpenConns=64)"]
+    GP --> DB1["PostgreSQL / MySQL Primaries"]
+  end
+  subgraph PHPFPM["PHP-FPM Worker Architecture"]
+    P1["1k PHP-FPM OS Workers"] --> PGB["External Proxy (PgBouncer / ProxySQL)"]
+    PGB --> DB2["64 Active Backend DB Connections"]
+  end
+```
+
 ## Frequently Asked Questions
 
-### Why does Go handle database connection pooling natively while PHP required external tools?
+{{< faq q="Why does Go handle database connection pooling natively while PHP required external tools?" >}}
 Go features lightweight goroutines and an integrated non-blocking network poller (epoll/kqueue), enabling `database/sql` to multiplex thousands of concurrent requests across a small pool of TCP sockets. PHP-FPM spawns separate OS processes per request, creating severe memory overhead and connection churn without external proxies like PgBouncer.
+{{< /faq >}}
 
-### How does Rust compile-time SQL validation differ from traditional runtime ORMs?
+{{< faq q="How does Rust compile-time SQL validation differ from traditional runtime ORMs?" >}}
 Rust `sqlx` connects to a live development database at build time to verify query syntax and schema column types against compile-time macros. This generates zero-overhead typed structs without needing runtime reflection, GC allocation churn, or dynamic SQL parsing.
+{{< /faq >}}
 
-### What connection pool settings prevent connection exhaustion in high-throughput Go services?
+{{< faq q="What connection pool settings prevent connection exhaustion in high-throughput Go services?" >}}
 Set `SetMaxOpenConns(n)` to match database CPU core throughput limits rather than app concurrency levels, and set `SetMaxIdleConns(n)` equal to `SetMaxOpenConns`. Additionally, configure `SetConnMaxLifetime(5 * time.Minute)` to ensure idle sockets cycle periodically for load balancer rebalancing.
+{{< /faq >}}
 
-### Why did Python and Node.js adopt async/await paradigms for database I/O?
+{{< faq q="Why did Python and Node.js adopt async/await paradigms for database I/O?" >}}
 Python and Node.js rely on single-threaded event loops where synchronous blocking database queries would halt the entire server process. `async/await` yields CPU execution to other pending requests during database socket I/O wait states, maintaining server responsiveness.
+{{< /faq >}}
 
 ## Related Reading
+
+- [Optimizing Golang Database Connection Pools](/series/high-concurrency-systems/golang-database-connection-pool-optimization/) — tuning `SetMaxOpenConns`, Little's Law sizing, and PgBouncer/Pgcat transaction pooling in Go.
 
 - [High-Throughput Go Framework Benchmarks](/posts/high-throughput-go-framework-benchmarks-gin-fiber-kratos/) — how framework choice interacts with the connection model.
 - [MySQL Scalability Guide](/posts/mysql-scalability-guide/) — tuning the database side of the pool equation.

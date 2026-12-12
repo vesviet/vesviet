@@ -3,8 +3,9 @@ title: "Goroutine Leak Detection and Fix in Production Go Services"
 slug: "goroutine-leak-detection-production-golang"
 author: "Lê Tuấn Anh"
 date: "2026-05-26T20:30:00+07:00"
-lastmod: "2026-07-03T00:00:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
+mermaid: true
 categories:
   - "Engineering"
   - "Golang"
@@ -568,16 +569,49 @@ When building modern [agentic architectures](/series/agentic-system-architecture
 
 ---
 
+## Production Goroutine Leak Anatomy & Detection Flow
+
+```mermaid
+flowchart LR
+  Req["Incoming HTTP / gRPC Request"] --> Spawn["Spawn Background Goroutine"]
+  Spawn --> Send["Send Result on Unbuffered Channel"]
+  Req -->|"Context Deadline Exceeded"| Exit["Caller Exits Early Without Reading"]
+  Send -->|"No Receiver Present"| Leak["Goroutine Blocked Forever + Pinned Heap"]
+  Leak --> Alert["Prometheus: go_goroutines > 20% 1h Growth"]
+  Alert --> Pprof["Capture /debug/pprof/goroutine?debug=2"]
+  Pprof --> Fix["Fix: Buffered Chan / Biased Select + ctx.Done()"]
+```
+
+```mermaid
+sequenceDiagram
+  participant CI as "CI TestMain (goleak)"
+  participant Prod as "Production Go 1.26 Service"
+  participant Prof as "goroutineleak Profile"
+  CI->>CI: VerifyZeroLeaks() with IgnoreTopFunction
+  CI->>Prod: Deploy verified binary to Kubernetes
+  Prod->>Prof: Sample active vs reachable wait groups
+  Prof-->>CI: Surface leaked call stack for regression fix
+```
+
+---
+
 ## Frequently Asked Questions
 
-### Does GOMEMLIMIT prevent goroutine leaks?
+{{< faq q="Does GOMEMLIMIT prevent goroutine leaks?" >}}
 No. `GOMEMLIMIT` manages Go runtime Garbage Collection soft memory targets. While it can trigger aggressive GC cycles to reclaim heap objects, it has no control over active goroutine stack memory allocations. Blocked goroutine stacks remain in memory, and the heap objects they reference cannot be garbage collected.
+{{< /faq >}}
 
-### What is the difference between a data race and a goroutine leak?
+{{< faq q="What is the difference between a data race and a goroutine leak?" >}}
 A data race occurs when multiple goroutines read/write to the same memory location concurrently without synchronization. A leak occurs when a goroutine is orphaned and runs forever. You can use the `-race` detector to catch data races during testing, and `goleak` or `pprof` to diagnose leaks.
+{{< /faq >}}
 
-### How much memory does a leaked goroutine consume?
+{{< faq q="How much memory does a leaked goroutine consume?" >}}
 A leaked goroutine consumes a baseline of 2KB for its stack, but it can grow larger (doubling dynamically up to 1GB on 64-bit systems). Additionally, any heap objects referenced by the leaked goroutine's stack variables will remain pinned in memory, often resulting in megabytes of leaked memory per goroutine.
+{{< /faq >}}
+
+{{< faq q="How do pprof, goleak, and Go 1.26 goroutineleak complement each other?" >}}
+Run `uber-go/goleak` inside unit and integration `TestMain` suites to catch orphaned goroutines before merge, expose `/debug/pprof/goroutine?debug=2` on internal admin ports to inspect live production stacks, and leverage Go 1.26 experimental `goroutineleak` profiling to detect unreachable synchronization primitives automatically.
+{{< /faq >}}
 
 {{< author-cta >}}
 

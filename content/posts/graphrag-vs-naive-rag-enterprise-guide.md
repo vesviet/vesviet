@@ -3,7 +3,7 @@ title: "GraphRAG vs Naive RAG: Enterprise Architecture Guide"
 slug: "graphrag-vs-naive-rag-enterprise-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-06-01T10:00:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -382,16 +382,23 @@ For the broader AI engineering decision framework (when to use RAG vs fine-tunin
 
 ## Frequently Asked Questions
 
-### What is the difference between GraphRAG and Naive RAG?
+{{< faq q="What is the difference between GraphRAG and Naive RAG?" >}}
 Naive RAG retrieves document chunks by embedding similarity — each chunk is independent, and retrieval finds chunks most similar to the query. GraphRAG builds a knowledge graph of entities and relationships extracted from the corpus, enabling retrieval via graph traversal (finding entities connected to the query's seed entities) and community summary retrieval (synthesizing across clusters of related topics). GraphRAG is more expensive to build and maintain but handles multi-hop reasoning and global context questions that Naive RAG systematically fails on.
+{{< /faq >}}
 
-### When should I choose GraphRAG over vector databases?
+{{< faq q="When should I choose GraphRAG over vector databases?" >}}
 Choose GraphRAG when: (1) answering questions requires connecting information from multiple documents or entities; (2) users ask aggregative questions about the entire knowledge base ("which X have Y issues?"); (3) your knowledge base has dense entity relationships (org charts, product dependencies, regulatory mappings); (4) knowledge freshness requires real-time updates. Stick with Naive RAG when: documents are largely independent, questions are specific and local, and simplicity of implementation is a priority.
+{{< /faq >}}
 
-### How do you update a GraphRAG knowledge graph in real-time?
+{{< faq q="How do you update a GraphRAG knowledge graph in real-time?" >}}
 Use a streaming CDC pipeline (Kafka Connect reading file system or S3 change events) to detect document changes. A stream processor (Apache Flink) routes change events to an entity extraction service, which upserts modified entities and relationships into the graph database (Neo4j) and re-embeds affected chunks in the vector store. Full community recomputation runs as a scheduled batch job (nightly or weekly). Incremental community updates can be applied for small, localized graph changes.
+{{< /faq >}}
 
-**Related Reading:** For the complete enterprise AI data pipeline — beyond GraphRAG to multimodal ingestion, semantic caching, streaming CDC, and production Evals — see the [Enterprise AI Data Pipeline & GraphRAG Architecture series](/series/ai-data-engineering-pipeline/). For the frontend architecture that consumes these pipelines, see [Generative UI with MCP: Architecting AI-Native Frontends](/posts/generative-ui-with-mcp-ai-native-frontend/). And for the engineering context of AI-generated code that relies on RAG systems, see [What is Vibe Coding?](/posts/vibe-coding-and-ai-code-review-future/).
+{{< faq q="How should engineering teams combine GraphRAG, vector search, and codebase AST indexing cleanly?" >}}
+Pair hybrid lexical/vector retrieval (BM25 + dense embeddings) for fast file-level lookup with a Neo4j or SQLite-backed entity graph for cross-module call chains, AST dependencies, and impact analysis. Keep ingestion deterministic via Git commit hooks and preserve strict ACL filtering before final context assembly.
+{{< /faq >}}
+
+**Related Reading:** For the complete enterprise AI data pipeline — beyond GraphRAG to multimodal ingestion, semantic caching, streaming CDC, and production Evals — see the [Enterprise AI Data Pipeline & GraphRAG Architecture series](/series/ai-data-engineering-pipeline/), including [Part 3A: Enterprise RAG Architecture & Codebase Vector Indexing](/series/ai-driven-playbook/part-3a-enterprise-rag-architecture/) and [Part 8: LLM Inference Optimization with vLLM](/series/ai-data-engineering-pipeline/part-8-inference-optimization-vllm/). For the frontend architecture that consumes these pipelines, see [Generative UI with MCP: Architecting AI-Native Frontends](/posts/generative-ui-with-mcp-ai-native-frontend/). And for the engineering context of AI-generated code that relies on RAG systems, see [What is Vibe Coding?](/posts/vibe-coding-and-ai-code-review-future/).
 
 {{< author-cta >}}
 

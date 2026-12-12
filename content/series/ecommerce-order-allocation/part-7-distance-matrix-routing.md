@@ -1,8 +1,8 @@
 ---
-title: "Part 7: Distance Matrix Engines, Road Networks & Transit Routing"
+title: "Order Allocation Part 7: OSRM & H3 Distance Matrix"
 slug: "part-7-distance-matrix-routing"
 date: 2026-05-06T20:30:00+07:00
-lastmod: 2026-09-21T14:00:00+07:00
+lastmod: 2026-12-12T10:30:00+07:00
 author: "Lê Tuấn Anh"
 description: "High-performance distance matrix computation in logistics: OSRM Contraction Hierarchies, Uber H3 spatial indexing, and sub-8ms Redis geospatial caches."
 categories: ["Series", "Logistics & Supply Chain", "System Design", "Algorithms"]
@@ -450,3 +450,5 @@ The service features a zero-allocation circuit breaker that falls back to the **
 {{< faq "How often should OpenStreetMap road data be updated and re-contracted?" >}}
 Enterprise logistics platforms typically run an automated offline graph preprocessing pipeline on a weekly or bi-weekly cadence using AWS Spot instances. Re-contracting the entire North American or European road graph takes between 4 and 8 hours on a 64-core compute instance. Once compiled, the new `.osrm` binary files are hot-swapped into running OSRM containers without service disruption.
 {{< /faq >}}
+
+> **Comparing GraphHopper vs. OSRM & Google Maps?** This chapter focuses on OSRM Contraction Hierarchies and Uber H3 caching inside the e-commerce order allocation pipeline. For standalone 100x100 benchmarks, OSM memory tuning, and cost modeling against managed APIs, read [GraphHopper Distance Matrix API benchmarks vs OSRM and Google Maps](/posts/graphhopper-distance-matrix-production-guide/).

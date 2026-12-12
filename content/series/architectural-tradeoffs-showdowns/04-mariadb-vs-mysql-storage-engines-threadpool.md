@@ -1,13 +1,13 @@
 ---
-title: "Part 4: MariaDB vs. MySQL: Storage Engines & Thread Pool Showdown"
+title: "MariaDB vs MySQL 8.4: Storage Engines & Thread Pool"
 slug: "04-mariadb-vs-mysql-storage-engines-threadpool"
 author: "Lê Tuấn Anh"
 date: "2026-08-18T15:30:00+07:00"
-lastmod: "2026-08-18T15:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 4
-description: "Comprehensive showdown of MariaDB 11.x vs. MySQL 8.4/9.0: InnoDB vs. MyRocks/ColumnStore/Aria, Native Async ThreadPool, Binary JSONB O(1) in-place updates, SQL:2011 temporal tables, Vector AI, and FinOps."
+description: "MariaDB 11.x vs MySQL 8.4/9.0: InnoDB vs MyRocks/ColumnStore, async ThreadPool, binary JSONB, temporal tables, Vector AI, and production FinOps trade-offs."
 categories:
   - "Architecture"
   - "Database"

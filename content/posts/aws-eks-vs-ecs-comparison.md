@@ -3,11 +3,11 @@ title: "AWS EKS vs ECS: Real Costs & Decision Matrix"
 slug: "aws-eks-vs-ecs-comparison"
 author: "Lê Tuấn Anh"
 date: "2026-06-26T21:00:00+07:00"
-lastmod: "2026-08-23T08:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 mermaid: true
 tags: ["AWS", "Kubernetes", "DevOps", "Go", "Microservices"]
-description: "EKS vs ECS: control plane pricing, Fargate cost formulas, Karpenter autoscaling, GitOps support and a complete decision matrix."
+description: "AWS EKS vs ECS Fargate (2026): control plane costs, Fargate vs EC2 Karpenter math, GitOps, IAM Pod Identity, and a production decision matrix."
 categories: ["DevOps", "Engineering", "AWS"]
 ShowToc: true
 TocOpen: true

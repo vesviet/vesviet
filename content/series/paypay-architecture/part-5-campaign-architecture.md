@@ -1,14 +1,14 @@
 ---
-title: "Part 5: Campaign Architecture — Surviving the 10-Billion Yen Surge & Virtual Waiting Rooms"
+title: "PayPay Campaign Architecture: 10B Yen Surge & Waiting Room"
 slug: "part-5-campaign-architecture"
 date: "2026-05-05T21:00:00+07:00"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 weight: 5
 series: ["paypay-architecture"]
 series_order: 5
 mermaid: true
-description: "How PayPay architects for astronomical promotional traffic: edge virtual waiting rooms, Redis Lua atomic budget tracking, two-phase reward decoupling, and automated financial reconciliation."
+description: "How PayPay handles promotional traffic surges: edge virtual waiting rooms, Redis Lua atomic budgets, async reward decoupling, and financial reconciliation."
 ShowToc: true
 TocOpen: true
 cover:

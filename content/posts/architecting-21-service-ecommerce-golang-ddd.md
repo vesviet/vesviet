@@ -734,6 +734,13 @@ In high-throughput microservices, internal REST/JSON communication incurs severe
 Traditional application-level MySQL sharding requires complex routing layers, breaks cross-shard foreign keys, and makes dynamic re-sharding an operational nightmare. Distributed NewSQL engines like TiDB or CockroachDB provide transparent horizontal scalability, automatic Multi-Raft range rebalancing, and distributed ACID transactions while presenting a standard MySQL/PostgreSQL interface. Teams should transition to TiDB when single-table row counts exceed 100 million or write QPS consistently surpasses 20,000 requests per second.
 {{< /faq >}}
 
+## Related Architecture Guides
+
+- [PayPay Campaign Architecture: 10B Yen Surge & Virtual Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/) — handling edge waiting rooms, Redis Lua budgets, and reconciliation behind peak spikes.
+- [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/) — kernel-bypass ingress routing and atomic rate limiting ahead of Go microservices.
+- [Event-Driven Microservices in Go: NATS JetStream & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/) — low-footprint Raft streaming and CQRS projections.
+- [Lê Tuấn Anh — Senior Backend & Platform Architect](/about/) — engineering background behind this 21-service production architecture.
+
 ## Explore by Category
 
 - [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.

@@ -1,8 +1,8 @@
 ---
-title: "MCP Gateway Tutorial: Production Go Routing, SSE Multiplexing & Rate Limits"
+title: "MCP Gateway Tutorial: Go Routing, SSE & Rate Limits"
 slug: "part-4-gateway"
 date: "2026-06-07T08:00:00+07:00"
-lastmod: "2026-11-29T11:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Golang", "Routing", "Architecture", "Load Balancing", "Redis", "Resilience"]
@@ -13,7 +13,7 @@ cover:
   relative: false
 mermaid: true
 canonicalURL: "https://tanhdev.com/series/mcp-engineering-in-production/part-4-gateway/"
-description: "MCP Gateway tutorial in Go with Docker Compose: dynamic JSON-RPC tool routing, SSE multiplexing, OAuth 2.1 auth, Redis rate limiting, and LiteLLM/Kong comparison."
+description: "MCP Gateway tutorial in Go with Docker Compose: JSON-RPC tool routing, SSE multiplexing, OAuth 2.1 auth, Redis rate limits, and LiteLLM/Kong comparison."
 ShowToc: true
 TocOpen: true
 image: "/images/posts/part-4-gateway.jpg"

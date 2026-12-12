@@ -1,10 +1,10 @@
 ---
-title: "Double-Entry Ledger Schema: PostgreSQL SQL & 150k TPS Concurrency Proof"
+title: "Double-Entry Ledger Schema: PostgreSQL & 150k TPS Go"
 slug: "part-1-double-entry-ledger-schema"
 date: "2026-06-18T11:00:00+07:00"
-lastmod: "2026-11-29T11:30:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
-description: "Copy-ready PostgreSQL double-entry ledger DDL + Go 150k TPS concurrency benchmarks: prevent balance drift with immutable journals, minor integer units, and locking."
+description: "Production PostgreSQL double-entry ledger DDL + Go 150k TPS concurrency proof: prevent balance drift with immutable journals, integer minor units, and locking."
 weight: 1
 series: ["core-banking-architecture"]
 categories: ["FinTech", "Architecture", "Database"]

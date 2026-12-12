@@ -522,6 +522,11 @@ By leveraging Go's compiler-enforced `internal/` boundaries, in-memory event cha
 - [Real-Time Inventory: Kafka, CDC & Redis for E-Commerce](/posts/real-time-inventory-ecommerce-architecture/) — handling distributed stock mutations at scale.
 - [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/) — handling multi-service financial ledgers.
 - [Shopee Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/) — edge rate limiting and concurrency control.
+- [Microservices to Monolith Migration: Reverse Strangler Fig](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/) — concrete step-by-step rollback playbook for over-sharded teams.
+- [Event-Driven Microservices in Go: NATS JetStream & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/) — decoupling module events cleanly without heavy Kafka brokers.
+- [Go 1.24 Zero-Alloc & GC Tuning Guide](/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/) — trimming pod RAM and tail latency inside consolidated Go binaries.
+
+*Read more about the author's production migrations on [Lê Tuấn Anh's Profile](/about/).*
 
 {{< author-cta >}}
 

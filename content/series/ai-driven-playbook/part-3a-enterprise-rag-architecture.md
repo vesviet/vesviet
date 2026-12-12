@@ -1,9 +1,9 @@
 ---
-title: "Part 3A: Enterprise RAG Architecture & Codebase Vector Indexing"
+title: "Enterprise RAG Architecture: AST Vector & Hybrid Search"
 date: 2026-05-12T08:00:00+07:00
-lastmod: 2026-09-08T18:00:00+07:00
+lastmod: 2026-12-12T10:30:00+07:00
 author: "Lê Tuấn Anh"
-description: "Building an enterprise codebase RAG and knowledge control plane in 2026: layout-aware AST scanning, hybrid vector search (Qdrant + BM25), cross-encoder reranking, and real-time Git CDC knowledge freshness."
+description: "Enterprise codebase RAG control plane: layout-aware AST scanning, Qdrant + BM25 hybrid search, cross-encoder reranking, and real-time Git CDC freshness."
 categories: ["Series", "Playbook", "AI Engineering", "Enterprise RAG"]
 tags: ["Vector Search", "Qdrant", "Hybrid Search", "AST"]
 series: ["The AI-Driven Engineer Playbook"]

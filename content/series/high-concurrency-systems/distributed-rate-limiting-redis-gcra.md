@@ -1,7 +1,7 @@
 ---
-title: "Chapter 3: Distributed Rate Limiting with Redis & GCRA in Golang"
+title: "Distributed Rate Limiting with Redis & GCRA in Go"
 date: "2026-06-09T10:10:00+07:00"
-lastmod: "2026-09-14T09:40:00+07:00"
+lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 series: ["high-concurrency-systems"]
 series_order: 4
@@ -10,7 +10,7 @@ tags: ["golang", "rate limiting", "redis", "algorithms", "microservices"]
 categories: ["High Concurrency", "Rate Limiting"]
 mermaid: true
 slug: "distributed-rate-limiting-redis-gcra"
-description: "Why local rate limiters fail in microservices and how atomic Redis Lua scripts powering the Generic Cell Rate Algorithm (GCRA) solve distributed traffic shaping at scale."
+description: "Atomic Redis Lua scripts implementing GCRA (Generic Cell Rate Algorithm) in Go: burst smoothing, zero race conditions, and sub-ms distributed rate limiting."
 ShowToc: true
 TocOpen: true
 aliases:
