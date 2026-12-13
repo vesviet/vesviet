@@ -1,10 +1,10 @@
 ---
-title: "Tech Radar: Composable Banking & Double-Entry Ledger Concurrency: BIAN Service Domains, Optimistic Sub-Ledger Hot-Account Sharding & Deterministic ACID Locking at 50K TPS"
+title: "Composable Banking: 50K TPS Double-Entry Ledger"
 date: "2026-11-10T09:00:00+07:00"
-lastmod: "2026-11-10T09:00:00+07:00"
+lastmod: "2026-12-13T10:30:00+07:00"
 author: "Lê Tuấn Anh"
 slug: "radar-2026-11-10-composable-banking-double-entry-ledger-concurrency"
-description: "Production composable banking architecture: BIAN v12.0 service domain boundaries, immutable double-entry ledger invariants, N=16 optimistic sub-ledger hot-account sharding, deterministic lock ordering with FOR UPDATE NOWAIT, and monotonic UUIDv7 idempotency guards in Go 1.25 and PostgreSQL 17 / TiDB."
+description: "Production composable banking: BIAN v12 boundaries, immutable double-entry ledgers, N=16 hot-account sharding, FOR UPDATE NOWAIT, and UUIDv7 in Go."
 categories: ["Tech Radar", "Banking & FinTech", "Distributed Systems", "Database Internals"]
 ring: "ADOPT"
 tags: ["Composable Banking", "Double-Entry Ledger", "BIAN", "Hot Account Sharding", "PostgreSQL 17", "TiDB", "TigerBeetle", "Go 1.25", "UUIDv7"]

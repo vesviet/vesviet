@@ -1,7 +1,7 @@
 ---
-title: "Tech Radar November 2026: Agentic Memory Architecture, Consolidation Pipelines & Context Window Economics"
+title: "Tech Radar Nov 2026: Agentic Memory, MCP & PG19"
 date: "2026-11-01T09:00:00+07:00"
-lastmod: "2026-11-01T09:00:00+07:00"
+lastmod: "2026-12-13T10:30:00+07:00"
 
 author: "Lê Tuấn Anh"
 draft: false
@@ -14,7 +14,7 @@ cover:
   image: "/images/posts/default-post-1.jpg"
   alt: "Tech Radar November 2026: Agentic Memory Architecture"
   relative: false
-description: "November 2026 Tech Radar: four-tier agentic memory stores, hybrid vector+graph retrieval with mem0/Zep, asynchronous consolidation pipelines, token-budget governors and multi-agent memory topologies."
+description: "November 2026 Tech Radar: episodic/semantic agent memory, stateless MCP, A2A v1.0.1, composable banking ledgers, Go 1.27.3 URGENT, and PostgreSQL 19 GA."
 canonicalURL: "https://tanhdev.com/radar/2026-11/"
 keywords: ["tech radar november 2026", "agentic memory architecture", "mem0 vs letta vs zep", "agent long term memory", "memory consolidation pipeline", "context window economics", "memory poisoning owasp asi"]
 aliases:

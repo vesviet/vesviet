@@ -1,10 +1,10 @@
 ---
-title: "Tech Radar: MCP Stateless HTTP Transport, AAIF A2A v1.0.1 Wire Streaming & Two-Tier JIT Skill Discovery for Zero-Trust Agent Swarms"
+title: "MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery"
 date: "2026-11-07T09:00:00+07:00"
-lastmod: "2026-11-07T09:00:00+07:00"
+lastmod: "2026-12-13T10:30:00+07:00"
 author: "Lê Tuấn Anh"
 slug: "radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol"
-description: "Production blueprint for MCP Revision 2026-07-28 Stateless HTTP transport, AAIF A2A v1.0.1 wire streaming, Two-Tier JIT skill discovery (agentskills.io 0.2.0), and OWASP AST10 Lethal Trifecta security gates emitting OCSF 99001 telemetry."
+description: "Production guide to MCP 2026-07-28 Stateless HTTP, AAIF A2A v1.0.1 wire streaming, Two-Tier JIT skill discovery, and OWASP AST10 Lethal Trifecta gates."
 categories: ["Tech Radar", "AI & Agentic Systems", "Cloud Native", "Distributed Systems"]
 ring: "ADOPT"
 tags: ["MCP", "Stateless HTTP", "A2A Protocol", "JIT Skill Discovery", "OWASP AST10", "OCSF 99001", "Zero Trust", "AI Agents"]

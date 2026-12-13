@@ -689,6 +689,7 @@ Snowflake IDs are 64-bit unsigned/signed integers that can reach values up to 2^
 - [Go Microservices Architecture: Distributed Tracing, Zero-Allocations, and Production Design](/posts/go-microservices/)
 - [MySQL Scalability & Sharding Architecture Guide](/posts/mysql-scalability-guide/)
 - [Scaling MySQL with TiDB Distributed NewSQL Architecture](/posts/mysql-scaling-sharding-tidb-architecture/)
+- [Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/) — evaluating Go 1.27 stdlib `[16]byte` `uuid.NewV7()`, Generic Methods, and fail-closed `govulncheck` gates.
 
 ---
 

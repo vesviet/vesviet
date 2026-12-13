@@ -573,6 +573,14 @@ A centralized gateway implements leaky-bucket token rate limiters, token expendi
 
 > 🔬 **Full 100-Round Research Dossier:** Complete empirical specifications, benchmark tables, and mathematical formulas are archived in [`reports/research-deploying-autonomous-ai-swarm-openclaw-litellm-100-rounds.md`](https://github.com/vesviet/vesviet/tree/main/reports/research-deploying-autonomous-ai-swarm-openclaw-litellm-100-rounds.md).
 
+### Related Tech Radar Briefings
+- [Agentic Memory: Episodic, Semantic & Temporal Guide](/radar/2026-11/radar-2026-11-01-agentic-memory-architecture/) — four-tier memory stores and asynchronous consolidation under 15–20% context caps.
+- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/) — stateless transport and OWASP AST10 Lethal Trifecta guards for swarm toolchains.
+- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/) — inference pool isolation and AAIF protocol consolidation across multi-tenant workers.
+- [Tech Radar: PG19 GA, KV-Cache Hardening & AAIF](/radar/2026-11/radar-2026-11-19-weekly-digest-kv-cache-a2a-go-hardening/) — SGLang v0.5.22+/vLLM v0.32.0+ hardening checklist and binary rebuild gates.
+- [SGLang 1.0 Rust Router vs vLLM: Agentic Serving Guide](/radar/2026-12/radar-2026-12-04-sglang-1-0-rust-router-vs-vllm/) — fleet-wide RadixAttention prefix routing, PD disaggregation, and `--admin-api-key` isolation.
+- [EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/) — blocking `OWASP AST03` Lethal Trifecta exfiltration and adding Article 50 / C2PA checks across swarm outputs.
+
 ## Explore by Category
 
 - [AI](/categories/ai/) — every in-depth article I have published on this topic.

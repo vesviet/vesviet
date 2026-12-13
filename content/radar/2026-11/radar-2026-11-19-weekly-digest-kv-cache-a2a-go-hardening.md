@@ -1,10 +1,10 @@
 ---
-title: "Tech Radar: PostgreSQL 19 GA Week, KV-Cache Hardening Checklist, AAIF at 10 Projects"
+title: "Tech Radar: PG19 GA, KV-Cache Hardening & AAIF"
 date: "2026-11-19T09:00:00+07:00"
-lastmod: "2026-11-19T09:00:00+07:00"
+lastmod: "2026-12-13T10:30:00+07:00"
 author: "Lê Tuấn Anh"
 slug: "radar-2026-11-19-weekly-digest-kv-cache-a2a-go-hardening"
-description: "PostgreSQL 19 GA is scheduled for Nov 19 on top of a 52-CVE security drop, the Cloudflare/vLLM KV-cache incidents yield a concrete multi-tenant hardening checklist, AAIF reaches 10 hosted projects, and the Go eMudhra rebuild discipline gets its follow-up."
+description: "Weekly Tech Radar: PostgreSQL 19 GA after 52-CVE patches, multi-tenant KV-cache isolation checklist from Cloudflare/vLLM, AAIF at 10 projects, Go rebuilds."
 categories: ["Tech Radar", "AI & Agentic Systems", "Data Platforms", "Cloud Native"]
 ring: "ADOPT"
 tags: ["PostgreSQL 19", "KV Cache", "vLLM", "SGLang", "A2A Protocol", "MCP", "Go 1.27", "govulncheck", "Cloudflare Workers", "GPT-6"]
@@ -21,7 +21,9 @@ canonicalURL: "https://tanhdev.com/radar/2026-11/radar-2026-11-19-weekly-digest-
 keywords: ["postgresql 19 ga november 19", "kv cache isolation checklist", "cve 2026 94627 vllm mooncake", "sglang disaggregation enable kv checksum", "a2a protocol linux foundation aaif projects", "mcp 2026-07-28 stateless http", "go 1.27.3 rebuild govulncheck binary", "emudhra incident same day rebuild", "cloudflare workers changelog november 2026", "gpt-6 cyber preparedness framework"]
 ---
 
-> **Answer-first:** This edition covers the week the data-platform calendar and the AI-infrastructure incident ledger converge. **Data platforms:** PostgreSQL 19 GA is **scheduled for November 19** (per the official RC2 announcement), arriving on the heels of the November 12 drop that fixed **52 security vulnerabilities** across 18.7/17.12/16.16/15.20/14.25 and retired PostgreSQL 14 — we turn the incident details into a concrete multi-tenant KV-cache and database hardening checklist. **AI infrastructure:** the Cloudflare GLM-5.3 KV-cache post-mortem (155 affected responses, all prompts over 681,280 tokens) and vLLM's Mooncake transfer-id collision (**CVE-2026-94627**, CVSS 8.7) now have published fixes — SGLang v0.5.22 and vLLM v0.32.0 — that convert directly into an inference hardening checklist. **Agent protocols:** the Linux Foundation's Agentic AI Foundation is at **10 hosted projects** after adding Agent Skills, Open Responses, OpenEnv and OpenSandbox, with the MCP Dev Summit in Nairobi scheduled Nov 19-20. **Toolchain:** Go's eMudhra aftermath formalizes same-day rebuild discipline with `govulncheck -mode=binary`. Plus quick hits: Cloudflare changelog (AI Search + D1, Hyperdrive limits), GPT-6 Cyber, Claude Fable/Mythos 5.2, and the AWS re:Invent preview.
+> **Answer-first:** This edition pairs PostgreSQL 19 GA (Nov 19) and the 52-CVE patch wave (PG14 EOL) with concrete AI-infrastructure hardening: pinning SGLang v0.5.22+ and vLLM v0.32.0+ after Cloudflare GLM-5.3 (155 responses) and Mooncake CVE-2026-94627 KV-cache leaks. Meanwhile, AAIF reaches 10 projects and Go formalizes govulncheck binary rebuild discipline across production clusters.
+
+**Weekly Context:** PostgreSQL 19 GA arrives on the heels of the November 12 minor releases (18.7/17.12/16.16/15.20/14.25), while AAIF added Agent Skills, Open Responses, OpenEnv, and OpenSandbox ahead of MCP Dev Summit Nairobi (Nov 19–20). Also covered: Cloudflare AI Search + D1, Hyperdrive limits, GPT-6 Cyber, Claude Fable/Mythos 5.2, and the AWS re:Invent preview.
 
 > **Prerequisite:** Readers should start from last week's digest — [Tech Radar: KV-Cache Isolation, Go 1.27.3 Urgent, A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/) — plus the deep dives on [agentic memory architecture](/radar/2026-11/radar-2026-11-01-agentic-memory-architecture/), [MCP stateless HTTP & A2A v1 wire protocol](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/), and [vLLM v1 production KV-cache optimization](/radar/2026-09/vllm-v1-production-kv-cache/). The PostgreSQL 19 companion deep-dive is [PostgreSQL 19 GA — The Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/).
 

@@ -1,6 +1,6 @@
 ---
 title: "Tech Radar — Daily Go, K8s & AI Systems Engineering"
-lastmod: "2026-11-07"
+lastmod: "2026-12-13"
 description: "Daily curated tech intelligence covering Go, Kubernetes, AI/ML, cloud-native infrastructure, and microservices analysis from Lê Tuấn Anh."
 ShowToc: false
 author: "Lê Tuấn Anh"
@@ -38,6 +38,7 @@ Published multiple times per week, written from the perspective of a Senior Soft
 - **[September 2026 Tech Radar Summary](/radar/2026-09/)**: Disaggregated Prefill-Decode (PD), SGLang EAGLE-2, MCP 2.0 Agentic Mesh, WASI 0.3 & DeepSeek-V3 MLA.
 - **[October 2026 Tech Radar Summary](/radar/2026-10/)**: Cilium 1.17 & Tetragon 1.4 In-Kernel eBPF Observability, Sidecarless Service Mesh & Zero-Trust Sandboxing for Autonomous AI Agents.
 - **[November 2026 Tech Radar Summary](/radar/2026-11/)**: Four-tier agentic memory taxonomy, hybrid vector+graph stores (mem0/Zep), asynchronous consolidation pipelines, and context window economics.
+- **[December 2026 Tech Radar Summary](/radar/2026-12/)**: SGLang 1.0 Rust `sgl-router`, AWS re:Invent Nitro Sandboxes & Aurora Branching, Kubernetes v1.38 GA + Cilium 1.19, EU AI Act C2PA + Cloudflare Agent Search, and Go 1.27.5 hardening.
 
 → For deep-dive tutorials and production guides, visit the **[Reading Map](/reading-map/)**.
 

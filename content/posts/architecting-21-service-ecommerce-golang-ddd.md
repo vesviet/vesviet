@@ -739,6 +739,12 @@ Traditional application-level MySQL sharding requires complex routing layers, br
 - [PayPay Campaign Architecture: 10B Yen Surge & Virtual Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/) — handling edge waiting rooms, Redis Lua budgets, and reconciliation behind peak spikes.
 - [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/) — kernel-bypass ingress routing and atomic rate limiting ahead of Go microservices.
 - [Event-Driven Microservices in Go: NATS JetStream & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/) — low-footprint Raft streaming and CQRS projections.
+- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/) — decoupling stateless agent tool routing and OCSF telemetry across distributed services.
+- [Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/) — applying `N=16` hot-account sub-ledger sharding to high-velocity merchant wallets.
+- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/) — enforcing same-day Go toolchain rebuilds after eMudhra CA supply-chain incidents.
+- [PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/) — leveraging in-core `REPACK CONCURRENTLY`, parallel autovacuum, and standby `WAIT` for ACID aggregates.
+- [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/) — hardware micro-VM isolation across EKS/ECS and copy-on-write Aurora PostgreSQL `17+` CI branches.
+- [Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/) — hardening multi-module `go.mod` dependencies against `GO-2026-7052` and adopting stdlib `uuid.NewV7()`.
 - [Lê Tuấn Anh — Senior Backend & Platform Architect](/about/) — engineering background behind this 21-service production architecture.
 
 ## Explore by Category

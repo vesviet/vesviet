@@ -553,4 +553,5 @@ With high-throughput inference serving deployed, the next architectural imperati
 - Master distributed Go microservices engineering in our [Go Microservices Architecture Guide](/posts/go-microservices/).
 - Learn frontend integration patterns in [Generative UI with MCP & AI-Native Frontend](/posts/generative-ui-with-mcp-ai-native-frontend/).
 - Reference system design paths in our [Architecture Reading Map](/reading-map/).
+- Compare RadixAttention fleet routing, Rust `sgl-router`, and disaggregated serving against vLLM `v0.32/v0.33` in [SGLang 1.0 Rust Router vs vLLM: Agentic Serving Guide](/radar/2026-12/radar-2026-12-04-sglang-1-0-rust-router-vs-vllm/).
 - Explore strategic consulting in [Engineering Advisory & Consulting](/hire/).

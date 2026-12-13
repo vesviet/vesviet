@@ -570,6 +570,11 @@ Because MCP tools stream compact JSON descriptors (typically 1–2 KB) rather th
 - [MCP Gateway Tutorial: Production Go Routing & SSE Multiplexing](/series/mcp-engineering-in-production/part-4-gateway/) — centralized JSON-RPC tool routing, OAuth 2.1, and Redis rate limiting for multi-agent frontends.
 - [Production AI APIs: OAuth 2.1 & Rate Limiting](/posts/production-ai-apis-oauth-versioning-meta-predictions/) — protecting AI agent gateways against traffic abuse.
 - [Deploy Astro on Cloudflare Pages: Full-Stack Edge Guide](/posts/deploying-astro-on-cloudflare-full-stack-edge-architecture/) — running low-latency streaming frontends at the edge.
+- [Agentic Memory: Episodic, Semantic & Temporal Guide](/radar/2026-11/radar-2026-11-01-agentic-memory-architecture/) — capping multi-turn memory replay at 15–20% of the context window via hybrid vector-graph stores.
+- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/) — eliminating sticky-session drops during rolling deployments and enforcing OWASP AST10 gates.
+- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/) — preventing cross-request KV-cache leakage in multi-tenant LLM inference pools.
+- [Tech Radar: PG19 GA, KV-Cache Hardening & AAIF](/radar/2026-11/radar-2026-11-19-weekly-digest-kv-cache-a2a-go-hardening/) — enforcing SGLang/vLLM version floors and AAIF agent interoperability standards.
+- [EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/) — enforcing Article 50 UI disclosures, C2PA provenance verification, `OWASP AST10`, and Cloudflare `/.well-known/search`.
 
 {{< author-cta >}}
 

@@ -1,10 +1,10 @@
 ---
-title: "Tech Radar: PostgreSQL 19 GA — The Production Upgrade Guide for 17/18 Fleets"
+title: "PostgreSQL 19 GA: Production Upgrade Guide (17/18)"
 date: "2026-11-19T09:00:00+07:00"
-lastmod: "2026-11-19T09:00:00+07:00"
+lastmod: "2026-12-13T10:30:00+07:00"
 author: "Lê Tuấn Anh"
 slug: "radar-2026-11-19-postgresql-19-ga-production-upgrade"
-description: "PostgreSQL 19 GA is scheduled for Nov 19 with in-core REPACK (CONCURRENTLY), parallel autovacuum, AIO worker auto-scaling and the WAIT command — plus a 52-CVE November security drop and a PG14 EOL cliff that every fleet must plan around."
+description: "PostgreSQL 19 GA upgrade playbook for 17/18 fleets: in-core REPACK CONCURRENTLY, parallel autovacuum, AIO worker autoscaling, WAIT, and 52-CVE patches."
 categories: ["Tech Radar", "Data Platforms", "Distributed Systems"]
 ring: "TRIAL"
 tags: ["PostgreSQL 19", "REPACK", "pg_upgrade", "Async I/O", "Autovacuum", "Logical Replication", "Database Upgrade", "OIDC", "Performance", "Data Platforms"]
@@ -21,7 +21,9 @@ canonicalURL: "https://tanhdev.com/radar/2026-11/radar-2026-11-19-postgresql-19-
 keywords: ["postgresql 19 ga upgrade", "postgresql 19 repack concurrently", "postgresql 19 parallel autovacuum", "postgresql 19 async io workers", "pg_upgrade 18 to 19 checklist", "postgresql 19 wait command standby", "postgresql november 2026 security update 52 cves", "postgresql 14 end of life upgrade path", "postgresql 19 logical replication wal_level", "postgresql 19 jit disabled default"]
 ---
 
-> **Answer-first:** PostgreSQL 19 general availability is scheduled for **November 19, 2026** — the RC2 announcement names that date explicitly, "barring issues requiring delay." The release ships **212 features**, and four of them change production operations directly: in-core **`REPACK (CONCURRENTLY)`** (bloat removal without an exclusive lock, replacing the external `pg_repack` dependency), **parallel autovacuum** with per-table worker tuning and a scoring-based prioritization system, **auto-scaling async I/O workers** (`io_min_workers`/`io_max_workers`) building on the PostgreSQL 18 AIO subsystem, and the **`WAIT` command** for read-your-writes on standbys. Before planning the upgrade, note what landed on **November 12**: point releases for every supported branch fixing **52 security vulnerabilities** (including `pg_restore` and `pg_dump` code-execution CVEs rated 8.8), **PostgreSQL 14 reaching end-of-life** with 14.25 as its final release, and a set of post-update reindex and re-backup requirements. This edition is the day-one playbook: what actually ships, what breaks, and the exact `pg_upgrade` sequence for 17/18 fleets.
+> **Answer-first:** PostgreSQL 19 GA launches November 19, 2026 with 212 features, led by in-core REPACK (CONCURRENTLY), parallel prioritized autovacuum, auto-scaling AIO workers, and the WAIT command for standby read-your-writes. First, fleets must apply November 12 minor updates (18.7–14.25) patching 52 CVEs (up to 8.8 CVSS) as PostgreSQL 14 reaches end-of-life before starting pg_upgrade.
+
+**Executive Context:** Named explicitly in the November 12 RC2 announcement, PostgreSQL 19 removes external `pg_repack` dependencies, replaces fixed `io_workers` with adaptive `io_min_workers`/`io_max_workers`, and resolves post-update reindex/re-backup risks around `pg_restore` and `pg_dump` CVEs. Below is the day-one production checklist for 17/18 fleets.
 
 > **Prerequisite:** Readers should be comfortable with major-version upgrade mechanics and replication topology (see [Go Microservices Production Playbook](/posts/go-microservices/) for the service layer that sits on top), with ledger-style Postgres workloads and hot-row concurrency (see [Composable Banking & Double-Entry Ledger Architecture](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/)), and with workflow outbox/saga patterns that depend on transactional Postgres semantics (see [Temporal Workflow Go Architecture Series](https://tanhdev.com/series/cornerstone-technologies/temporal-workflow-go-architecture/) and [Temporal Saga Pattern for Distributed Transactions](https://tanhdev.com/posts/temporal-saga-pattern-golang-distributed-transactions-guide/)).
 
@@ -127,6 +129,15 @@ WAIT LSN '7/D10A2F58' REPLAY;   -- returns once the standby has replayed that po
 ```
 
 *(Opinion.)* We called out lag-aware routing as an architectural liability in the [Temporal saga patterns](https://tanhdev.com/posts/temporal-saga-pattern-golang-distributed-transactions-guide/) work — compensations that read stale replicas produce wrong business decisions, not just stale UI. A database-level `WAIT` lets service code do the right thing without embedding lag heuristics in the proxy tier. Note the operational cost is real: an application that waits on a badly lagging standby is now an application that blocks in SQL, so pair `WAIT` with statement timeouts.
+
+```mermaid
+flowchart LR
+    W["Primary Write Tx"] -->|"Generates WAL LSN"| R["Replicate to Standby"]
+    R -->|"WAIT LSN REPLAY"| S["Read-Your-Writes Session"]
+    M["Table Bloat / Autovacuum"] -->|"In-Core REPACK CONCURRENTLY"| P["Zero Exclusive Lock Rebuild"]
+    P -->|"Adaptive I/O Pool"| A["AIO Workers io_min to io_max"]
+    A -->|"Shared Vacuum Cost Limit"| V["Parallel Prioritized Autovacuum"]
+```
 
 ### 2.5 Replication, Planner, and SQL Ergonomics: The Second Tier
 

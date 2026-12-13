@@ -197,6 +197,19 @@ For fast-moving signals, framework releases, runtime benchmarks, and daily techn
 - [Temporal Saga Pattern in Go](/posts/temporal-saga-pattern-golang-distributed-transactions-guide/)
 - [SPIFFE/SPIRE Zero Trust Mesh](/posts/zero-trust-service-mesh-security-spiffe-spire-istio-golang/)
 - [Alipay Double 11 Series Index](/series/alipay-double-11/)
+- **November 2026 Tech Radar Briefings** ([Monthly Hub](/radar/2026-11/)):
+  - [Agentic Memory: Episodic, Semantic & Temporal Guide](/radar/2026-11/radar-2026-11-01-agentic-memory-architecture/)
+  - [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/)
+  - [Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/)
+  - [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/)
+  - [PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/)
+  - [Tech Radar: PG19 GA, KV-Cache Hardening & AAIF](/radar/2026-11/radar-2026-11-19-weekly-digest-kv-cache-a2a-go-hardening/)
+- **December 2026 Tech Radar Briefings** ([Monthly Hub](/radar/2026-12/)):
+  - [SGLang 1.0 Rust Router vs vLLM: Agentic Serving Guide](/radar/2026-12/radar-2026-12-04-sglang-1-0-rust-router-vs-vllm/)
+  - [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/)
+  - [Kubernetes 1.38 GA, DRA & Cilium 1.19 Upgrade Guide](/radar/2026-12/radar-2026-12-11-kubernetes-1-38-rc1-ga-dra-cilium-1-19/)
+  - [EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/)
+  - [Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/)
 
 ---
 

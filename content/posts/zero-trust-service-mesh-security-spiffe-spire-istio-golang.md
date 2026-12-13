@@ -613,6 +613,8 @@ Use this 10-point checklist before submitting your microservices architecture fo
 - [Golang gRPC Microservices: Protobuf, TLS & Middleware](/posts/golang-grpc-microservices-production-guide/) — the gRPC interceptors that enforce SPIFFE ID authorization.
 - [GitOps at Scale: Kubernetes & ArgoCD](/posts/gitops-at-scale-kubernetes-argocd-microservices/) — deploying `PeerAuthentication` and `AuthorizationPolicy` manifests safely.
 - [Multi-region Geo-distributed API Routing](/posts/multi-region-geo-distributed-api-routing/) — the cross-region context for SPIFFE trust-domain federation.
+- [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/) — applying SPIFFE/OIDC workload attestation (`IAM for Agents`) and hardware-isolated Nitro micro-VMs to autonomous AI workloads.
+- [Kubernetes 1.38 GA, DRA & Cilium 1.19 Upgrade Guide](/radar/2026-12/radar-2026-12-11-kubernetes-1-38-rc1-ga-dra-cilium-1-19/) — enforcing `policy-default-local-cluster` ClusterMesh boundaries and Hubble `log:value` verdicts alongside `cgroup v2`.
 
 ## Explore by Category
 

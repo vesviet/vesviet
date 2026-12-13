@@ -320,6 +320,9 @@ TiDB delivers horizontal write scaling without forcing developers to rewrite que
 - **Vitess vs GORM Sharding:** Deep dive into VTGate query routing and Go implementation pitfalls in [Vitess vs GORM Sharding: MySQL Write Scaling in Go](/posts/mysql-horizontal-scaling/).
 - **Financial Microservices:** See how distributed ACID databases power ledger systems in [Financial Microservices Architecture: Saga & Double-Entry Ledger](/posts/banking-microservices-architecture/).
 - **High-Concurrency Case Study:** Review Shopee's database architecture scaling to 10M+ concurrent users in [Shopee Architecture: Database Scaling at Scale](/series/shopee-architecture/04-database-scale/).
+- **PostgreSQL 19 Operations:** Evaluate in-core `REPACK CONCURRENTLY`, auto-scaling AIO workers, and the 52-CVE patch cadence in [PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/).
+- **Hot-Row Sharding Patterns:** Compare `N=16` bucket sharding and deterministic lock ordering in [Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/).
+- **Data-Platform Security Digest:** Review PostgreSQL 14 EOL cutovers alongside infrastructure hardening in [Tech Radar: PG19 GA, KV-Cache Hardening & AAIF](/radar/2026-11/radar-2026-11-19-weekly-digest-kv-cache-a2a-go-hardening/).
 
 {{< author-cta >}}
 

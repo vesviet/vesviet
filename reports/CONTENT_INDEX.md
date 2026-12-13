@@ -1,6 +1,6 @@
 # Vesviet Content Index (tanhdev.com)
 
-> Snapshot date: 2026-11-07 · Branch `main` · Total content files: **389** (~1,098,000 words)
+> Snapshot date: 2026-12-13 · Branch `main` · Total content files: **399** (~1,150,000 words)
 
 > Site: Hugo + PaperMod, `en` default, canonical host `https://tanhdev.com/`
 > English flagship portfolio. Regenerate this index after every batch upgrade.
@@ -11,7 +11,7 @@
 |---|---|---|
 | `content/posts/` | 68 | 68 with Answer-first (100.0%); 19 standalone posts upgraded to 2027 SOTA Masterclass with 100-round deep research dossiers & flagship case study (Anchor Pillar Hub #1 `go-microservices.md`, 10/10 Anchor Pillar Hubs SOTA certified, Flagship Post `black-october-2026` SOTA certified) |
 | `content/series/` | 252 | 25 series; 226 chapters + 25 series `_index.md` + 1 parent `_index.md` (~692,166 words); 100% Answer-first |
-| `content/radar/` | 44 | 35 radar editions (2026-04 → 2026-11) + 8 monthly `_index.md` + 1 parent `_index.md` (~135,000 words) |
+| `content/radar/` | 55 | 45 radar editions (2026-04 → 2026-12) + 9 monthly `_index.md` + 1 parent `_index.md` (~185,000 words) |
 | `content/categories/` | 16 | ai, architecture, backend, cloudflare, database, devops, e-commerce, engineering, fintech, golang, kubernetes, microservices, observability, payments, tech-radar + parent `_index.md` (~636 words) |
 | Root pages | 7 | `about`, `hire`, `legal-notice`, `privacy-policy`, `privacy-policy-markpdf`, `reading-map`, `terms-of-service` (~7,281 words) |
 | `reports/` | 584 | 250 research JSON dossiers, 251 research MD docs + audits, series content indexes, 33 knowledge cards, GSC audit & Master Remediation Plan 2026-10-08 |
@@ -61,7 +61,7 @@ The 10 hubs from `agent-skills/overlays/vesviet-content/rules/link-topology.md` 
 | `ai-code-review-vibe-coding` | 7 | AI code review & vibe coding governance — 2027 SOTA Masterclass (Multi-Agent PR Review Pipeline, AST Graph Indexing, Context Engineering, Empirical Defect Taxonomy, MCP Dynamic Sandboxing, AI Supply Chain Security, Semgrep Guardrails; 1:1 twin parity, 700 research rounds, 100% 8-gate compliant) | Complete (`2026-09-14`) |
 | `agentic-system-architecture` | 7 | Multi-agent system architecture & orchestration — 2027 SOTA Masterclass (Hierarchical Orchestrator, P2P Agentic Mesh, Semantic Memory Systems, MCP Dynamic Tool Calling, AgentOps OpenTelemetry, LLM-as-Judge Evals, Human-in-the-Loop Governance; 1:1 twin parity, 700 research rounds, 100% 8-gate compliant) | Complete (`2026-09-14`) |
 
-## Radar Editions (Tech Radar - 34 editions, 42 files)
+## Radar Editions (Tech Radar - 45 editions, 55 files)
 
 | Month | Editions | Highlights |
 |---|---|---|
@@ -72,6 +72,8 @@ The 10 hubs from `agent-skills/overlays/vesviet-content/rules/link-topology.md` 
 | 2026-08 | 7 | Stateless MCP K8s gateway, OWASP/NIST AI agent gateway, Go synctest, vLLM context routing MLA, eBPF Tetragon agent security |
 | 2026-09 | 6 | WASI 0.3 component model/wasmtime, **MCP 2.0 agentic mesh (2026-09-08)**, **DeepSeek-V3 MLA (2026-09-16, Published)**, SGLang EAGLE-2 (2026-09-23), Disaggregated Prefill-Decode (2026-09-26), **vLLM v1 Production KV Cache (2026-09-30)** |
 | 2026-10 | 4 | **Cilium 1.17 & Tetragon 1.4 (2026-10-02)**, **Kratos v2.9 & Dapr 1.15 (2026-10-05)**, **Autonomous Agent Swarms (2026-10-22)**, **PHP2Shell Zend Engine SRE Remediation (2026-10-23)** |
+| 2026-11 | 6 | **Agentic Memory Architecture (2026-11-01)**, **MCP Stateless HTTP & A2A v1.0.1 (2026-11-07)**, **Composable Banking 50K TPS Ledger (2026-11-10)**, **Go URGENT & KV-Cache Digest (2026-11-12)**, **PostgreSQL 19 GA Upgrade Guide (2026-11-19)**, **PG19 & AAIF Weekly Digest (2026-11-19)** |
+| 2026-12 | 5 | **SGLang 1.0 Rust Router vs vLLM (2026-12-04)**, **AWS re:Invent 2026 Nitro & EKS/ECS (2026-12-06)**, **Kubernetes 1.38 GA & Cilium 1.19 (2026-12-11)**, **EU AI Act C2PA & Cloudflare Agents (2026-12-12)**, **Go 1.27.5 Security & UUIDv7 (2026-12-13)** |
 
 ## Recent Upgrade Campaigns
 

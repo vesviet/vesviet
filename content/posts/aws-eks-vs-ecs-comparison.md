@@ -574,7 +574,7 @@ At Vigo Retail, EKS was the right call. The CNCF ecosystem — ArgoCD + Dapr + K
 
 ---
 
-**From the Tech Radar:** The [May 13, 2026 Tech Radar](/radar/2026-05/) covered AgentOps meeting Kubernetes — Signadot's initiative to run AI agent testing inside live Kubernetes sandboxes. For teams choosing EKS specifically to run agentic workloads, this is the most relevant recent signal on where the K8s + AI convergence is heading operationally.
+**From the Tech Radar:** The [May 13, 2026 Tech Radar](/radar/2026-05/) covered AgentOps meeting Kubernetes — Signadot's initiative to run AI agent testing inside live Kubernetes sandboxes. Update for December 2026: read [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/) evaluating hardware micro-VM isolation across both EKS and ECS alongside IAM for Agents and Aurora PostgreSQL `17+` Branching, and check [Kubernetes 1.38 GA, DRA & Cilium 1.19 Upgrade Guide](/radar/2026-12/radar-2026-12-11-kubernetes-1-38-rc1-ga-dra-cilium-1-19/) before rolling cluster upgrades.
 
 ## Explore by Category
 

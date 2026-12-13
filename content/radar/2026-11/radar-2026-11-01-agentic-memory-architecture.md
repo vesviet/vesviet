@@ -1,10 +1,10 @@
 ---
-title: "Tech Radar: Agentic Memory Architecture: Episodic vs Semantic Stores, Consolidation Pipelines & Context Window Economics for Production Agent Swarms"
+title: "Agentic Memory: Episodic, Semantic & Temporal Guide"
 date: "2026-11-01T09:00:00+07:00"
-lastmod: "2026-11-01T09:00:00+07:00"
+lastmod: "2026-12-13T10:30:00+07:00"
 author: "Lê Tuấn Anh"
 slug: "radar-2026-11-01-agentic-memory-architecture"
-description: "Production agentic memory architecture: episodic vs semantic vs procedural stores, mem0/Letta/Zep comparison, memory consolidation pipelines, context window economics and multi-agent memory topologies."
+description: "Production agentic memory architecture: episodic, semantic & temporal stores, mem0/Letta/Zep benchmarks, consolidation pipelines, and 15-20% token caps."
 categories: ["Tech Radar", "AI & Agentic Systems", "Cloud Native", "Distributed Systems"]
 ring: "ADOPT"
 tags: ["Agentic Memory", "mem0", "Letta", "Zep", "Vector Database", "AI Agents", "Context Engineering"]

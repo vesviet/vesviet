@@ -1025,6 +1025,13 @@ Each of these goes deeper on a subsystem referenced above — from gRPC contract
 - **[Go 1.24 Zero-Alloc & GC Tuning Guide](/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/)** — `iter.Seq` zero-allocation iterators, `unique.Handle`, and Kubernetes `GOMEMLIMIT` tuning.
 - **[L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/)** — Edge DSR ingress routing and token bucket rate limiting in Go.
 - **[Microservices to Modular Monolith Migration Playbook](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/)** — Reverse Strangler Fig blueprint when microservice operational overhead outweighs team velocity.
+- **[Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/)** — Same-day binary rebuild discipline with `govulncheck` after forged eMudhra CA incidents.
+- **[Tech Radar: PG19 GA, KV-Cache Hardening & AAIF](/radar/2026-11/radar-2026-11-19-weekly-digest-kv-cache-a2a-go-hardening/)** — Weekly platform digest pairing Go binary verification with database security drops and inference floors.
+- **[Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/)** — Applying Go deterministic `FOR UPDATE NOWAIT` lock ordering and UUIDv7 idempotency across BIAN sub-ledgers.
+- **[PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/)** — Evaluating in-core `REPACK CONCURRENTLY`, adaptive AIO workers, and standby `WAIT` for Go service backends.
+- **[SGLang 1.0 Rust Router vs vLLM: Agentic Serving Guide](/radar/2026-12/radar-2026-12-04-sglang-1-0-rust-router-vs-vllm/)** — Tenant-scoped Go inference gateways fronting Rust `sgl-router`, PD disaggregation, and `--admin-api-key` boundaries.
+- **[Kubernetes 1.38 GA, DRA & Cilium 1.19 Upgrade Guide](/radar/2026-12/radar-2026-12-11-kubernetes-1-38-rc1-ga-dra-cilium-1-19/)** — `KEP-2837` pod resource pooling, DRA stable bindings, and Cilium ClusterMesh controls for Go pods.
+- **[Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/)** — Blocking `GO-2026-7052` via `govulncheck`, aligning multi-module Go `1.26.12`/`1.27.5` toolchains, and adopting stdlib `uuid.NewV7()`.
 
 *Authored by [Lê Tuấn Anh](/about/) — Senior Backend & Platform Architect.*
 ---

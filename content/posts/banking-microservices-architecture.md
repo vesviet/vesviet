@@ -520,7 +520,7 @@ In a standard microservice, updating a database and publishing an event to a mes
 For high-frequency accounts (e.g., popular merchants receiving thousands of payments per second), row-level database locking causes severe transaction serialization and lock timeouts. Banking platforms mitigate this by decoupling transaction authorization from ledger settlement. Incoming transfers are recorded into temporary pending hold ledgers or partitioned into sub-balance buckets, which are periodically reconciled and posted to the primary balance ledger in bulk batch transactions, eliminating continuous row lock contention.
 {{< /faq >}}
 
-For deeper architectural patterns on structuring clean Go microservices, refer to our comprehensive blueprint on [modular Go microservices architecture](/posts/go-microservices/).
+For deeper architectural patterns on structuring clean Go microservices, refer to our comprehensive blueprint on [modular Go microservices architecture](/posts/go-microservices/). For high-concurrency ledger partitioning and database upgrade readiness, see [Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/) and [PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/).
 
 ## Explore by Category
 

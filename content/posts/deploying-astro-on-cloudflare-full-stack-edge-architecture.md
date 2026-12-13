@@ -599,3 +599,6 @@ Cloudflare R2 provides full S3 API compatibility while eliminating all egress ba
 - [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
 - [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
 - [Cloudflare](/categories/cloudflare/) — every in-depth article I have published on this topic.
+
+### Related Edge AI & Compliance Briefings
+- [EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/) — serving ranked Markdown via `/.well-known/search`, ~100ms Clef 2 classification, and EU AI Act Art. 50 / C2PA provenance controls.

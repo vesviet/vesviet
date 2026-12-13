@@ -1,19 +1,19 @@
 # Master Agent Knowledge Index — 2027 SOTA Architecture & Engineering Standards
 
-> **Epoch:** 2026-11-07T11:50:00+07:00  
+> **Epoch:** 2026-12-13T17:10:00+07:00  
 > **Authoring Swarm:** `@vesviet-team` (`@architect`, `@content-manager`, `@technical-writer`, `@qa-engineer`)  
 > **Purpose:** Ultra-compact, high-density architectural cheat-sheets and decision matrices designed for instant LLM/Agent retrieval without context window bloat.  
-> **Total Knowledge Cards:** 38 High-Signal Cards across 6 Core Domains.  
+> **Total Knowledge Cards:** 43 High-Signal Cards across 6 Core Domains.  
 
 ---
 
 ## Quick Domain Jump Matrix
 - [1. E-Commerce Architecture](#1-e-commerce-architecture) (5 Cards)
 - [2. Banking & FinTech Architecture](#2-banking--fintech-architecture) (4 Cards)
-- [3. AI, SLM & Agentic Systems](#3-ai-slm--agentic-systems) (9 Cards)
-- [4. Distributed Systems & Architectural Showdowns](#4-distributed-systems--architectural-showdowns) (8 Cards)
+- [3. AI, SLM & Agentic Systems](#3-ai-slm--agentic-systems) (11 Cards)
+- [4. Distributed Systems & Architectural Showdowns](#4-distributed-systems--architectural-showdowns) (9 Cards)
 - [5. Ride-Hailing & Geospatial Architecture](#5-ride-hailing--geospatial-architecture) (5 Cards)
-- [6. Cloud Infrastructure & Resilience](#6-cloud-infrastructure--resilience) (7 Cards)
+- [6. Cloud Infrastructure & Resilience](#6-cloud-infrastructure--resilience) (9 Cards)
 
 ---
 
@@ -49,6 +49,8 @@
 | [`agent-skills-architecture`](knowledge/ai-slm-agentic/agent-skills-architecture.md) | **Enterprise Agent Skills Architecture: 4-Layer Prompt Stack, A2A 1.0 JSON Contracts & Fail-Closed Policy Governance** | `#agent-skills`, `#a2a-protocol`, `#context-engineering`, `#promptops` | [`knowledge/ai-slm-agentic/agent-skills-architecture.md`](knowledge/ai-slm-agentic/agent-skills-architecture.md) |
 | [`agentic-memory-consolidation-architecture`](knowledge/ai-slm-agentic/agentic-memory-consolidation-architecture.md) | **Agentic Memory Architecture: Episodic vs Semantic Stores, Consolidation Pipelines & Context Economics** | `#agentic-memory`, `#mem0`, `#zep`, `#context-engineering` | [`knowledge/ai-slm-agentic/agentic-memory-consolidation-architecture.md`](knowledge/ai-slm-agentic/agentic-memory-consolidation-architecture.md) |
 | [`mcp-stateless-http-a2a-v1-wire-protocol`](knowledge/ai-slm-agentic/mcp-stateless-http-a2a-v1-wire-protocol.md) | **MCP Revision 2026-07-28 Stateless HTTP & A2A v1.0.1 Wire Protocol: Two-Tier JIT Skill Discovery & Lethal Trifecta AST Gates** | `#mcp-stateless-http`, `#a2a-v1`, `#jit-skill-discovery`, `#owasp-ast10` | [`knowledge/ai-slm-agentic/mcp-stateless-http-a2a-v1-wire-protocol.md`](knowledge/ai-slm-agentic/mcp-stateless-http-a2a-v1-wire-protocol.md) |
+| [`sglang-1-0-rust-router-kv-cache`](knowledge/ai-slm-agentic/sglang-1-0-rust-router-kv-cache.md) | **SGLang v1.0.0 Rust `sgl-router` & Disaggregated Serving vs vLLM** | `#sglang-1-0`, `#sgl-router`, `#radix-attention`, `#vllm` | [`knowledge/ai-slm-agentic/sglang-1-0-rust-router-kv-cache.md`](knowledge/ai-slm-agentic/sglang-1-0-rust-router-kv-cache.md) |
+| [`eu-ai-act-c2pa-cloudflare-agents`](knowledge/ai-slm-agentic/eu-ai-act-c2pa-cloudflare-agents.md) | **EU AI Act Dec 2 C2PA Provenance, MCP Roadmap & Cloudflare Agentic Web** | `#eu-ai-act`, `#c2pa`, `#cloudflare-agents`, `#clef-2` | [`knowledge/ai-slm-agentic/eu-ai-act-c2pa-cloudflare-agents.md`](knowledge/ai-slm-agentic/eu-ai-act-c2pa-cloudflare-agents.md) |
 
 ## 4. Distributed Systems & Architectural Showdowns
 
@@ -62,6 +64,7 @@
 | [`primary-key-uuidv7-snowflake-bigint`](knowledge/distributed-systems/primary-key-uuidv7-snowflake-bigint.md) | **Primary Key Showdown: UUIDv7 vs. Twitter Snowflake vs. BigInt Auto-Increment** | `#primary-key`, `#uuidv7`, `#snowflake` | [`knowledge/distributed-systems/primary-key-uuidv7-snowflake-bigint.md`](knowledge/distributed-systems/primary-key-uuidv7-snowflake-bigint.md) |
 | [`kratos-dapr-microservices-resilience`](knowledge/distributed-systems/kratos-dapr-microservices-resilience.md) | **Kratos v2.9 & Dapr 1.15: Virtual Actors, Distributed Workflows & Resilience Patterns in Go 1.25** | `#kratos`, `#dapr`, `#virtual-actors`, `#microservices` | [`knowledge/distributed-systems/kratos-dapr-microservices-resilience.md`](knowledge/distributed-systems/kratos-dapr-microservices-resilience.md) |
 | [`temporal-durable-saga-orchestration`](knowledge/distributed-systems/temporal-durable-saga-orchestration.md) | **Temporal Durable Saga Orchestration: Compensation Invariants, Event Sourcing & Go 1.25 Worker Resilience** | `#temporal`, `#saga`, `#durable-execution`, `#golang` | [`knowledge/distributed-systems/temporal-durable-saga-orchestration.md`](knowledge/distributed-systems/temporal-durable-saga-orchestration.md) |
+| [`go-1-27-hardening-stdlib-uuidv7`](knowledge/distributed-systems/go-1-27-hardening-stdlib-uuidv7.md) | **Go 1.27.5 / 1.26.12 Security Hardening, `x/net v0.64.0` & Stdlib `uuid.NewV7`** | `#go-1-27`, `#govulncheck`, `#uuidv7`, `#crypto-mldsa` | [`knowledge/distributed-systems/go-1-27-hardening-stdlib-uuidv7.md`](knowledge/distributed-systems/go-1-27-hardening-stdlib-uuidv7.md) |
 
 ## 5. Ride-Hailing & Geospatial Architecture
 
@@ -84,6 +87,8 @@
 | [`cilium-tetragon-ebpf-ai-agent-security`](knowledge/cloud-infrastructure/cilium-tetragon-ebpf-ai-agent-security.md) | **Cilium 1.17 & Tetragon 1.4: In-Kernel eBPF Observability, Sidecarless Service Mesh & Zero-Trust Sandboxing for Autonomous AI Agents** | `#cilium`, `#tetragon`, `#ebpf`, `#ai-agent-security` | [`knowledge/cloud-infrastructure/cilium-tetragon-ebpf-ai-agent-security.md`](knowledge/cloud-infrastructure/cilium-tetragon-ebpf-ai-agent-security.md) |
 | [`cloudflare-astro-edge-fullstack`](knowledge/cloud-infrastructure/cloudflare-astro-edge-fullstack.md) | **Cloudflare Edge Full-Stack Architecture: Astro v5 Content Layer, Workers SSR & Distributed D1/KV Storage** | `#cloudflare`, `#astro`, `#workers`, `#d1` | [`knowledge/cloud-infrastructure/cloudflare-astro-edge-fullstack.md`](knowledge/cloud-infrastructure/cloudflare-astro-edge-fullstack.md) |
 | [`ai-accelerated-vulnerability-sre-remediation`](knowledge/cloud-infrastructure/ai-accelerated-vulnerability-sre-remediation.md) | **Black October 2026 & AI-Accelerated Vulnerabilities: Negative Time-to-Exploit & Runtime SRE Defense** | `#vulnerability-management`, `#php2shell`, `#ebpf`, `#zero-day` | [`knowledge/cloud-infrastructure/ai-accelerated-vulnerability-sre-remediation.md`](knowledge/cloud-infrastructure/ai-accelerated-vulnerability-sre-remediation.md) |
+| [`aws-reinvent-2026-agentic-sandbox`](knowledge/cloud-infrastructure/aws-reinvent-2026-agentic-sandbox.md) | **AWS re:Invent 2026 Agentic Sandbox, Identity & Aurora Branching** | `#aws-reinvent-2026`, `#nitro-sandboxes`, `#iam-for-agents`, `#aurora-branching` | [`knowledge/cloud-infrastructure/aws-reinvent-2026-agentic-sandbox.md`](knowledge/cloud-infrastructure/aws-reinvent-2026-agentic-sandbox.md) |
+| [`kubernetes-1-38-dra-cilium-1-19`](knowledge/cloud-infrastructure/kubernetes-1-38-dra-cilium-1-19.md) | **Kubernetes v1.38 GA, DRA Hardware Bindings & Cilium 1.19 Defaults** | `#kubernetes-1-38`, `#dra`, `#cilium-1-19`, `#kuberc` | [`knowledge/cloud-infrastructure/kubernetes-1-38-dra-cilium-1-19.md`](knowledge/cloud-infrastructure/kubernetes-1-38-dra-cilium-1-19.md) |
 
 ---
 
