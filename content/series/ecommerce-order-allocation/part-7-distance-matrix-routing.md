@@ -2,7 +2,7 @@
 title: "Order Allocation Part 7: OSRM & H3 Distance Matrix"
 slug: "part-7-distance-matrix-routing"
 date: 2026-05-06T20:30:00+07:00
-lastmod: 2026-12-12T10:30:00+07:00
+lastmod: 2026-12-13T20:00:00+07:00
 author: "Lê Tuấn Anh"
 description: "High-performance distance matrix computation in logistics: OSRM Contraction Hierarchies, Uber H3 spatial indexing, and sub-8ms Redis geospatial caches."
 categories: ["Series", "Logistics & Supply Chain", "System Design", "Algorithms"]
@@ -145,6 +145,18 @@ sequenceDiagram
         end
     end
 ```
+
+### Distance-Tiered Hybrid Matrix Strategy (< 5 km / 5–15 km / > 15 km)
+
+When pruning and caching origin-destination pairs for urban VRP batches, distance bands should map cleanly across routing precision and H3 cache granularity rather than dropping to uncalibrated approximations in mid-range legs:
+
+| Distance Band | Primary Engine | H3 Cache Resolution | Operational Rationale |
+| :--- | :--- | :--- | :--- |
+| **< 5 km (Dense Last-Mile)** | OSRM / GraphHopper | **H3 Res 9** (~174 m edge) | Captures alley turns, one-way grids, and curb-level delivery constraints. |
+| **5–15 km (Cross-District / Inter-Cluster)** | OSRM / GraphHopper | **H3 Res 7–8** (~0.53–1.22 km edge) | Coarsening the hex grid keeps Redis keyspace compact with >85–90% cache hit rates while still honoring rivers, bridges, and arterial bottlenecks. |
+| **> 15 km (Intra-City Same-Day Cutoff)** | Pruned to $\infty$ | H3 K-Ring / Haversine pre-filter | Prevents cross-metro dispatch candidates from entering same-day batch matrices (handled by regional linehaul). |
+
+Why not apply a flat Haversine detour multiplier in the **5–15 km** band? As the circuity table above illustrates, physical road ratios across dense metros and river deltas fluctuate from `1.18x` on open corridors to over `2.04x` across unbridged waterways. A static multiplier (such as `1.35x`) silently inverts true warehouse and stop rankings and breaches tight delivery SLAs. In production, `Haversine × 1.35` is reserved strictly for fast candidate pre-filtering and as a zero-allocation circuit-breaker fallback (`> 250 ms` timeout or OSRM outage).
 
 ---
 
@@ -345,10 +357,7 @@ Where $\Gamma$ is a machine-learned congestion multiplier trained on historical 
 
 ---
 
-
----
-
-## 6. Benchmark Suite: OSRM CH vs. GraphHopper MLD vs. pgRouting Dijkstra
+## 7. Benchmark Suite: OSRM CH vs. GraphHopper MLD vs. pgRouting Dijkstra
 
 To quantitatively assess routing engines under production loads, we executed an empirical benchmark computing 100,000 origin-destination pairs on an AWS `c6i.4xlarge` instance:
 
@@ -373,7 +382,7 @@ xychart-beta
 
 ---
 
-## 7. Dynamic Road Exclusion Zones & Municipal Truck Restrictions
+## 8. Dynamic Road Exclusion Zones & Municipal Truck Restrictions
 
 Standard consumer GPS routing applications route vehicles along residential streets that prohibit commercial heavy goods vehicles (HGVs). Production freight routing engines must enforce strict vehicle profile filters:
 - **Bridge Clearance & Weight Limits:** A 53-foot intermodal trailer weighing 80,000 lbs cannot traverse bridges rated for under 15 tons or underpasses lower than 13'6".
@@ -423,7 +432,7 @@ func (s *MatrixService) FindCandidateHexagons(centerLat, centerLon float64, maxR
 
 By querying Redis Sets indexed by H3 resolution-7 keys (`SINTER candidate_warehouses h3:872830828ffffff`), the allocation engine identifies all eligible regional warehouses within a 15-kilometer radius in under 350 microseconds, pruning 98% of irrelevant distant facilities before invoking OSRM.
 
-## 8. Architectural Integrations
+## 9. Architectural Integrations
 
 This transit routing framework connects into our core distributed systems engineering literature:
 - [Go & Microservices Architecture Hub](/posts/go-microservices/) — Resilient gRPC service topologies and high-throughput pipelines.
@@ -433,10 +442,10 @@ This transit routing framework connects into our core distributed systems engine
 
 ---
 
-## 9. Frequently Asked Questions (FAQ)
+## 10. Frequently Asked Questions (FAQ)
 
 {{< faq "Why use Uber H3 Resolution 7 instead of Resolution 9 or 10 for distance caching?" >}}
-Resolution 7 hexagons have an average edge length of 1.22 km and an area of ~5.16 km². At this scale, the difference in road travel distance between two points within the same hexagon is less than 3%, but the total number of global cells is small enough (under 2.5 million hexagons for the entire inhabited landmass) to fit comfortably within Redis memory. Resolution 9 would explode cache size by a factor of 49x with negligible accuracy gain.
+Resolution 7 hexagons have an average edge length of 1.22 km and an area of ~5.16 km². At this scale, the difference in road travel distance between two points within the same hexagon is less than 3%, but the total number of global cells is small enough (under 2.5 million hexagons for the entire inhabited landmass) to fit comfortably within Redis memory. Resolution 9 would explode cache size by a factor of 49x with negligible accuracy gain. Teams operating dense intra-city fleets pair Res 7–8 for 5–15 km cross-district matrices with targeted Res 9 caching strictly for < 5 km last-mile micro-blocks.
 {{< /faq >}}
 
 {{< faq "How much RAM does an OSRM Contraction Hierarchies instance require for North America?" >}}
