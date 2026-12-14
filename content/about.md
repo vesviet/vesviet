@@ -43,11 +43,11 @@ canonicalURL: "https://tanhdev.com/about/"
 ### 💼 Career Highlights
 
 #### Senior Engineer — Lotte Innovate *(Dec 2025 – Present)*
-* **Scope:** E-Commerce Platform Operations | Ho Chi Minh City
-* **Responsibilities:** Optimizing Magento 2 data processing pipelines, database query performance, and caching.
+* **Scope:** Omnichannel Fulfillment (DMS) & E-Commerce Platform | Ho Chi Minh City
+* **Responsibilities:** Engineering and optimizing a 15-service omnichannel Delivery Management & OMS platform (Laravel/Lumen, AdonisJS/TypeScript, Python FastAPI/Go, Vue 3, Flutter) on AWS ECS, alongside Magento 2 data pipelines and caching.
 * **Impact:**
-  - Optimized data processing pipelines for high-traffic e-commerce operations, reducing page load times and improving system throughput.
-  - Improved database query performance and implemented caching strategies, contributing to lower latency and higher system stability across production environments.
+  - Built and tuned async order, warehouse wave-picking, and COD settlement pipelines backed by RabbitMQ quorum queues, Kafka, Redis, multi-schema MySQL (`gh-ost` online migrations), and OR-Tools/OSRM VRP dispatch integrating Shopee/Grab and 3PL carriers (GreenSM, Ahamove, GrabExpress).
+  - Optimized Magento 2 data processing pipelines, SQL queries, and multi-tier Redis caching, reducing page load times and improving production stability.
 * **Recent focus (2026):**
   - Integrated AI coding agents (Claude Code + MCP toolchains) into daily platform workflows: feature scaffolding, unit-test generation, and AI-assisted code review gated by deterministic AST checks before merge.
   - Applied LLM-assisted analysis for SQL query profiling, log triage, and Magento data-pipeline debugging, accelerating root-cause isolation on production incidents.
