@@ -6,8 +6,8 @@ date: "2026-07-23T07:55:07+07:00"
 lastmod: "2026-12-12T10:30:00+07:00"
 draft: false
 description: "Technical guide to building high-throughput event-driven microservices in Go using NATS JetStream and CQRS, with production-ready benchmarks."
-tags: ["Go", "CQRS", "Microservices", "Event-Driven"]
-categories: ["Go Architecture", "Microservices"]
+tags: ["Go", "CQRS", "Microservices", "Event-Driven", "Go Architecture"]
+categories: ["Golang", "Microservices"]
 mermaid: true
 ShowToc: true
 TocOpen: true

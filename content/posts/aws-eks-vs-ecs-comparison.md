@@ -8,7 +8,7 @@ draft: false
 mermaid: true
 tags: ["AWS", "Kubernetes", "DevOps", "Go", "Microservices"]
 description: "AWS EKS vs ECS Fargate (2026): control plane costs, Fargate vs EC2 Karpenter math, GitOps, IAM Pod Identity, and a production decision matrix."
-categories: ["DevOps", "Engineering", "AWS"]
+categories: ["DevOps", "Engineering"]
 ShowToc: true
 TocOpen: true
 cover:

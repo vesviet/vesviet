@@ -239,7 +239,7 @@ Start when any of these signals appear: more than two people using AI on shared 
 
 Sequence it: standardize one recurring task end-to-end — template, version, eval — before expanding. Big-bang parallel rollouts fail on the maintenance tax.
 
-> *Continue to [Part 1 — The Death of Prompt Engineering: Context Engineering in 2026](/series/prompt-standard/part-1-context-engineering-evolution/).*
+> *Continue to [Part 1 — The Death of Prompt Engineering: Context Engineering in 2026](/series/prompt-standard/part-6-context-engineering/).*
 
 ---
 
@@ -295,7 +295,7 @@ Full 100-round research dossier: `reports/research-prompt-standard-executive-sum
 
 ---
 
-[Series Table of Contents](/series/prompt-standard/) | Next: [Part 1 — Context Engineering in 2026](/series/prompt-standard/part-1-context-engineering-evolution/) →
+[Series Table of Contents](/series/prompt-standard/) | Next: [Part 1 — Context Engineering in 2026](/series/prompt-standard/part-6-context-engineering/) →
 
 
 ## Quantitative ROI Modeling & Hidden Debt of Ad-Hoc Prompts

@@ -28,9 +28,9 @@ series: ["prompt-standard"]
 - [Engineering Reading Map & System Design Guides](/reading-map/)
 
 - [Executive Summary: The 2026–2027 Engineering Case](/series/prompt-standard/executive-summary/)
-- [Part 2 — The 8 Core Blocks](/series/prompt-standard/part-2-the-8-core-blocks/)
-- [Part 3 — Layered Prompt Architecture](/series/prompt-standard/part-3-layered-prompt-architecture/)
-- [Part 4 — Context Enrichment with MCP and Hybrid RAG](/series/prompt-standard/part-4-mcp-and-hybrid-rag/)
+- [Part 2 — The 8 Core Blocks](/series/prompt-standard/part-2-core-blocks/)
+- [Part 3 — Layered Prompt Architecture](/series/prompt-standard/part-3-layered-prompt-design/)
+- [Part 4 — Context Enrichment with MCP and Hybrid RAG](/series/prompt-standard/part-9-mcp-and-hybrid-rag/)
 
 ---
 
@@ -351,4 +351,4 @@ MCP is a token-economics mechanism as much as a connectivity standard: tool sche
 
 Full 100-round research dossier: `reports/research-prompt-standard-part-6-context-engineering-100-rounds.{md,json}` (mirrored in both repositories). Grounding note: 60/100 rounds carry external source URLs; 37/100 trace series-internal design; 3 rounds carry [INFERENCE]/[VERIFICATION-NOTE] labels. The budget percentages (5/10/15/40/20/10) are the series' design defaults, not vendor figures — recalibrate per workload.
 
-🔗 **Next Step:** Continue to [Part 2 — The 8 Core Blocks](/series/prompt-standard/part-2-the-8-core-blocks/) for the following module in the series.
+🔗 **Next Step:** Continue to [Part 2 — The 8 Core Blocks](/series/prompt-standard/part-2-core-blocks/) for the following module in the series.

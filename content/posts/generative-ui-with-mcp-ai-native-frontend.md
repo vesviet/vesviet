@@ -6,10 +6,7 @@ date: "2026-06-01T10:00:00+07:00"
 lastmod: "2026-09-06T15:45:00+07:00"
 draft: false
 mermaid: true
-categories:
-  - "AI"
-  - "Frontend"
-  - "Architecture"
+categories: ["AI", "Architecture"]
 tags:
   - "Generative UI"
   - "MCP"

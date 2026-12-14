@@ -28,9 +28,9 @@ series: ["prompt-standard"]
 - [Engineering Reading Map & System Design Guides](/reading-map/)
 
 - [Executive Summary: The 2026–2027 Engineering Case](/series/prompt-standard/executive-summary/)
-- [Part 1 — The Death of Prompt Engineering](/series/prompt-standard/part-1-context-engineering-evolution/)
-- [Part 3 — Layered Prompt Architecture](/series/prompt-standard/part-3-layered-prompt-architecture/)
-- [Part 5 — Declarative Prompting with DSPy](/series/prompt-standard/part-5-declarative-prompting-dspy/)
+- [Part 1 — The Death of Prompt Engineering](/series/prompt-standard/part-6-context-engineering/)
+- [Part 3 — Layered Prompt Architecture](/series/prompt-standard/part-3-layered-prompt-design/)
+- [Part 5 — Declarative Prompting with DSPy](/series/prompt-standard/part-7-declarative-prompting-dspy/)
 - [MCP Engineering In Production](/series/mcp-engineering-in-production/)
 
 ---
@@ -298,4 +298,4 @@ When the corpus is small and the queries are simple: five documents do not need 
 
 Full 100-round research dossier (double dossier, Ch9+Ch10): `reports/research-prompt-standard-part-8-part-9-final-100-rounds.{md,json}` (mirrored in both repositories). Grounding note (Ch10): 55% external / 41% series-internal / 4% labeled. Correction note (Gate 7): the earlier "70% token reduction" claim in this part was replaced by LLMLingua-2's verified 2x–5x — no primary source existed for 70%. Version note: LLMLingua-2 figures are the paper's 2024-era measurements (MeetingBank, LongBench, ZeroScrolls, GSM8K, BBH) — cite as measurements, not current-market guarantees.
 
-🔗 **Next Step:** Continue to [Part 5 — Declarative Prompting Dspy](/series/prompt-standard/part-5-declarative-prompting-dspy/) for the following module in the series.
+🔗 **Next Step:** Continue to [Part 5 — Declarative Prompting Dspy](/series/prompt-standard/part-7-declarative-prompting-dspy/) for the following module in the series.

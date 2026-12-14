@@ -6,15 +6,15 @@ date: "2026-11-01T11:00:00+07:00"
 lastmod: "2026-11-01T11:00:00+07:00"
 draft: false
 mermaid: true
-description: "Black October 2026 post-mortem: Citrix NetScaler, FortiMail, PHP2Shell and Microsoft's 1,000-CVE month — and the data showing how AI pushed time-to-exploit below zero."
+description: "Black October 2026 post-mortem: Citrix NetScaler, FortiMail, PHP2Shell, Microsoft's 1,000-CVE month, and how AI pushed time-to-exploit below zero."
 ShowToc: true
 TocOpen: true
 cover:
   image: "/images/posts/black-october-2026-ai-accelerated-vulnerabilities.jpg"
   alt: "Dark security operations workspace with terminal code on monitors under red alert lighting — Black October 2026 vulnerability wave"
   relative: false
-categories: ["Security", "AI & Agentic Systems", "DevOps"]
-tags: ["Vulnerability Management", "Zero-Day", "CVE", "Offensive AI", "Supply Chain Security", "OWASP", "Incident Response"]
+categories: ["Engineering", "AI", "DevOps"]
+tags: ["Vulnerability Management", "Zero-Day", "CVE", "Offensive AI", "Supply Chain Security", "OWASP", "Incident Response", "Security", "AI & Agentic Systems"]
 canonicalURL: "https://tanhdev.com/posts/black-october-2026-ai-accelerated-vulnerabilities/"
 keywords: ["black october 2026", "cve-2026-109618", "cve-2026-109619", "php2shell", "time to exploit negative", "ai generated code vulnerabilities", "slopsquatting", "mcp tool poisoning", "xbow hackerone"]
 ---

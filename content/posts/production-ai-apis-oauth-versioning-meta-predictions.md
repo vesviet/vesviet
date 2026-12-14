@@ -12,10 +12,7 @@ cover:
   image: "/images/posts/production-ai-apis-cover.jpg"
   alt: "OAuth 2.1 and Prompt Versioning for Production AI Agents — technical architecture diagram"
   relative: false
-categories:
-  - "Engineering"
-  - "Architecture"
-  - "Security"
+categories: ["Engineering", "Architecture"]
 tags:
   - "MCP"
   - "Prediction"

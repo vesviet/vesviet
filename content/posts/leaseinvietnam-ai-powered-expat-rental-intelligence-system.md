@@ -6,10 +6,7 @@ date: "2026-04-24T10:00:00+07:00"
 lastmod: "2026-04-24T10:00:00+07:00"
 draft: false
 mermaid: true
-categories:
-  - "AI"
-  - "Product Development"
-  - "Engineering"
+categories: ["AI", "Engineering"]
 tags:
   - "Automation"
   - "LLM"

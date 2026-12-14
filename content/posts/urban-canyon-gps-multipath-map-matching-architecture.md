@@ -6,10 +6,7 @@ date: "2026-08-12T20:30:00+07:00"
 lastmod: "2026-09-06T15:55:00+07:00"
 draft: false
 canonicalURL: "https://tanhdev.com/posts/urban-canyon-gps-multipath-map-matching-architecture/"
-categories:
-  - "Architecture"
-  - "IoT"
-  - "Logistics"
+categories: ["Architecture", "Backend", "E-Commerce"]
 tags:
   - "OSRM"
   - "GraphHopper"

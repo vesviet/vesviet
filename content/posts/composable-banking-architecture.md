@@ -6,10 +6,7 @@ date: "2026-06-10T14:55:00+07:00"
 lastmod: "2026-11-29T11:30:00+07:00"
 draft: false
 mermaid: true
-categories:
-  - "Architecture"
-  - "Backend"
-  - "Fintech"
+categories: ["Architecture", "Backend", "FinTech"]
 tags:
   - "Microservices"
   - "Go"
@@ -18,7 +15,7 @@ tags:
   - "Saga Pattern"
   - "Core Banking"
   - "MACH"
-description: "Composable banking solution & core banking software development blueprint: BIAN-aligned Go PBCs, double-entry ledgers, Kafka events, and Temporal Saga workflows."
+description: "Composable banking & core banking architecture blueprint: BIAN-aligned Go PBCs, double-entry ledgers, Kafka events, and Temporal Saga workflows."
 ShowToc: true
 TocOpen: true
 cover:

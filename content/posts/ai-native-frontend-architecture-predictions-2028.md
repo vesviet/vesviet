@@ -5,9 +5,9 @@ author: "Lê Tuấn Anh"
 date: "2026-05-16T21:00:00+07:00"
 lastmod: "2026-07-23T13:34:42+07:00"
 draft: false
-tags: ["Generative UI", "Astro", "MCP", "Prediction", "Architecture", "Zod", "Context Engineering"]
+tags: ["Generative UI", "Astro", "MCP", "Prediction", "Architecture", "Zod", "Context Engineering", "Strategy"]
 description: "10 predictions and architectural blueprint for AI-Native Frontend & System Architecture by 2028: Component Registries, MCP contracts, and Generative UI."
-categories: ["Engineering", "Strategy"]
+categories: ["Engineering"]
 aliases:
   - /posts/the-future-of-frontend-development-in-the-ai-era-10-predictions-for-2028/
 ShowToc: true

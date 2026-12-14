@@ -52,7 +52,7 @@ The actual minimum is five directories:
 - `skills/` — L4 domain depth
 - `evals/` — the measurement half
 
-The five directories are not arbitrary: they are the four-layer model of [Part 3](/series/prompt-standard/part-3-layered-prompt-architecture/) plus the measurement discipline of [Part 4](/series/prompt-standard/part-6-promptops-evals-and-security/) — the whole series folded into a file tree.
+The five directories are not arbitrary: they are the four-layer model of [Part 3](/series/prompt-standard/part-3-layered-prompt-design/) plus the measurement discipline of [Part 4](/series/prompt-standard/part-8-production-promptops/) — the whole series folded into a file tree.
 
 The structure has production precedent: the agent-skills pack operates **184 skills, 39 roles, 25 workflows, 60 schemas, 19 validators** in precisely this shape — centralized rules propagate to every role without per-file edits, and the pack passes 19/19 validation gates at that scale. Your starter tree will not need restructuring when it grows.
 

@@ -8,7 +8,7 @@ lastmod: "2026-08-26T20:10:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
-categories: ["AI", "Vibe Coding"]
+categories: ["AI"]
 tags: ["Vibe Coding", "AI Code Review", "Software Engineering", "Security", "OWASP", "LiteLLM", "AST"]
 cover:
   image: "/images/posts/vibe-coding-and-ai-code-review-future.jpg"

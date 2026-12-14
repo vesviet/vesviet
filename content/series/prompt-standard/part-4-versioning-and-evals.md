@@ -28,8 +28,8 @@ series: ["prompt-standard"]
 - [Engineering Reading Map & System Design Guides](/reading-map/)
 
 - [Executive Summary: The 2026–2027 Engineering Case](/series/prompt-standard/executive-summary/)
-- [Part 3 — Layered Prompt Architecture](/series/prompt-standard/part-3-layered-prompt-architecture/)
-- [Part 5 — Declarative Prompting (DSPy)](/series/prompt-standard/part-5-declarative-prompting-dspy/)
+- [Part 3 — Layered Prompt Architecture](/series/prompt-standard/part-3-layered-prompt-design/)
+- [Part 5 — Declarative Prompting (DSPy)](/series/prompt-standard/part-7-declarative-prompting-dspy/)
 - [MCP Engineering In Production](/series/mcp-engineering-in-production/)
 
 ---

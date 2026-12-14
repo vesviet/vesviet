@@ -28,8 +28,8 @@ series: ["prompt-standard"]
 - [Engineering Reading Map & System Design Guides](/reading-map/)
 
 - [Executive Summary: The 2026–2027 Engineering Case](/series/prompt-standard/executive-summary/)
-- [Part 4 — Context Enrichment with MCP and Hybrid RAG](/series/prompt-standard/part-4-mcp-and-hybrid-rag/)
-- [Part 6 — Production PromptOps, Evals & Security](/series/prompt-standard/part-6-promptops-evals-and-security/)
+- [Part 4 — Context Enrichment with MCP and Hybrid RAG](/series/prompt-standard/part-9-mcp-and-hybrid-rag/)
+- [Part 6 — Production PromptOps, Evals & Security](/series/prompt-standard/part-8-production-promptops/)
 
 ---
 
@@ -322,4 +322,4 @@ Substance over shape: the metric must verify the content (detection matches the 
 
 Full 100-round research dossier: `reports/research-prompt-standard-part-7-declarative-prompting-dspy-100-rounds.{md,json}` (mirrored in both repositories). Grounding note: 62/100 rounds carry external source URLs; 34/100 trace series-internal design; 4 rounds carry [INFERENCE] labels. Version note: code examples target DSPy 2.5+.
 
-🔗 **Next Step:** Continue to [Part 6 — PromptOps Evals And Security](/series/prompt-standard/part-6-promptops-evals-and-security/) for the following module in the series.
+🔗 **Next Step:** Continue to [Part 6 — PromptOps Evals And Security](/series/prompt-standard/part-8-production-promptops/) for the following module in the series.

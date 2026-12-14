@@ -5,18 +5,8 @@ author: "Lê Tuấn Anh"
 date: "2026-08-15T08:00:00+07:00"
 lastmod: "2026-08-15T08:00:00+07:00"
 draft: false
-tags:
-  - "golang"
-  - "routing"
-  - "vrp"
-  - "logistics"
-  - "algorithms"
-  - "microservices"
-categories:
-  - "Architecture"
-  - "Engineering"
-  - "Algorithms"
-  - "Geospatial"
+tags: ["golang", "routing", "vrp", "logistics", "algorithms", "microservices", "Geospatial"]
+categories: ["Architecture", "Engineering", "Backend"]
 description: "Solve CVRP/VRPTW at scale in Go 1.24. Decouple OSRM/GraphHopper distance matrices from ALNS heuristics to route 500+ stops under 800ms with zero allocations."
 cover:
   image: "/images/posts/graphhopper-cover-1.jpg"

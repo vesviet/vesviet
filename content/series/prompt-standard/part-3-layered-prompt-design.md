@@ -28,8 +28,8 @@ series: ["prompt-standard"]
 - [Engineering Reading Map & System Design Guides](/reading-map/)
 
 - [Executive Summary: The 2026–2027 Engineering Case](/series/prompt-standard/executive-summary/)
-- [Part 2 — The 8 Core Blocks](/series/prompt-standard/part-2-the-8-core-blocks/)
-- [Part 6 — Production PromptOps, Evals & Security](/series/prompt-standard/part-6-promptops-evals-and-security/)
+- [Part 2 — The 8 Core Blocks](/series/prompt-standard/part-2-core-blocks/)
+- [Part 6 — Production PromptOps, Evals & Security](/series/prompt-standard/part-8-production-promptops/)
 - [MCP Engineering In Production](/series/mcp-engineering-in-production/) — where L2 tool policies meet real MCP infrastructure
 
 ---
@@ -350,4 +350,4 @@ Always in messages, after the last cache breakpoint — never in tools or system
 
 Full 100-round research dossier: `reports/research-prompt-standard-part-3-layered-prompt-design-100-rounds.{md,json}` (mirrored in both repositories). Grounding note: 36/100 rounds carry external source URLs; 61/100 trace series-internal design (series corpus + agent-skills pack); 3 rounds carry [INFERENCE] labels. Version note: cache pricing multipliers are per-model and versioned by the vendor — cite multipliers (0.1×/1.25×/2×), not absolute dollar figures, which change per generation.
 
-🔗 **Next Step:** Continue to [Part 4 — Mcp And Hybrid Rag](/series/prompt-standard/part-4-mcp-and-hybrid-rag/) for the following module in the series.
+🔗 **Next Step:** Continue to [Part 4 — Mcp And Hybrid Rag](/series/prompt-standard/part-9-mcp-and-hybrid-rag/) for the following module in the series.

@@ -266,7 +266,7 @@ It makes AI **guess less, go off-topic less, and work closer to what the team ac
 
 And its scope is honest: the standard does not eliminate hallucination, and it does not replace evaluation — it removes the controllable variance; the rest is measurement discipline.
 
-> *Next: [Part 2 — The 8 Core Blocks of an Agent Prompt](/series/prompt-standard/part-2-the-8-core-blocks/), the minimal framework the rest of the series builds on.*
+> *Next: [Part 2 — The 8 Core Blocks of an Agent Prompt](/series/prompt-standard/part-2-core-blocks/), the minimal framework the rest of the series builds on.*
 
 ---
 
@@ -277,7 +277,7 @@ And its scope is honest: the standard does not eliminate hallucination, and it d
 - [Engineering Reading Map & System Design Guides](/reading-map/)
 
 - [Executive Summary: The 2026–2027 Engineering Case](/series/prompt-standard/executive-summary/)
-- [Part 6 Deep-Dive: Production PromptOps, Continuous Testing & Prompt Injection](/series/prompt-standard/part-6-promptops-evals-and-security/)
+- [Part 6 Deep-Dive: Production PromptOps, Continuous Testing & Prompt Injection](/series/prompt-standard/part-8-production-promptops/)
 - [MCP Engineering In Production](/series/mcp-engineering-in-production/)
 - [The AI-Driven Playbook](/series/ai-driven-playbook/)
 

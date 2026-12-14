@@ -5,10 +5,7 @@ date: "2026-06-01T15:15:00+07:00"
 lastmod: "2026-07-18T07:43:55+07:00"
 draft: false
 mermaid: true
-categories:
-  - "Architecture"
-  - "Fintech"
-  - "Microservices"
+categories: ["Architecture", "FinTech", "Microservices"]
 tags:
   - "Saga Pattern"
   - "Dapr"

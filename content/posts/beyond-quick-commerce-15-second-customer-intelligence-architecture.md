@@ -6,10 +6,7 @@ date: "2026-08-13T21:30:00+07:00"
 lastmod: "2026-09-06T15:55:00+07:00"
 draft: false
 canonicalURL: "https://tanhdev.com/posts/beyond-quick-commerce-15-second-customer-intelligence-architecture/"
-categories:
-  - "Architecture"
-  - "AI"
-  - "E-commerce"
+categories: ["Architecture", "AI", "E-Commerce"]
 tags:
   - "Event-driven"
   - "Generative UI"

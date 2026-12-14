@@ -6,10 +6,7 @@ date: "2026-06-01T10:00:00+07:00"
 lastmod: "2026-07-21T22:04:45+07:00"
 draft: false
 mermaid: true
-categories:
-  - "Engineering"
-  - "Serverless"
-  - "E-Commerce"
+categories: ["Engineering", "Cloudflare", "E-Commerce"]
 tags:
   - "Cloudflare"
   - "Durable Objects"

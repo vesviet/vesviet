@@ -9,8 +9,8 @@ description: "Enterprise Agent Skills Pack v5.7.2 architecture: 4-layer KV promp
 ShowToc: true
 TocOpen: true
 mermaid: true
-categories: ["AI Engineering", "Multi-Agent Systems", "Architecture"]
-tags: ["Agent Skills", "A2A Protocol", "Context Engineering", "PromptOps", "OWASP ASI", "Multi-Agent"]
+categories: ["AI", "Architecture"]
+tags: ["Agent Skills", "A2A Protocol", "Context Engineering", "PromptOps", "OWASP ASI", "Multi-Agent", "AI Engineering", "Multi-Agent Systems"]
 canonicalURL: "https://tanhdev.com/posts/architecting-enterprise-agent-skills-pack-a2a-context-engineering/"
 cover:
   image: "/images/posts/architecting-enterprise-agent-skills-pack-a2a-context-engineering.jpg"

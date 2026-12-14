@@ -9,8 +9,8 @@ description: "Deep-dive architectural guide to implementing FinTech distributed 
 ShowToc: true
 TocOpen: true
 mermaid: true
-categories: ["Engineering", "Distributed Systems"]
-tags: ["Golang", "Temporal", "Distributed Transactions", "Saga Pattern", "FinTech", "Microservices"]
+categories: ["Engineering", "Architecture"]
+tags: ["Golang", "Temporal", "Distributed Transactions", "Saga Pattern", "FinTech", "Microservices", "Distributed Systems"]
 canonicalURL: "https://tanhdev.com/posts/temporal-saga-pattern-golang-distributed-transactions-guide/"
 aliases:
   - /posts/temporal-saga-pattern-golang-distributed-transactions/

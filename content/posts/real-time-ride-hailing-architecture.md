@@ -6,10 +6,7 @@ date: "2026-06-01T10:00:00+07:00"
 lastmod: "2026-06-10T16:00:00+07:00"
 draft: false
 mermaid: true
-categories:
-  - "Engineering"
-  - "Architecture"
-  - "Real-Time Systems"
+categories: ["Engineering", "Architecture", "Backend"]
 tags:
   - "Uber"
   - "Geospatial"

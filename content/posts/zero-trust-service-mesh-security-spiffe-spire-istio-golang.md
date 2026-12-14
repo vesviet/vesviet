@@ -9,8 +9,8 @@ description: "Production guide to Zero-Trust microservice security in Golang usi
 ShowToc: true
 TocOpen: true
 mermaid: true
-categories: ["Engineering", "Security"]
-tags: ["Golang", "Zero-Trust", "SPIFFE", "SPIRE", "Istio", "mTLS", "PCI-DSS", "Microservices"]
+categories: ["Engineering"]
+tags: ["Golang", "Zero-Trust", "SPIFFE", "SPIRE", "Istio", "mTLS", "PCI-DSS", "Microservices", "Security"]
 canonicalURL: "https://tanhdev.com/posts/zero-trust-service-mesh-security-spiffe-spire-istio-golang/"
 cover:
   image: "/images/posts/zero-trust-service-mesh-security-spiffe-spire-istio-golang.jpg"

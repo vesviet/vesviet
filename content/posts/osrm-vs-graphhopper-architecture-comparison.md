@@ -8,9 +8,7 @@ draft: false
 mermaid: true
 aliases:
   - "/posts/graphhopper-distance-matrix-routing/"
-categories:
-  - "Architecture"
-  - "Geospatial"
+categories: ["Architecture", "Backend"]
 tags:
   - "OSRM"
   - "GraphHopper"

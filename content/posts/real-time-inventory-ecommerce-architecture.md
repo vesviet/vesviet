@@ -8,10 +8,7 @@ draft: false
 description: "Real-time inventory synchronization for e-commerce: Kafka event streaming, Debezium CDC, and idempotent Redis Lua scripts to prevent overselling."
 ShowToc: true
 TocOpen: true
-categories:
-  - "Engineering"
-  - "Architecture"
-  - "E-commerce"
+categories: ["Engineering", "Architecture", "E-Commerce"]
 tags:
   - "Kafka"
   - "Redis"
