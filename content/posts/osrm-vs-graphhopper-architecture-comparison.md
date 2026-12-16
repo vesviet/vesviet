@@ -3,7 +3,7 @@ title: "OSRM vs GraphHopper: Routing Engine Architecture Compared"
 slug: "osrm-vs-graphhopper-architecture-comparison"
 author: "Lê Tuấn Anh"
 date: "2026-07-17T14:00:00+07:00"
-lastmod: "2026-10-04T12:00:00+07:00"
+lastmod: "2026-12-16T20:15:00+07:00"
 draft: false
 mermaid: true
 aliases:
@@ -34,7 +34,7 @@ Building early-stage logistics applications with cloud routing APIs provides imm
 
 Not only are they prohibitively expensive at scale, but these proprietary APIs also lack the flexibility required to inject custom routing rules. For instance, if your logistics fleet consists of 5-ton trucks that cannot enter certain city districts between 6 AM and 8 AM, or if you need to strictly penalize left turns at specific intersections to optimize fuel consumption, standard APIs fall short. They offer generic profiles for 'driving' or 'bicycling', but they do not allow you to define the exact physics and legal constraints of your unique vehicles.
 
-This is the tipping point where software architects must consider self-hosting an OpenStreetMap (OSM) based routing engine on their own infrastructure. The two most formidable open-source contenders in this arena today are **OSRM** (Open Source Routing Machine) and **GraphHopper**. Both are extremely powerful, but they are built on fundamentally different philosophies regarding speed, memory management, and runtime flexibility. *(Note: If you are dealing with noisy GPS coordinates in dense cities, you should also read our deep dive on [architecting Map Matching systems for GPS Urban Canyon noise](/posts/urban-canyon-gps-multipath-map-matching-architecture/)).*
+This is the tipping point where software architects must consider self-hosting an OpenStreetMap (OSM) based routing engine on their own infrastructure. The two most formidable open-source contenders in this arena today are **OSRM** (Open Source Routing Machine) and **GraphHopper**. Both are extremely powerful, but they are built on fundamentally different philosophies regarding speed, memory management, and runtime flexibility. *(Note: See our [GraphHopper Distance Matrix production guide](/posts/graphhopper-distance-matrix-production-guide/) for `/matrix` API benchmarks and Docker sizing, and if you are dealing with noisy GPS coordinates in dense cities, read our deep dive on [architecting Map Matching systems for GPS Urban Canyon noise](/posts/urban-canyon-gps-multipath-map-matching-architecture/)).*
 
 ## OSRM: The C++ Titan of Speed and Memory Optimization
 
