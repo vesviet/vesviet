@@ -1,7 +1,7 @@
 ---
 title: "tanhdev Reading Map — Production Go & AI Architecture"
 date: "2026-07-07T10:00:00+07:00"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2026-12-19T12:15:00+07:00"
 draft: false
 description: "Curated reading map of production-grade technical essays on Go microservices, AI systems, e-commerce modernization, platform operations, and architecture."
 author: "Lê Tuấn Anh"
@@ -176,8 +176,9 @@ The articles listed below represent the recommended sequential reading path for 
 - [What is Vibe Coding? Why AI Code Review is the Future](/posts/vibe-coding-and-ai-code-review-future/)
 - [Enterprise Agent Skills Pack: A2A 1.0 & Fail-Closed Multi-Agent Governance](/posts/architecting-enterprise-agent-skills-pack-a2a-context-engineering/)
 - [Black October 2026: Anatomy of AI-Accelerated Vulnerabilities & Negative Time-to-Exploit](/posts/black-october-2026-ai-accelerated-vulnerabilities/)
+- [Production AI Observability: OpenTelemetry & Go LLM Tracing](/posts/production-ai-observability-opentelemetry-golang-llm-tracing/)
 - [LeaseInVietnam: AI-Powered Expat Rental & B2B Lead Engine](/posts/leaseinvietnam-ai-powered-expat-rental-intelligence-system/)
-- **Key Deep-Dive Series Chapters**: [Agentic Search Part 2: Data Ingestion & Chunking](/series/agentic-ecommerce-search/part-2-ingestion-chunking/) | [AgentOps Part 4: Production Agent Operations](/series/agentic-system-architecture/part-4-agentops/) | [AI Data Pipeline Part 3: Late Chunking & Semantic Caching](/series/ai-data-engineering-pipeline/part-3-late-chunking-semantic-caching/) | [Part 4: Streaming CDC & Federated GraphRAG](/series/ai-data-engineering-pipeline/part-4-streaming-cdc-federated-rag/) | [Part 8: vLLM & PagedAttention Optimization](/series/ai-data-engineering-pipeline/part-8-inference-optimization-vllm/) | [AI-Driven Engineer Part 4: Blurring SDLC & QC Revolution](/series/ai-driven-engineer/part-4-blurring-sdlc-lines-and-qc-revolution/) | [AI-Driven Playbook Part 3B: AI Code Review Gates](/series/ai-driven-playbook/part-3b-ai-code-review-quality-gates/) | [Part 5: Autonomous Testing & QA](/series/ai-driven-playbook/part-5-autonomous-testing-qa-automation/) | [Prompt Standard Part 1](/series/prompt-standard/part-1-what-is-prompt-standard/) · [Part 4: Versioning & Evals](/series/prompt-standard/part-4-versioning-and-evals/) · [Part 7: Declarative DSPy](/series/prompt-standard/part-7-declarative-prompting-dspy/) · [Part 8: Production PromptOps](/series/prompt-standard/part-8-production-promptops/)
+- **Key Deep-Dive Series Chapters**: [Agentic Search Part 2: Data Ingestion & Chunking](/series/agentic-ecommerce-search/part-2-ingestion-chunking/) | [Part 3: Qdrant Hybrid Search](/series/agentic-ecommerce-search/part-3-qdrant-hybrid-search/) | [Part 4: Active RAG & Tool Calling](/series/agentic-ecommerce-search/part-4-active-rag-tool-calling/) | [AgentOps Part 4: Production Agent Operations](/series/agentic-system-architecture/part-4-agentops/) | [AI Data Pipeline Part 3: Late Chunking & Semantic Caching](/series/ai-data-engineering-pipeline/part-3-late-chunking-semantic-caching/) | [Part 4: Streaming CDC & Federated GraphRAG](/series/ai-data-engineering-pipeline/part-4-streaming-cdc-federated-rag/) | [Part 5: Enterprise Security & Data Poisoning](/series/ai-data-engineering-pipeline/part-5-enterprise-security-data-poisoning/) | [Part 8: vLLM & PagedAttention Optimization](/series/ai-data-engineering-pipeline/part-8-inference-optimization-vllm/) | [AI-Driven Engineer Part 4: Blurring SDLC & QC Revolution](/series/ai-driven-engineer/part-4-blurring-sdlc-lines-and-qc-revolution/) | [AI-Driven Playbook Part 3B: AI Code Review Gates](/series/ai-driven-playbook/part-3b-ai-code-review-quality-gates/) | [Part 5: Autonomous Testing & QA](/series/ai-driven-playbook/part-5-autonomous-testing-qa-automation/) | [Prompt Standard Part 1](/series/prompt-standard/part-1-what-is-prompt-standard/) · [Part 3: Layered Prompt Design](/series/prompt-standard/part-3-layered-prompt-design/) · [Part 4: Versioning & Evals](/series/prompt-standard/part-4-versioning-and-evals/) · [Part 7: Declarative DSPy](/series/prompt-standard/part-7-declarative-prompting-dspy/) · [Part 8: Production PromptOps](/series/prompt-standard/part-8-production-promptops/)
 
 ---
 
@@ -223,12 +224,12 @@ For deep, multi-part engineering masterclasses, explore our 25 comprehensive ser
 - [Shopee Architecture: Scaling E-Commerce to 100M Users](/series/shopee-architecture/) — Go/gRPC Kitex, Redis Lua flash-sale, message queue peak-shaving, and distributed scale ([03: Traffic Shield & Anti-Bot Defense](/series/shopee-architecture/03-traffic-shield/)).
 - [Alipay Double 11 Masterclass](/series/alipay-double-11/) — Managing 583,000 peak TPS, unitized data cells, and distributed transaction consensus.
 - [Core Banking Architecture](/series/core-banking-architecture/) — Immutable double-entry bookkeeping, ledger audit compliance, and ISO 20022 messaging.
-- [Core Banking Developer Handbook](/series/core-banking-developer/) — Practical implementation patterns for account balance tracking and transaction state machines.
-- [High Concurrency Systems](/series/high-concurrency-systems/) — Rate limiting, circuit breaking, distributed cache stamps, and backpressure ([Executive Summary](/series/high-concurrency-systems/executive-summary/)).
+- [Core Banking Developer Handbook](/series/core-banking-developer/) — Practical implementation patterns for account balance tracking and transaction state machines ([Part 8: Core Banking PRD](/series/core-banking-developer/part-8-core-banking-prd/)).
+- [High Concurrency Systems](/series/high-concurrency-systems/) — Rate limiting, circuit breaking, distributed cache stamps, and backpressure ([Executive Summary](/series/high-concurrency-systems/executive-summary/) | [Distributed Locking: Redlock vs ZooKeeper](/series/high-concurrency-systems/distributed-locking-redlock-zookeeper/)).
 
 ### System Architecture & Distributed Engineering
-- [System Design Masterclass](/series/system-design/) — Go system design masterclass: sharding, caching, and horizontal scaling ([02: Load Balancing & API Gateway in Go](/series/system-design/02-load-balancing-api-gateway-go/)).
-- [Architectural Tradeoffs Showdowns](/series/architectural-tradeoffs-showdowns/) — In-depth architectural comparisons and production trade-offs ([Envoy Gateway vs. Cilium eBPF Mesh](/series/architectural-tradeoffs-showdowns/10-envoy-gateway-vs-cilium-ebpf-service-mesh/)).
+- [System Design Masterclass](/series/system-design/) — Go system design masterclass: sharding, caching, and horizontal scaling ([02: Load Balancing & API Gateway in Go](/series/system-design/02-load-balancing-api-gateway-go/) | [10: Observability, Continuous Profiling & Pprof in Go](/series/system-design/10-observability-pprof-golang/)).
+- [Architectural Tradeoffs Showdowns](/series/architectural-tradeoffs-showdowns/) — In-depth architectural comparisons and production trade-offs ([06: Apache Kafka vs NATS JetStream](/series/architectural-tradeoffs-showdowns/06-apache-kafka-vs-nats-jetstream/) | [10: Envoy Gateway vs. Cilium eBPF Mesh](/series/architectural-tradeoffs-showdowns/10-envoy-gateway-vs-cilium-ebpf-service-mesh/)).
 - [Cornerstone Technologies](/series/cornerstone-technologies/) — Foundation technologies: NATS JetStream, Temporal, Zero-Trust SPIFFE, Qdrant, and Cloudflare Edge.
 - [Routing & Geospatial Architecture](/series/routing-geospatial-architecture/) — GraphHopper, OSRM, spatial indexing, and map-matching algorithms.
 - [Ride-Hailing Realtime Architecture](/series/ride-hailing-realtime-architecture/) — Real-time driver matching, spatial partitioning, and high-frequency geolocation streams.
@@ -248,7 +249,7 @@ For deep, multi-part engineering masterclasses, explore our 25 comprehensive ser
 - [AI Data Engineering Pipeline](/series/ai-data-engineering-pipeline/) — GraphRAG, multimodal ingestion, late chunking, streaming CDC Debezium, and Iceberg.
 - [AI-Driven Engineer](/series/ai-driven-engineer/) — AI-assisted SDLC, AST parsing, custom MCP servers, and LLM-as-Judge evaluations.
 - [AI-Driven Playbook](/series/ai-driven-playbook/) — Enterprise AI operational governance, cost management, and prompt injection defense.
-- [AI Code Review & Vibe Coding](/series/ai-code-review-vibe-coding/) — Context engineering, AST codebase indexing, and automated AI quality gates.
+- [AI Code Review & Vibe Coding](/series/ai-code-review-vibe-coding/) — Context engineering, AST codebase indexing, and automated AI quality gates ([Part 3: AI Bug Taxonomy](/series/ai-code-review-vibe-coding/part-3-ai-bug-taxonomy/)).
 - [Prompt Standard](/series/prompt-standard/) — Production prompt engineering standards, structured outputs, and evaluation metrics.
 
 ### Advanced Technical Architecture Studies

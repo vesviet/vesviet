@@ -800,3 +800,19 @@
 /radar/radar-21-07-modular-monolith-ai-agents-dapr-mcp/ /radar/2026-07/ 301
 /radar/ai-agent-security-nsa-mcp-rules-microsoft-rampart /radar/ 301
 /radar/ai-agent-security-nsa-mcp-rules-microsoft-rampart/ /radar/ 301
+
+# GSC 404 taxonomy remediation (2026-12-19)
+/categories/wms /categories/logistics-architecture/ 301
+/categories/wms/ /categories/logistics-architecture/ 301
+/categories/ddd /categories/domain-design/ 301
+/categories/ddd/ /categories/domain-design/ 301
+/tags/epoll /tags/ 301
+/tags/epoll/ /tags/ 301
+/tags/ledger-engine /tags/ 301
+/tags/ledger-engine/ /tags/ 301
+/tags/picker-routing /tags/ 301
+/tags/picker-routing/ /tags/ 301
+/tags/peak-shaving /tags/ 301
+/tags/peak-shaving/ /tags/ 301
+/tags/layered-prompts /tags/ 301
+/tags/layered-prompts/ /tags/ 301
