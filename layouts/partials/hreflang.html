@@ -23,20 +23,24 @@
 
   {{- /* Determine if counterpart translations should be suppressed */ -}}
   {{- $suppress := false -}}
+  {{- $suppressXDefault := false -}}
   {{- if .Params.noTranslation -}}
     {{- $suppress = true -}}
   {{- end -}}
   {{- if or .Params.noindex .Params.robotsNoIndex -}}
     {{- $suppress = true -}}
+    {{- $suppressXDefault = true -}}
   {{- end -}}
   {{- if .Params.robots -}}
     {{- if strings.Contains (printf "%v" .Params.robots) "noindex" -}}
       {{- $suppress = true -}}
+      {{- $suppressXDefault = true -}}
     {{- end -}}
   {{- end -}}
   {{- $isTaxonomy := or (eq .Kind "taxonomy") (eq .Kind "term") (in (slice "tags" "categories") .Section) -}}
   {{- if $isTaxonomy -}}
     {{- $suppress = true -}}
+    {{- $suppressXDefault = true -}}
   {{- end -}}
 
   {{- /* Check if current section/page is part of bilingual publishing scope */ -}}
@@ -76,7 +80,8 @@
   {{- end -}}
 
   {{- /* Emit x-default: on vesviet it points to self; on learn it points up to tanhdev.com */ -}}
-  {{- if and (not $suppress) (or $isVesviet (ne $targetURL "")) $isBilingualScope -}}
+  {{- $emitXDefault := cond $isVesviet (and (not $suppressXDefault) $isBilingualScope) (and (not $suppress) (ne $targetURL "") $isBilingualScope) -}}
+  {{- if $emitXDefault -}}
   {{- $xDefaultURL := cond $isVesviet $selfURL $targetURL -}}
   <link rel="alternate" hreflang="x-default" href="{{ $xDefaultURL }}">
   {{- end -}}

@@ -1,7 +1,7 @@
 ---
-title: "Privacy Policy"
+title: "Privacy Policy — Data Protection & Cookies (tanhdev.com)"
 date: "2026-07-25T10:00:00+07:00"
-lastmod: "2026-12-09T20:55:00+07:00"
+lastmod: "2026-12-19T10:10:00+07:00"
 description: "Comprehensive Privacy Policy for tanhdev.com covering Google AdSense, GA4 Consent Mode v2, GDPR & CCPA rights, data retention, and privacy contact info."
 slug: "privacy-policy"
 aliases:
