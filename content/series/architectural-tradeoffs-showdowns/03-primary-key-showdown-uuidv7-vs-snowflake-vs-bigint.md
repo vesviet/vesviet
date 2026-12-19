@@ -2,7 +2,7 @@
 title: "Part 3: Primary Key Showdown: UUIDv7 vs. Snowflake ID vs. BIGINT in High-Throughput Distributed Systems"
 description: "UUIDv7 vs Snowflake ID vs BIGINT at 100k writes/s: InnoDB B-tree splits, PostgreSQL heap packing, clock-drift-safe Go generators, and zero-downtime migration."
 date: "2026-08-16T10:00:00+07:00"
-lastmod: "2026-08-16T10:00:00+07:00"
+lastmod: "2026-12-19T09:35:00+07:00"
 slug: "03-primary-key-showdown-uuidv7-vs-snowflake-vs-bigint"
 series: ["architectural-tradeoffs-showdowns"]
 weight: 3

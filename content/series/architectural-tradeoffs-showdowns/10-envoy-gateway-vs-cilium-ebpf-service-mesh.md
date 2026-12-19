@@ -3,7 +3,7 @@ title: "Part 10: Envoy Gateway vs. Cilium eBPF Service Mesh Showdown"
 slug: "10-envoy-gateway-vs-cilium-ebpf-service-mesh"
 author: "Lê Tuấn Anh"
 date: "2026-09-03T10:30:00+07:00"
-lastmod: "2026-09-03T10:30:00+07:00"
+lastmod: "2026-12-19T09:35:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 10

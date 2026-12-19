@@ -3,7 +3,7 @@ title: "Part 1: HTTP/REST vs gRPC Protobuf: 50k RPS Trade-Offs in Go"
 slug: "01-http-rest-json-vs-grpc-protobuf"
 author: "Lê Tuấn Anh"
 date: "2026-08-16T10:00:00+07:00"
-lastmod: "2026-12-12T10:30:00+07:00"
+lastmod: "2026-12-19T09:35:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 1

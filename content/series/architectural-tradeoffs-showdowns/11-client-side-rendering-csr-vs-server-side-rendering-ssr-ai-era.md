@@ -3,7 +3,7 @@ title: "Part 11: Client-Side Rendering (CSR) vs. Server-Side Rendering (SSR) in 
 slug: "11-client-side-rendering-csr-vs-server-side-rendering-ssr-ai-era"
 author: "Lê Tuấn Anh"
 date: "2026-10-23T11:14:17+07:00"
-lastmod: "2026-10-23T11:14:17+07:00"
+lastmod: "2026-12-19T09:35:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 11

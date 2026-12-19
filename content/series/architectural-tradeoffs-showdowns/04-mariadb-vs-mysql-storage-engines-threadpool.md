@@ -3,7 +3,7 @@ title: "Part 4: MariaDB vs MySQL 8.4: Storage Engines & Thread Pool"
 slug: "04-mariadb-vs-mysql-storage-engines-threadpool"
 author: "Lê Tuấn Anh"
 date: "2026-08-18T15:30:00+07:00"
-lastmod: "2026-12-12T10:30:00+07:00"
+lastmod: "2026-12-19T09:35:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 4
