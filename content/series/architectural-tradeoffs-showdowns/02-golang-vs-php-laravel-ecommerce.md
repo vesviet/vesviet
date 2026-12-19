@@ -1,5 +1,5 @@
 ---
-title: "Golang vs PHP/Laravel: 50k RPS E-Commerce Benchmarks"
+title: "Part 2: Golang vs PHP/Laravel: 50k RPS E-Commerce Benchmarks"
 description: "Golang (Kratos) vs PHP/Laravel (FPM & Octane) at 50k RPS: runtime memory physics, Go Green Tea GC, Graviton3 FinOps savings, and Strangler-Fig migration."
 date: "2026-08-16T10:00:00+07:00"
 lastmod: "2026-12-12T10:30:00+07:00"

@@ -7,7 +7,7 @@ lastmod: "2026-09-03T10:30:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 10
-description: "In-depth architectural showdown of Envoy Gateway vs Cilium eBPF Service Mesh: In-kernel socket redirection (sockops), L7 trapdoor mechanics, Gateway API v1.x, decoupled mTLS WireGuard, and FinOps at 50,000 RPS."
+description: "Envoy Gateway vs Cilium eBPF Service Mesh at 50k RPS: in-kernel sockops redirection, L7 trapdoors, Gateway API v1.x, WireGuard mTLS, and FinOps savings."
 categories:
   - "Architecture"
   - "Engineering"

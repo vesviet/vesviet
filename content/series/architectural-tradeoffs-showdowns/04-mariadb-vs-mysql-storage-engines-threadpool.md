@@ -1,5 +1,5 @@
 ---
-title: "MariaDB vs MySQL 8.4: Storage Engines & Thread Pool"
+title: "Part 4: MariaDB vs MySQL 8.4: Storage Engines & Thread Pool"
 slug: "04-mariadb-vs-mysql-storage-engines-threadpool"
 author: "Lê Tuấn Anh"
 date: "2026-08-18T15:30:00+07:00"

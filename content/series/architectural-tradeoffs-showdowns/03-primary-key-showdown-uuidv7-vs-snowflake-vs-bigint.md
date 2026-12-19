@@ -1,6 +1,6 @@
 ---
 title: "Part 3: Primary Key Showdown: UUIDv7 vs. Snowflake ID vs. BIGINT in High-Throughput Distributed Systems"
-description: "Byte-level disassembly of primary key strategies under 100k writes/sec: InnoDB B-tree page splits, Yao's Theorem fill factor, PostgreSQL heap ctid packing, 64-byte CPU cache lines, clock-drift-safe Go 1.25+ Snowflake generators, and a 7-phase zero-downtime dual-write migration playbook."
+description: "UUIDv7 vs Snowflake ID vs BIGINT at 100k writes/s: InnoDB B-tree splits, PostgreSQL heap packing, clock-drift-safe Go generators, and zero-downtime migration."
 date: "2026-08-16T10:00:00+07:00"
 lastmod: "2026-08-16T10:00:00+07:00"
 slug: "03-primary-key-showdown-uuidv7-vs-snowflake-vs-bigint"

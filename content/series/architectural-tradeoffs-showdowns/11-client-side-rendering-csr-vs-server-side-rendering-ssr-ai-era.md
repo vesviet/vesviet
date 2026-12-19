@@ -7,7 +7,7 @@ lastmod: "2026-10-23T11:14:17+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 11
-description: "In-depth architectural showdown of Client-Side Rendering (CSR) vs Server-Side Rendering (SSR) in the AI era: React 19 RSC wire protocol, Next.js 15 Streaming PPR, Vercel AI SDK Generative UI, WebMCP autonomous agent DOM consumption, and Edge V8 FinOps."
+description: "CSR vs SSR in the AI era: React 19 RSC wire protocol, Next.js 15 Streaming PPR, Generative UI, WebMCP agent DOM execution, and Edge V8 FinOps."
 categories:
   - "Architecture"
   - "Engineering"

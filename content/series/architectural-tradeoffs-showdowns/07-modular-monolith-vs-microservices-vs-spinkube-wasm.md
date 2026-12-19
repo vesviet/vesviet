@@ -27,7 +27,7 @@ ShowToc: true
 TocOpen: true
 canonicalURL: "https://tanhdev.com/series/architectural-tradeoffs-showdowns/07-modular-monolith-vs-microservices-vs-spinkube-wasm/"
 cover:
-  image: "/images/posts/default-post-15.jpg"
+  image: "/images/posts/default-post-7.jpg"
   alt: "Modular Monolith vs Microservices vs SpinKube Wasm Showdown"
   relative: false
 keywords: ["modular monolith vs microservices", "spinkube wasm", "wasmtime kubernetes", "wasi component model", "microservices finops", "distributed transaction taxes"]

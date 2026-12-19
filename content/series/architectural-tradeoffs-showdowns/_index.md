@@ -45,21 +45,21 @@ flowchart TD
         P3["<b>Part 3: UUIDv7 vs. Snowflake ID vs. BIGINT</b><br/>B-Tree Fragmentation, Multiplier Tax & Distributed Primary Keys"]
         P4["<b>Part 4: MariaDB vs. MySQL 8.4/9.0</b><br/>Pluggable Storage Engines, Native ThreadPool & Cloud-Native Trade-offs"]
     end
-    subgraph Wave3 ["Wave 3: Distributed Database & Event Streaming"]
+    subgraph Wave3 ["Wave 3: Distributed Database, Event Streaming & State"]
         P5["<b>Part 5: Sharded MySQL/PostgreSQL vs. TiDB NewSQL</b><br/>Distributed ACID Transactions, Scale-Out Latency & FinOps"]
         P6["<b>Part 6: Apache Kafka vs. NATS JetStream</b><br/>Event-Driven Throughput, Partitioning & Operational Overhead"]
         P7["<b>Part 7: Modular Monolith vs. Microservices vs. Wasm</b><br/>Network Taxes, Failure Domain Isolation & Team Topologies"]
         P8["<b>Part 8: In-Memory Redis vs. Dapr Virtual Actors</b><br/>State Persistence, Distributed Concurrency & Context Caching"]
-        P9["<b>Part 9: Cookie vs. SessionStorage vs. LocalStorage</b><br/>Network Headers Tax, Tab Isolation & Token Storage Architecture"]
     end
     subgraph Wave4 ["Wave 4: Cloud-Native Networking & Service Mesh"]
         P10["<b>Part 10: Envoy Gateway vs. Cilium eBPF Mesh</b><br/>In-Kernel Socket Redirection, L7 Trapdoor & FinOps"]
     end
-    subgraph Wave5 ["Wave 5: Modern Web Rendering & AI-Driven Frontend Architecture"]
+    subgraph Wave5 ["Wave 5: Browser State, Web Rendering & AI-Driven Frontend"]
+        P9["<b>Part 9: Cookie vs. SessionStorage vs. LocalStorage</b><br/>Network Headers Tax, Tab Isolation & Token Storage Architecture"]
         P11["<b>Part 11: CSR vs. SSR in the Modern AI Era</b><br/>React Server Components, Streaming PPR, Generative UI & WebMCP Agent DOM"]
     end
 
-    P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7 --> P8 --> P9 --> P10 --> P11
+    P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7 --> P8 --> P10 --> P9 --> P11
 ```
 
 ### 🚀 Wave 1, Wave 2 & Wave 3 (Active Releases)
@@ -88,15 +88,15 @@ flowchart TD
 - **[Part 8: Redis Distributed State vs. Dapr Virtual Actors Showdown](/series/architectural-tradeoffs-showdowns/08-redis-state-vs-dapr-virtual-actors/)**  
   *Deep architectural showdown of Redis in-memory state (Redlock 5-node consensus, clock drift pitfalls, Lua atomic scripts, Vector RAG) vs. Dapr Virtual Actors (turn-based single-threaded mailbox, zero-lock concurrency, automatic state hydration/passivation, Raft-backed durable reminders, 51% FinOps savings).*
 
-- **[Part 9: Cookie vs. SessionStorage vs. LocalStorage: Network Headers Tax, Tab Isolation & Token Storage Architecture](/series/architectural-tradeoffs-showdowns/09-cookie-vs-sessionstorage-vs-localstorage/)**  
-  *Architectural showdown on client-side state boundaries: 4KB HTTP header upload penalties, synchronous main-thread I/O blocking destroying INP, XSS vs CSRF threat models, Safari ITP 7-day storage purge, and modern BFF token rotation on Cloudflare Edge.*
-
-### 🚀 Wave 4 (Active Launch: Cloud-Native Networking & Service Mesh)
+### 🚀 Wave 4 (Cloud-Native Networking & Service Mesh)
 
 - **[Part 10: Envoy Gateway vs. Cilium eBPF Service Mesh: Kernel Performance & Layer 7 Governance Showdown](/series/architectural-tradeoffs-showdowns/10-envoy-gateway-vs-cilium-ebpf-service-mesh/)**  
   *Deep architectural showdown of Envoy Gateway (dedicated Ingress proxy, Gateway API v1.x, WAF, JWT, AI Token Quota) vs. Cilium Service Mesh (eBPF in-kernel socket redirection sockops + per-node Envoy DaemonSet, decoupled mTLS WireGuard, and 92% RAM FinOps reduction at 50,000 RPS).*
 
-### 🚀 Wave 5 (Active Release: Modern Web Rendering & AI-Driven Frontend Architecture)
+### 🚀 Wave 5 (Browser State, Web Rendering & AI-Driven Frontend)
+
+- **[Part 9: Cookie vs. SessionStorage vs. LocalStorage: Network Headers Tax, Tab Isolation & Token Storage Architecture](/series/architectural-tradeoffs-showdowns/09-cookie-vs-sessionstorage-vs-localstorage/)**  
+  *Architectural showdown on client-side state boundaries: 4KB HTTP header upload penalties, synchronous main-thread I/O blocking destroying INP, XSS vs CSRF threat models, Safari ITP 7-day storage purge, and modern BFF token rotation on Cloudflare Edge.*
 
 - **[Part 11: Client-Side Rendering (CSR) vs. Server-Side Rendering (SSR) in the Modern AI Era: React 19 Server Components, Streaming Partial Prerendering, Generative UI & Autonomous Agent WebMCP DOM](/series/architectural-tradeoffs-showdowns/11-client-side-rendering-csr-vs-server-side-rendering-ssr-ai-era/)**  
   *Deep architectural showdown of Client-Side Rendering (CSR SPAs, client-side hydration tax, INP penalties, token-heavy agent DOM scrapes) vs. Server-Side Rendering (Next.js 15 Streaming PPR, React 19 RSC wire protocol, Vercel AI SDK Generative UI streaming, Astro Islands, and WebMCP structured agent tool execution with 75% edge compute FinOps savings).*
@@ -115,6 +115,7 @@ flowchart TD
 | **Distributed Storage** | **Sharded PostgreSQL** | **TiDB (NewSQL)** | Use Sharded PG when data models cleanly partition by tenant/org; use TiDB when cross-node distributed joins and global queries dominate. |
 | **Execution Architecture** | **Modular Monolith** | **Microservices vs. SpinKube Wasm** | Use Modular Monolith for teams under 50 engineers needing local ACID and rapid velocity; use Container Microservices for 500+ orgs needing decoupled CI/CD; use SpinKube Wasm for bursty event micro-functions and AI agent tool sandboxes. |
 | **State & Concurrency** | **Redis In-Memory** | **Dapr Virtual Actors** | Use Redis for high-throughput (>100k QPS) ephemeral caching, GCRA rate limiting, and vector RAG; use Dapr Virtual Actors for complex state machines, turn-based single-threaded concurrency, and long-lived autonomous AI agent context with durable reminders. |
+| **Client-Side State & Auth** | **HttpOnly Cookie (BFF)** | **SessionStorage / LocalStorage** | Use HttpOnly/SameSite Cookies via a BFF for session/refresh tokens to block XSS exfiltration; use SessionStorage for tab-isolated ephemeral wizard state; reserve LocalStorage for non-sensitive UI preferences only. |
 | **Network & Service Mesh** | **Envoy Gateway (Ingress)** | **Cilium eBPF Service Mesh** | Use Envoy Gateway for edge ingress and API gateway governance with WAF, JWT, and AI token quotas; Use Cilium eBPF for intra-cluster CNI and East-West service mesh delivering sub-millisecond socket-level redirection and 92% RAM savings. |
 | **Frontend & Rendering Architecture** | **Client-Side Rendering (CSR / SPA)** | **Server-Side Rendering (SSR / RSC / PPR)** | Use CSR for heavy offline-first canvas/desktop dashboards with static authenticated UI; use SSR with React 19 RSC, Streaming PPR, and WebMCP for public e-commerce, SEO, Generative UI streaming, and Autonomous AI Agent consumption. |
 
