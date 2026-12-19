@@ -156,6 +156,7 @@ The articles listed below represent the recommended sequential reading path for 
 - [GraphHopper Distance Matrix: Self-Host & Replace Google Maps API](/posts/graphhopper-distance-matrix-production-guide/)
 - [Self-Hosting GraphHopper on Kubernetes with OSM Data](/posts/graphhopper-kubernetes-self-hosting-osm/)
 - [OSRM vs GraphHopper: Routing Engine Selection](/posts/osrm-vs-graphhopper-architecture-comparison/)
+- [Linux Commands Cheat Sheet (2026): Production CLI & SRE Guide](/posts/linux-commands-cheat-sheet/)
 
 ---
 
