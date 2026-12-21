@@ -4,7 +4,7 @@ slug: "deploying-autonomous-ai-swarm-openclaw-litellm"
 description: "Deploy production autonomous AI swarms: OpenClaw DAG orchestration, LiteLLM gateway failover, Redis semantic cache, and hardened Docker gVisor sandboxes."
 author: "Tuan Anh"
 date: "2026-05-30T10:00:00+07:00"
-lastmod: "2026-09-06T15:55:00+07:00"
+lastmod: "2026-12-21T20:47:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
@@ -123,8 +123,8 @@ model_list:
   - model_name: swarm-local-fallback
     litellm_params:
       model: openai/meta-llama/Llama-3.3-70B-Instruct
-      api_base: http://vllm-cluster.internal:8000/v1
-      api_key: "sk-vllm-internal-cluster-key"
+      api_base: os.environ/VLLM_API_BASE
+      api_key: os.environ/VLLM_API_KEY
 
 router_settings:
   routing_strategy: latency-based-routing
@@ -137,25 +137,30 @@ router_settings:
     - {"swarm-reasoning": ["swarm-reasoning", "swarm-code-fallback", "swarm-local-fallback"]}
 
 # Redis Semantic Caching & Rate Limiting Storage
+# NOTE: Reserve redis-semantic strictly for stateless read-only prompts.
+# Send `no-cache: true` (or exact-match `type: "redis"`) for multi-turn tool-calling agent loops.
 litellm_settings:
   cache: true
-  cache_type: "redis-semantic"
   cache_params:
-    redis_url: "redis://:SecureSwarmRedisPass2026@redis-cluster.internal:6379/0"
+    type: "redis-semantic"
+    redis_url: os.environ/REDIS_URL # rediss:// with TLS & auth
     similarity_threshold: 0.88
-    embedding_model: "text-embedding-3-small"
+    redis_semantic_cache_embedding_model: "text-embedding-3-small"
+    semantic_cache_scope: "end_user"
   telemetry: false
   success_callback: ["prometheus", "otel"]
   failure_callback: ["prometheus", "slack"]
 ```
 
-### Semantic Caching Mechanics
+### Semantic Caching Mechanics & Agentic Warning
 
 Autonomous agents running in reasoning loops frequently pose identical diagnostic questions (e.g., parsing common Kubernetes error outputs like `CrashLoopBackOff` or validating standard Terraform configurations).
 
 By enforcing Redis semantic caching with a cosine similarity threshold of $0.88$:
 * Incoming agent prompt embeddings are compared against pre-computed vector keys in Redis.
 * If a cache hit occurs within the similarity threshold, LiteLLM serves the cached completion with **< 15 ms latency**, entirely bypassing upstream cloud inference costs and saving up to **34.2% in monthly token expenditure**.
+
+> ⚠️ **Agentic Traffic Caveat:** Do **not** enable semantic caching globally on multi-turn tool-calling agent loops—minor differences in conversation state can trigger false cache hits and lock agents into loops. Always pass `no-cache: true` (or use exact-match `type: "redis"`) for stateful tool turns, and set `semantic_cache_scope: "end_user"` to prevent cross-tenant cache leakage across users sharing a virtual key.
 
 ---
 
@@ -172,11 +177,11 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -209,15 +214,15 @@ type SwarmTask struct {
 
 // Dispatcher coordinates task queuing, worker leases, and LiteLLM interactions.
 type Dispatcher struct {
-	rdb         *redis.Client
-	httpClient  *http.Client
-	gatewayURL  string
-	logger      *slog.Logger
-	mu          sync.RWMutex
+	rdb        *redis.Client
+	httpClient *http.Client
+	gatewayURL string
+	apiKey     string
+	logger     *slog.Logger
 }
 
 // NewDispatcher initializes a production swarm dispatcher instance.
-func NewDispatcher(rdb *redis.Client, gatewayURL string, logger *slog.Logger) *Dispatcher {
+func NewDispatcher(rdb *redis.Client, gatewayURL, apiKey string, logger *slog.Logger) *Dispatcher {
 	return &Dispatcher{
 		rdb: rdb,
 		httpClient: &http.Client{
@@ -229,6 +234,7 @@ func NewDispatcher(rdb *redis.Client, gatewayURL string, logger *slog.Logger) *D
 			},
 		},
 		gatewayURL: gatewayURL,
+		apiKey:     apiKey,
 		logger:     logger,
 	}
 }
@@ -237,7 +243,9 @@ func NewDispatcher(rdb *redis.Client, gatewayURL string, logger *slog.Logger) *D
 func (d *Dispatcher) EnqueueTask(ctx context.Context, task *SwarmTask) error {
 	if task.TaskID == "" {
 		b := make([]byte, 8)
-		rand.Read(b)
+		if _, err := rand.Read(b); err != nil {
+			return fmt.Errorf("failed to generate task id: %w", err)
+		}
 		task.TaskID = fmt.Sprintf("tsk_%s", hex.EncodeToString(b))
 	}
 	task.State = StatePending
@@ -265,8 +273,13 @@ func (d *Dispatcher) EnqueueTask(ctx context.Context, task *SwarmTask) error {
 	return nil
 }
 
-// ClaimTask attempts to acquire an exclusive, lease-bounded task for a worker.
-func (d *Dispatcher) ClaimTask(ctx context.Context, role, workerID string, leaseDuration time.Duration) (*SwarmTask, error) {
+// ClaimAndRun acquires an exclusive lease-bounded task and only calls XAck after execution succeeds.
+func (d *Dispatcher) ClaimAndRun(
+	ctx context.Context,
+	role, workerID string,
+	leaseDuration time.Duration,
+	run func(context.Context, *SwarmTask) (string, error),
+) error {
 	streamKey := fmt.Sprintf("swarm:tasks:%s", role)
 	groupName := fmt.Sprintf("grp:%s", role)
 
@@ -280,42 +293,50 @@ func (d *Dispatcher) ClaimTask(ctx context.Context, role, workerID string, lease
 	}).Result()
 
 	if err != nil {
-		if err == redis.Nil {
-			return nil, nil // No tasks available
+		if errors.Is(err, redis.Nil) {
+			return nil // No tasks available
 		}
-		return nil, fmt.Errorf("error reading consumer group: %w", err)
+		return fmt.Errorf("error reading consumer group: %w", err)
 	}
 
 	if len(streams) == 0 || len(streams[0].Messages) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	msg := streams[0].Messages[0]
 	rawPayload, ok := msg.Values["payload"].(string)
 	if !ok {
-		return nil, fmt.Errorf("invalid payload format in stream message")
+		return fmt.Errorf("invalid payload format in stream message %s", msg.ID)
 	}
 
 	var task SwarmTask
 	if err := json.Unmarshal([]byte(rawPayload), &task); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal task payload: %w", err)
+		return fmt.Errorf("failed to unmarshal task payload: %w", err)
 	}
 
 	// Establish distributed lease lock in Redis
 	lockKey := fmt.Sprintf("swarm:lock:%s", task.TaskID)
 	acquired, err := d.rdb.SetNX(ctx, lockKey, workerID, leaseDuration).Result()
 	if err != nil || !acquired {
-		return nil, fmt.Errorf("failed to acquire task execution lease lock")
+		return fmt.Errorf("failed to acquire task execution lease lock: %w", err)
 	}
+	defer d.rdb.Del(context.WithoutCancel(ctx), lockKey)
 
 	task.WorkerID = workerID
 	task.State = StateExecuting
 	task.LeaseExpires = time.Now().Add(leaseDuration).Unix()
 
-	// Acknowledge stream message
-	d.rdb.XAck(ctx, streamKey, groupName, msg.ID)
+	if _, err := run(ctx, &task); err != nil {
+		// Keep message in PEL so a periodic XAutoClaim sweeper can reassign it after lease expiry.
+		return fmt.Errorf("task %s execution failed: %w", task.TaskID, err)
+	}
 
-	return &task, nil
+	// Acknowledge only after successful execution so crashes never drop tasks silently.
+	if err := d.rdb.XAck(ctx, streamKey, groupName, msg.ID).Err(); err != nil {
+		return fmt.Errorf("failed to ack message %s: %w", msg.ID, err)
+	}
+
+	return nil
 }
 
 // ExecuteViaGateway proxies the prompt to LiteLLM and handles failover completion.
@@ -341,7 +362,7 @@ func (d *Dispatcher) ExecuteViaGateway(ctx context.Context, task *SwarmTask) (st
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer sk-litellm-dummy-worker-key")
+	req.Header.Set("Authorization", "Bearer "+d.apiKey)
 
 	resp, err := d.httpClient.Do(req)
 	if err != nil {
@@ -402,9 +423,39 @@ graph TD
     Hardened_Container -.->|NEVER MOUNTED| DockerSock
 ```
 
+### OpenClaw Sandbox Baseline Configuration
+
+Before layering custom Docker Compose services, OpenClaw ships a first-class sandbox block under `agents.defaults.sandbox`:
+
+```json5
+{
+  agents: {
+    defaults: {
+      sandbox: {
+        mode: "non-main",
+        backend: "docker",
+        scope: "agent",
+        workspaceAccess: "none",
+        docker: {
+          image: "openclaw-sandbox:trixie-slim",
+          readOnlyRoot: true,
+          tmpfs: ["/tmp", "/var/tmp", "/run"],
+          network: "none",
+          user: "1000:1000",
+          capDrop: ["ALL"],
+          pidsLimit: 1024,
+          memory: "1g",
+          cpus: 1
+        }
+      }
+    }
+  }
+}
+```
+
 ### Production Docker Compose Configuration
 
-The following `docker-compose.production.yml` strictly enforces container sandboxing according to CIS Docker Benchmark standards:
+The following `docker-compose.production.yml` strictly enforces container sandboxing according to CIS Docker Benchmark standards (pin the LiteLLM image version in production and add `runtime: runsc` when isolating untrusted third-party skills with gVisor):
 
 ```yaml
 version: '3.9'
@@ -412,7 +463,7 @@ version: '3.9'
 services:
   # ── LITELLM API GATEWAY (ISOLATED NETWORK) ──
   litellm-proxy:
-    image: ghcr.io/berriai/litellm:main-latest
+    image: ghcr.io/berriai/litellm:v1.63.0 # Pin explicit release tag in production
     container_name: litellm-proxy
     restart: always
     ports:
@@ -434,8 +485,10 @@ services:
     image: openclaw/worker-sandbox:v2.4
     container_name: openclaw-code-sandbox
     restart: on-failure
+    # runtime: runsc # Enable gVisor user-space kernel for untrusted skills / public inputs
     user: "10001:10001" # Strictly non-root user
     read_only: true     # Immutable container root filesystem
+    pids_limit: 1024    # Prevent fork bombs inside worker containers
     security_opt:
       - no-new-privileges:true
       - seccomp=./seccomp-profile.json
@@ -445,7 +498,7 @@ services:
       - /tmp:rw,noexec,nosuid,size=256M # Ephemeral memory-only execution sandbox
     environment:
       - OPENAI_BASE_URL=http://litellm-proxy:4000
-      - OPENAI_API_KEY=sk-litellm-dummy-worker-key
+      - OPENAI_API_KEY=${LITELLM_WORKER_VIRTUAL_KEY}
       - PYTHONUNBUFFERED=1
     networks:
       - swarm-internal-net
@@ -469,6 +522,7 @@ networks:
 * `read_only: true`: The container's root file system is mounted read-only. Even if an attacker injects a script that attempts to replace `/bin/ls` or install a cryptominer, the disk write operation fails with `EROFS` (Read-only file system).
 * `no-new-privileges:true`: Prevents processes inside the container from gaining additional privileges via SUID or SGID binaries (e.g., preventing `sudo` escalation).
 * `networks.internal: true`: The worker network has no default internet gateway. Worker agents can only communicate with the internal LiteLLM proxy and the Redis task broker, physically preventing data exfiltration to unauthorized remote IP addresses.
+* **Kernel Boundary Caveat**: `cap_drop: ALL` and `read_only: true` contain most userspace escalation, but standard Docker containers still share the host Linux kernel. For untrusted third-party skills or public inputs, run the sandbox under **gVisor (`--runtime=runsc`)** so syscalls are intercepted by a user-space kernel.
 
 ---
 
@@ -482,7 +536,7 @@ To quantify the operational advantages of an orchestrated LiteLLM swarm against 
 | **Mean Time to Recovery (MTTR)** | Manual intervention required | 4.5 minutes | **1.2 seconds (Automated Gateway Failover)** |
 | **Monthly Token Cost / 100k Tasks** | \$1,840.00 | \$2,450.00 (Loop redundancies) | **\$820.00 (-55.4%)** |
 | **Cache Hit Ratio (Redis Semantic)** | 0% | 0% | **34.2%** |
-| **Security Blast Radius** | Full Host / Container compromise | Container-level escalation | **Zero (Contained by cap_drop & read_only)** |
+| **Security Blast Radius** | Full Host / Container compromise | Container-level escalation | **Userspace contained (`cap_drop` + `read_only`); kernel isolated with gVisor (`runsc`)** |
 | **Provider Diversity** | 1 (Vendor Lock-in) | 1–2 | **4+ (Cloud + Edge Local vLLM)** |
 
 ---
