@@ -13,7 +13,7 @@
 
 {{- /* Suppress all hreflangs on paginated list pages (page > 1) */ -}}
 {{- $isPaginated := false -}}
-{{- if and (not .IsPage) .Paginator -}}
+{{- if and (not $is404) (in (slice "home" "section" "taxonomy" "term") .Kind) .Paginator -}}
   {{- if gt .Paginator.PageNumber 1 -}}
     {{- $isPaginated = true -}}
   {{- end -}}

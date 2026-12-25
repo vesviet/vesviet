@@ -4,7 +4,7 @@ This file contains the full corpus of all published technical posts on tanhdev.c
 
 ---
 {{- range where site.RegularPages "Section" "posts" }}
-{{- if not .Params.draft }}
+{{- if not .Draft }}
 ---
 TITLE: {{ .Title }}
 DATE: {{ .Date.Format "2006-01-02T15:04:05-07:00" }}

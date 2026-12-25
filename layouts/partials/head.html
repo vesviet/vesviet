@@ -22,7 +22,7 @@
 
 {{- $is404 := or (eq .Kind "404") (eq .Layout "404") (eq .RelPermalink "/404.html") (eq .RelPermalink "/404.html/") (strings.HasSuffix .RelPermalink "404.html") }}
 {{- $isPaginated := false }}
-{{- if and (not .IsPage) .Paginator }}
+{{- if and (not $is404) (in (slice "home" "section" "taxonomy" "term") .Kind) .Paginator }}
   {{- if gt .Paginator.PageNumber 1 }}
     {{- $isPaginated = true }}
   {{- end }}

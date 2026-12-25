@@ -13,13 +13,13 @@
 - [Full Corpus (llms-full.txt)]({{ "llms-full.txt" | absURL }})
 
 ## Posts
-{{ range where site.RegularPages "Section" "posts" }}{{ if not .Params.draft }}
+{{ range where site.RegularPages "Section" "posts" }}{{ if not .Draft }}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}{{ end }}{{ end }}
 
 ## Series
-{{ range where site.Pages "Section" "series" }}{{ if and (not .Params.draft) (ne .RelPermalink "/series/") }}
+{{ range where site.Pages "Section" "series" }}{{ if and (not .Draft) (ne .RelPermalink "/series/") }}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}{{ end }}{{ end }}
 
 ## Tech Radar
-{{ range where site.RegularPages "Section" "radar" }}{{ if not .Params.draft }}
+{{ range where site.RegularPages "Section" "radar" }}{{ if not .Draft }}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}{{ end }}{{ end }}
