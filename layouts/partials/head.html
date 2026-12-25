@@ -15,14 +15,14 @@
 {{- if $isCategory }}
   {{- if eq .Kind "taxonomy" }}
     {{- $isCuratedCategory = true }}
-  {{- else if and (ne .File nil) .Params.description (gt (len .Pages) 0) }}
+  {{- else if and (ne .File nil) .Description (gt (len .Pages) 0) }}
     {{- $isCuratedCategory = true }}
   {{- end }}
 {{- end }}
 
 {{- $is404 := or (eq .Kind "404") (eq .Layout "404") (eq .RelPermalink "/404.html") (eq .RelPermalink "/404.html/") (strings.HasSuffix .RelPermalink "404.html") }}
 {{- $isPaginated := false }}
-{{- if and .IsNode .Paginator }}
+{{- if and (not .IsPage) .Paginator }}
   {{- if gt .Paginator.PageNumber 1 }}
     {{- $isPaginated = true }}
   {{- end }}
@@ -54,8 +54,8 @@
 {{- if .IsHome }}
 {{ with site.Params.keywords -}}<meta name="keywords" content="{{- range $i, $e := . }}{{ if $i }}, {{ end }}{{ $e }}{{ end }}">{{ end }}
 {{- else }}
-<meta name="keywords" content="{{ if .Params.keywords -}}
-    {{- range $i, $e := .Params.keywords }}{{ if $i }}, {{ end }}{{ $e }}{{ end }} {{- else }}
+<meta name="keywords" content="{{ if .Keywords -}}
+    {{- range $i, $e := .Keywords }}{{ if $i }}, {{ end }}{{ $e }}{{ end }} {{- else }}
     {{- range $i, $e := .Params.tags }}{{ if $i }}, {{ end }}{{ $e }}{{ end }} {{- end -}}">
 {{- end }}
 <meta name="description" content="{{- with .Description }}{{ . }}{{- else }}{{- if or .IsPage .IsSection }}

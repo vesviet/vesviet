@@ -13,7 +13,7 @@
 
 {{- /* Suppress all hreflangs on paginated list pages (page > 1) */ -}}
 {{- $isPaginated := false -}}
-{{- if and .IsNode .Paginator -}}
+{{- if and (not .IsPage) .Paginator -}}
   {{- if gt .Paginator.PageNumber 1 -}}
     {{- $isPaginated = true -}}
   {{- end -}}

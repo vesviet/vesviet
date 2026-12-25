@@ -45,7 +45,13 @@
     </image>
     {{- end }}
     <generator>Hugo</generator>
-    <language>{{ site.Language.Locale }}</language>{{ with $authorEmail }}
+    {{- $langCode := "" }}
+    {{- if ge hugo.Version "0.158.0" }}
+      {{- $langCode = site.Language.Locale }}
+    {{- else }}
+      {{- $langCode = site.Language.LanguageCode }}
+    {{- end }}
+    <language>{{ $langCode }}</language>{{ with $authorEmail }}
     <managingEditor>{{.}}{{ with $authorName }} ({{ . }}){{ end }}</managingEditor>{{ end }}{{ with $authorEmail }}
     <webMaster>{{ . }}{{ with $authorName }} ({{ . }}){{ end }}</webMaster>{{ end }}{{ with site.Copyright }}
     <copyright>{{ . | markdownify | plainify | strings.TrimPrefix "© " }}</copyright>{{ end }}{{ if not .Date.IsZero }}
