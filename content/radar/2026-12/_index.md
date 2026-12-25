@@ -1,7 +1,7 @@
 ---
 title: "Tech Radar Dec 2026: SGLang 1.0, K8s 1.38 & Go 1.27.5"
 date: "2026-12-04T09:00:00+07:00"
-lastmod: "2026-12-13T17:10:00+07:00"
+lastmod: "2026-12-25T11:50:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 mermaid: true
@@ -65,6 +65,7 @@ flowchart TD
 | `2026-12-11` | **[Kubernetes 1.38 GA, DRA & Cilium 1.19 Upgrade Guide](/radar/2026-12/radar-2026-12-11-kubernetes-1-38-rc1-ga-dra-cilium-1-19/)** | `Adopt` `KEP-2837`, `kuberc`, DRA Stable, `cgroup v2` · `Trial` Gang Scheduling Beta & Cilium 1.19 `local-cluster` · `Caution` removed `--feature-gates` | `kubernetes-1-38-dra-cilium-1-19` |
 | `2026-12-12` | **[EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/)** | `Adopt` EU AI Act Dec 2 C2PA + MCP `2026-07-28` + `AST10` · `Trial` `/.well-known/search` Markdown · `Assess` Clef 2 (`2027-05-31`) | `eu-ai-act-c2pa-cloudflare-agents` |
 | `2026-12-13` | **[Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/)** | `Adopt` Go `1.27.5`/`1.26.12` + `x/net v0.64.0` (`GO-2026-7052`) · `Trial` `uuid.NewV7`, Generic Methods, `json/v2` · `Assess` `crypto/mldsa` (`2027-06-30`) | `go-1-27-hardening-stdlib-uuidv7` |
+| `2026-12-25` | **[AI Exploit Chains, 30h Secrets Breach, MCP Drift & JWT](/radar/2026-12/radar-2026-12-25-ai-exploit-chains-secrets-breach-mcp-jwt-hardening/)** | `Adopt` short-lived OIDC/STS + CDN JWKS + PaperCut isolation · `Trial` native API Gateway JWT + MCP prober + gVisor `runsc` · `Caution` global semantic cache | `ai-exploit-chains-secrets-mcp-jwt` |
 
 ---
 
