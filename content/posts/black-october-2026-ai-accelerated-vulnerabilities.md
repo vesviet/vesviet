@@ -1,9 +1,9 @@
 ---
-title: "Black October 2026: Anatomy of the Vulnerability Wave & How AI Collapses Time-to-Exploit to Negative"
+title: "Black October 2026: AI Exploit Wave & Negative TTE Analysis"
 slug: "black-october-2026-ai-accelerated-vulnerabilities"
 author: "Lê Tuấn Anh"
 date: "2026-11-01T11:00:00+07:00"
-lastmod: "2026-11-01T11:00:00+07:00"
+lastmod: "2026-12-25T21:45:00+07:00"
 draft: false
 mermaid: true
 description: "Black October 2026 post-mortem: Citrix NetScaler, FortiMail, PHP2Shell, Microsoft's 1,000-CVE month, and how AI pushed time-to-exploit below zero."

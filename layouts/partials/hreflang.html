@@ -47,7 +47,7 @@
   {{- $isBilingualScope := false -}}
   {{- if or .IsHome (in (slice "posts" "series" "radar") .Section) -}}
     {{- $isBilingualScope = true -}}
-  {{- else if and .IsPage .File (in (slice "about" "hire" "legal-notice" "privacy-policy" "terms-of-service" "reading-map") .File.ContentBaseName) -}}
+  {{- else if and .IsPage .File (in (slice "about" "hire" "legal-notice" "privacy-policy" "privacy-policy-marktable" "terms-of-service" "reading-map") .File.ContentBaseName) -}}
     {{- $isBilingualScope = true -}}
   {{- end -}}
 

@@ -1,9 +1,9 @@
 ---
-title: "Linux Commands Cheat Sheet (2026): Production CLI & SRE Guide"
+title: "Linux Commands Cheat Sheet (2026): 50+ Common CLI Commands"
 slug: "linux-commands-cheat-sheet"
 author: "Lê Tuấn Anh"
 date: "2026-12-19T10:00:00+07:00"
-lastmod: "2026-12-19T10:00:00+07:00"
+lastmod: "2026-12-25T21:45:00+07:00"
 draft: false
 mermaid: true
 categories: ["Engineering", "DevOps", "Linux"]
@@ -15,7 +15,13 @@ tags:
   - "DevOps"
   - "Systemd"
   - "Networking"
-description: "Production Linux commands cheat sheet for engineers: files, permissions, grep/rg, ss networking, systemd/journalctl, disk I/O, and safe SRE debugging."
+keywords:
+  - "linux commands cheat sheet"
+  - "linux command cheat sheet"
+  - "linux common commands cheat sheet"
+  - "linux cheat sheet"
+  - "sre linux commands"
+description: "Copy-paste Linux commands cheat sheet (50+ common CLI commands): files, chmod, grep, ps, ss/curl networking, systemd, disk I/O, tar, rsync & SRE triage."
 ShowToc: true
 TocOpen: true
 cover:
@@ -28,6 +34,28 @@ canonicalURL: "https://tanhdev.com/posts/linux-commands-cheat-sheet/"
 > **Answer-first:** Most Linux cheat sheets stop at `ls` and `cd`. In production, you need fast, read-only diagnostics first (`uptime`, `vmstat 1`, `ss -tulnp`, `journalctl -p err`, `lsof +L1`) to isolate whether an outage is CPU saturation, OOM kill, unlinked disk bloat, or socket exhaustion before mutating state.
 
 When a production box spikes at 3 AM, guessing flags wastes minutes. This reference pairs the **60-second SRE triage sequence** with copy-paste commands for processes, storage, logs, networking, `systemd`, and safe file operations.
+
+---
+
+## Top 15 Common Linux Commands (Quick Reference)
+
+| Command | Purpose | Safe Production Example |
+| :--- | :--- | :--- |
+| `ls -lah` | List files with permissions, sizes & hidden dotfiles | `ls -lah /var/log/nginx/` |
+| `find` | Search files by name, type, size, or age | `find /var/log -name "*.log" -mtime +7 -size +100M` |
+| `grep -rn` / `rg` | Recursive text search across configs or logs | `rg -n "error\|timeout" /var/log/app/` |
+| `chmod` / `chown` | Update file permissions and ownership | `chmod 600 ~/.ssh/id_ed25519 && chown app:app /srv/app` |
+| `ps aux` / `pgrep` | List running processes without matching `grep` | `pgrep -af "nginx\|go-app"` |
+| `df -h` / `du -sh` | Check filesystem usage and directory sizes | `df -h; du -sh /var/log/* \| sort -h` |
+| `free -h` | Show RAM, buffers/cache, `available`, and swap | `free -h` |
+| `ss -tulnp` | Inspect listening TCP/UDP sockets and owning PIDs | `ss -tulnp \| grep -E ':80\|:443\|:5432'` |
+| `curl -I` | Probe HTTP status, headers, and redirect targets | `curl -sSI https://example.com/health` |
+| `systemctl status` | Check service state, uptime, and recent log lines | `systemctl status nginx --no-pager` |
+| `journalctl -u` | Tail systemd logs filtered by unit and severity | `journalctl -u app.service -p err -n 50 --no-pager` |
+| `tar -czvf` | Create compressed backup archives preserving perms | `tar -czvf backup-$(date +%F).tar.gz /etc/nginx/conf.d/` |
+| `rsync -avz` | Resumable, compressed file sync over SSH | `rsync -avz --partial ./dist/ user@10.0.1.15:/var/www/app/` |
+| `lsof +L1` | Find deleted files still held open on disk | `lsof +L1` |
+| `ssh -L` | Forward a remote internal port safely over SSH | `ssh -N -L 15432:127.0.0.1:5432 user@bastion-host` |
 
 ---
 

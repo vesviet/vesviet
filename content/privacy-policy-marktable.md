@@ -1,8 +1,8 @@
 ---
 title: "Privacy Policy for MarkTable (Browser Extension)"
 date: "2026-11-29T12:00:00+07:00"
-lastmod: "2026-11-29T12:00:00+07:00"
-description: "Comprehensive Privacy Policy for MarkTable - Web Table & Virtual Grid to Excel (Microsoft Edge & Chromium Extension) published by Lê Tuấn Anh (tanhdev.com). Explaining 100% local-first extraction, optional webhook push, zero telemetry, and least-privilege MV3 permissions."
+lastmod: "2026-12-25T21:45:00+07:00"
+description: "Privacy Policy for MarkTable (Edge & Chrome extension): 100% local-first table-to-Excel extraction, zero telemetry, optional webhook, and MV3 permissions."
 url: "/privacy-policy/marktable/"
 showToc: true
 TocOpen: true
