@@ -244,3 +244,14 @@ button:focus-visible {
 }
 
 
+
+.post-tags .post-tag-chip {
+    display: block;
+    padding: 0 14px;
+    color: var(--secondary);
+    font-size: 14px;
+    line-height: 34px;
+    background: var(--code-bg);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+}

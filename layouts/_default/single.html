@@ -95,7 +95,7 @@
           {{- with ($.GetTerms $tags) }}
           <ul class="post-tags">
             {{- range . }}
-            <li><a href="{{ .Permalink }}">{{ .LinkTitle }}</a></li>
+            <li><span class="post-tag-chip">{{ .LinkTitle }}</span></li>
             {{- end }}
           </ul>
           {{- end }}
