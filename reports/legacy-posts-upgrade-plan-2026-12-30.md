@@ -2,7 +2,7 @@
 
 > **Epoch:** 2026-12-30T06:35:00+07:00  
 > **Domain:** `vesviet` — English Flagship (`https://tanhdev.com/`)  
-> **Scope:** 33 Remaining Standalone Posts (Batches 11–17; Batches 9–10 Complete), 25 Technical Series (226 Chapters), and Tech Radar Triage (46 EN / 82 VI Editions)  
+> **Scope:** 28 Remaining Standalone Posts (Batches 12–17; Batches 9–11 Complete), 25 Technical Series (226 Chapters), and Tech Radar Triage (46 EN / 82 VI Editions)  
 > **Audit Reference:** `reports/posts-corpus-audit-2026-12-30.md` (supersedes `reports/archive/historical-audits/legacy-posts-upgrade-plan-2026-10-05.md`)  
 > **Knowledge Base Reference:** `reports/KNOWLEDGE_INDEX.md` (43 Knowledge Cards, 100% SHA-256 twin parity)
 
@@ -10,16 +10,16 @@
 
 ## 1. Executive Summary & Live Baseline (2026-12-30)
 
-With all **10/10 Anchor Pillar Hubs** certified and **36/69 standalone posts (52.2%)** passing strict 7/7 2027 SOTA gates across both repositories (Batches 9–10 complete), the corpus has crossed the halfway mark and moved into targeted spoke elevation, series label/diagram hygiene, and Tech Radar lifecycle triage.
+With all **10/10 Anchor Pillar Hubs** certified and **41/69 standalone posts (59.4%)** passing strict 7/7 2027 SOTA gates across both repositories (Batches 9–11 complete), the corpus is nearing 60% completion and continues through targeted spoke elevation, series label/diagram hygiene, and Tech Radar lifecycle triage.
 
 | Corpus Segment | Total Assets | `vesviet` Strict 7/7 | `learn` Strict 7/7 | Strategic Priority |
 | :--- | :---: | :---: | :---: | :--- |
-| **Standalone Posts** | 69 (100% twin parity) | **36/69 (52.2%)** | **36/69 (52.2%)** | **P0/P1** — 33 remaining posts in Batches 11–17 (Batches 9–10 ✅) |
+| **Standalone Posts** | 69 (100% twin parity) | **41/69 (59.4%)** | **41/69 (59.4%)** | **P0/P1** — 28 remaining posts in Batches 12–17 (Batches 9–11 ✅) |
 | **Anchor Pillar Hubs** | 10 (8 posts + 2 root) | **10/10 (100.0%)** | **10/10 (100.0%)** | Maintain & protect backbone equity |
 | **Technical Series** | 25 series / 226 ch | **162/226 (71.7%)** | **130/226 (57.5%)** | **P1/P2** — 2 legacy baselines + fast G2/G3/G4/G6/G7 sweep |
 | **Tech Radar** | 46 EN / 82 VI editions | **27/46 (58.7%)** | **27/82 (32.9%)** | **Maintain** — 100% of `2026-09`–`2026-12` at 7/7; archive `04`–`07` |
 
-**Standalone Post Gate Breakdown (`vesviet` 69 posts):** G1 Depth `53/69` · G2 Answer-First `41/69` · G3 Prerequisite `37/69` · G4 Mermaid `52/69` · G5 FAQ `48/69` · G6 Code Realism `67/69` · G7 Authority/Topology `60/69`.
+**Standalone Post Gate Breakdown (`vesviet` 69 posts):** G1 Depth `54/69` · G2 Answer-First `45/69` · G3 Prerequisite `42/69` · G4 Mermaid `55/69` · G5 FAQ `50/69` · G6 Code Realism `67/69` · G7 Authority/Topology `61/69`.
 
 ---
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ---
 
-## 3. Prioritized Standalone Posts Roadmap (Batches 9–17 · 11 Completed, 33 Remaining)
+## 3. Prioritized Standalone Posts Roadmap (Batches 9–17 · 16 Completed, 28 Remaining)
 
 ### Batch 9 — Tier 1: Quick-Win Near-SOTA Polish (6 Posts · ✅ COMPLETED 2026-12-30)
 
@@ -73,15 +73,17 @@ All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown
 | `agentic-ecommerce-search-golang-vector-databases.md` | **7/7** ✅ | **7/7** ✅ | — | — | `vector-database-hnsw-search`, `composable-ecommerce-microservices` | Expanded EN & VI >20.9 KB / >2,800w with Go Qdrant gRPC, `errgroup`, RRF, Redis ID-only cache & HNSW RAM math; trimmed VI AF to 54w; scrubbed slop. |
 | `slm-fine-tune-vs-prompt-engineering.md` | **7/7** ✅ | **7/7** ✅ | — | — | `slm-hybrid-distillation-deepseek-r1` | Expanded EN & VI >20.7 KB / >2,749w with DeepSeek-R1 QLoRA pipeline, DPO/KTO/GRPO, Go hybrid router & eval checklist; deleted duplicate VI FAQ block. |
 
-### Batch 11 — Tier 2: Go Runtime, Concurrency & gRPC (5 Posts)
+### Batch 11 — Tier 2: Go Runtime, Concurrency & gRPC (5 Posts · ✅ COMPLETED 2026-12-30)
+
+All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown files updated with full anti-AI-style editorial cleanup and rewritten Vietnamese Go 1.26 prose).
 
 | Post Filename | EN Score | VI Score | EN Missing | VI Missing | Target Knowledge Cards | Remediation Actions |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
-| `goroutine-leak-detection-production-golang.md` | 5/7 | 5/7 | G2, G3 | G3, G4 | `go-1-27-hardening-stdlib-uuidv7` | Refresh `Go <1.24` references; tune G2, add G3 EN/VI & 2nd Mermaid VI. |
-| `modern-golang-123-124-high-performance-zero-alloc-gc-tuning.md` | 4/7 | 5/7 | G2, G3, G7 | G2, G3 | `go-1-27-hardening-stdlib-uuidv7` | Add Go 1.25–1.27 context note; add G2, G3 & EN Anchor link. |
-| `go-126-green-tea-gc-cgo-performance-guide.md` | 2/7 | 5/7 | G1, G2, G3, G4, G5 | G3, G4 | `go-1-27-hardening-stdlib-uuidv7` | Expand EN >20.5 KB / ≥2,500w with Green Tea GC benchmarks; add G2–G5 EN, G3/G4 VI. |
-| `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md` | 5/7 | 5/7 | G3, G4 | G3, G4 | `kratos-dapr-microservices-resilience` | Add G3 Prerequisite & ≥2 Mermaid benchmark/pipeline diagrams EN/VI. |
-| `golang-grpc-microservices-production-guide.md` | 3/7 | 5/7 | G2, G3, G4, G5 | G3, G4 | `grpc-protobuf-vs-http-rest` | Add AF, G3, ≥2 Mermaids, ≥3 FAQs EN; add G3 & 2nd Mermaid VI. |
+| `goroutine-leak-detection-production-golang.md` | **7/7** ✅ | **7/7** ✅ | — | — | `go-1-27-hardening-stdlib-uuidv7` | Updated `testing/synctest` to Go 1.25+, added Go 1.26–1.27/`govulncheck` notes, G2/G3 EN/VI, 2nd Mermaid VI & scrubbed clichés/emojis. |
+| `modern-golang-123-124-high-performance-zero-alloc-gc-tuning.md` | **7/7** ✅ | **7/7** ✅ | — | — | `go-1-27-hardening-stdlib-uuidv7` | Removed robotic `Section N` headings, ASCII box-art & unused `"fmt"`; fixed K8s env flags; added Go 1.25–1.27 trajectory, G2/G3 & Anchor EN. |
+| `go-126-green-tea-gc-cgo-performance-guide.md` | **7/7** ✅ | **7/7** ✅ | — | — | `go-1-27-hardening-stdlib-uuidv7` | Expanded EN to `22.05 KB / 3,224w` with `benchstat`, `runtime/metrics`, batched CGO & Go 1.27 hardening; rewrote corrupted VI slang; 2 Mermaids & 6 FAQs. |
+| `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md` | **7/7** ✅ | **7/7** ✅ | — | — | `kratos-dapr-microservices-resilience` | Added Kratos v2.9 + Dapr 1.15 section, 2nd Mermaid, error check in `BenchmarkFiber`, G3 EN/VI; translated 9 EN-only VI headings. |
+| `golang-grpc-microservices-production-guide.md` | **7/7** ✅ | **7/7** ✅ | — | — | `grpc-protobuf-vs-http-rest` | Added `mermaid: true`, 2 Mermaids, G2/G3, `grpc-protobuf-vs-http-rest` telemetry, `golang:1.26-alpine`, K8s 1.27 GA probe note; fixed empty VI FAQ layout & 6 FAQs. |
 
 ### Batch 12 — Tier 2: Event-Driven, Dapr & Modular Monolith (5 Posts)
 

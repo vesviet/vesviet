@@ -1,6 +1,6 @@
 # Vesviet Content Index (tanhdev.com)
 
-> Snapshot date: 2026-12-30 · Branch `main` · Total content files: **402** (~1,225,947 body words)
+> Snapshot date: 2026-12-30 · Branch `main` · Total content files: **402** (~1,227,388 body words)
 
 > Site: Hugo + PaperMod, `en` default, canonical host `https://tanhdev.com/`
 > English flagship portfolio. Regenerate this index after every batch upgrade.
@@ -9,7 +9,7 @@
 
 | Section | Files | Notes |
 |---|---|---|
-| `content/posts/` | 70 | 69 published + 1 `_index.md` (~232,716 body words); 100% 1:1 twin parity with `learn`; **36/69 (52.2%)** certified 7/7 2027 SOTA (10/10 Anchor Pillar Hubs certified) |
+| `content/posts/` | 70 | 69 published + 1 `_index.md` (~234,157 body words); 100% 1:1 twin parity with `learn`; **41/69 (59.4%)** certified 7/7 2027 SOTA (10/10 Anchor Pillar Hubs certified) |
 | `content/series/` | 252 | 25 series; 226 chapters + 25 series `_index.md` + 1 parent `_index.md` (~758,083 body words); **162/226** strict 7/7 SOTA |
 | `content/radar/` | 56 | 46 radar editions (2026-04 → 2026-12) + 9 monthly `_index.md` + 1 parent `_index.md` (~219,767 body words); **27/46** strict 7/7 SOTA (100% of 2026-09 → 2026-12) |
 | `content/categories/` | 16 | 15 categories + 1 parent `_index.md` (~4,492 body words) |
@@ -79,6 +79,7 @@ The 10 hubs from `agent-skills/overlays/vesviet-content/rules/link-topology.md` 
 
 | Date / Commit | Campaign |
 |---|---|
+| `2026-12-30` | **Batch 11 Standalone Posts Upgrade & Editorial Cleanup (5 Twin Pairs / 10 Files)**: Upgraded `goroutine-leak-detection-production-golang.md`, `modern-golang-123-124-high-performance-zero-alloc-gc-tuning.md`, `go-126-green-tea-gc-cgo-performance-guide.md`, `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md`, and `golang-grpc-microservices-production-guide.md` to strict **7/7 Twin SOTA** (aligned with Go 1.25–1.27 runtime/GC/UUIDv7/`govulncheck@v1.1.4`, Kratos v2.9 + Dapr 1.15 resilience, gRPC vs. REST telemetry, and K8s native gRPC probe GA), rewrote corrupted Vietnamese slang and English headings on `learn`, replaced ASCII diagrams with Mermaid, and removed robotic headings/clichés. Standalone compliance rose from **36/69 (52.2%)** to **41/69 (59.4%)** (28 remaining in Batches 12–17). |
 | `2026-12-30` | **Batch 10 Standalone Posts 2027 SOTA Upgrade & Editorial Cleanup (5 Twin Pairs / 10 Files)**: Upgraded `high-throughput-local-llm-infrastructure-vllm-golang-gateway.md`, `production-ai-observability-opentelemetry-golang-llm-tracing.md`, `go-mcp-server-development-production-guide.md`, `agentic-ecommerce-search-golang-vector-databases.md`, and `slm-fine-tune-vs-prompt-engineering.md` to strict **7/7 Twin SOTA** (aligned with vLLM v1 / SGLang 1.0, OTel GenAI v1.42 + eBPF/Tetragon, MCP Stateless HTTP 2026-07-28, Qdrant gRPC + RRF, DeepSeek-R1 QLoRA distillation), translated both previously English-only `learn` posts into idiomatic Vietnamese, converted ASCII diagrams to Mermaid, and removed robotic headings/clichés/duplicate FAQs. Standalone compliance rose from **31/69 (44.9%)** to **36/69 (52.2%)** (33 remaining in Batches 11–17). |
 | `2026-12-30` | **Batch 9 Standalone Posts 2027 SOTA Polish (6 Twin Pairs / 12 Files)**: Upgraded `deploying-autonomous-ai-swarm-openclaw-litellm.md`, `mysql-horizontal-scaling.md`, `golang-pprof-profiling-memory-cpu-tutorial.md`, `urban-canyon-gps-multipath-map-matching-architecture.md`, `graphrag-vs-naive-rag-enterprise-guide.md`, and `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` to strict **7/7 Twin SOTA**, raising standalone compliance from **25/69 (36.2%)** to **31/69 (44.9%)** (38 remaining in Batches 10–17). |
 | `2026-12-30` | **Full Corpus Re-Index, Live 7-Gate Audit & 2027 SOTA Master Upgrade Plan**: Re-indexed all 402 content files (~1,227,764 body words), archived superseded October audits/GSC reports, published live `posts-corpus-audit-2026-12-30.md` (25/69 posts, 162/226 series chapters, 27/46 radar editions strict 7/7) and `legacy-posts-upgrade-plan-2026-12-30.md` (Batches 9–17 roadmap for 44 remaining posts + 25-series remediation + Radar triage). |
@@ -148,7 +149,7 @@ Synchronized twins:
 
 | Gate | Metric | Status |
 |---|---|---|
-| **Standalone Posts 7/7 SOTA** | **36/69 (52.2%)** certified 7/7 on both repos (G1: 53/69, G2: 41/69, G3: 37/69, G4: 52/69, G5: 48/69, G6: 67/69, G7: 60/69) | 33 posts queued in Batches 11–17; Batches 9–10 complete (`legacy-posts-upgrade-plan-2026-12-30.md`) |
+| **Standalone Posts 7/7 SOTA** | **41/69 (59.4%)** certified 7/7 on both repos (G1: 54/69, G2: 45/69, G3: 42/69, G4: 55/69, G5: 50/69, G6: 67/69, G7: 61/69) | 28 posts queued in Batches 12–17; Batches 9–11 complete (`legacy-posts-upgrade-plan-2026-12-30.md`) |
 | **Series Corpus 7/7 SOTA** | **162/226** chapters pass strict 7/7 (`composable-commerce-migration` & `magento-migration-vietnam` are legacy baselines; others need targeted G2/G3/G4/G6/G7 fixes) | Detailed in `posts-corpus-audit-2026-12-30.md` §4 |
 | **Tech Radar 7/7 SOTA** | **27/46** editions pass strict 7/7 (**100%** of `2026-09` → `2026-12`, 5/7 of `2026-08`) | `2026-04` → `2026-07` triaged as historical archive |
 | **Anchor Pillar Hubs** | **10/10 (100.0%)** certified (8 technical posts 7/7 + 2 root hubs) | Backbone topology preserved |
@@ -272,4 +273,8 @@ Synchronized twins:
     - Upgraded 5 Tier-2 AI infrastructure, observability, MCP, search, and SLM twin pairs (10 markdown files) to strict **7/7 Twin SOTA**: `high-throughput-local-llm-infrastructure-vllm-golang-gateway.md`, `production-ai-observability-opentelemetry-golang-llm-tracing.md`, `go-mcp-server-development-production-guide.md`, `agentic-ecommerce-search-golang-vector-databases.md`, `slm-fine-tune-vs-prompt-engineering.md`.
     - Added SGLang 1.0 router comparison, Go 1.25+ & eBPF/Tetragon notes, MCP Stateless HTTP `2026-07-28` middleware & policy gate YAML, Qdrant gRPC + `errgroup` + RRF + Redis ID-only cache, DeepSeek-R1 QLoRA distillation + Go hybrid router; replaced ASCII box art with valid Mermaid diagrams and removed robotic headings/clichés.
     - Raised strict 7/7 Twin SOTA standalone compliance from **31/69 (44.9%)** to **36/69 (52.2%)** (`33` remaining in Batches 11–17).
+25. **Batch 11 Standalone Posts Upgrade & Editorial Cleanup (2026-12-30) [RESOLVED ✅]:**
+    - Upgraded 5 Tier-2 Go runtime, concurrency, frameworks, and gRPC twin pairs (10 markdown files) to strict **7/7 Twin SOTA**: `goroutine-leak-detection-production-golang.md`, `modern-golang-123-124-high-performance-zero-alloc-gc-tuning.md`, `go-126-green-tea-gc-cgo-performance-guide.md`, `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md`, `golang-grpc-microservices-production-guide.md`.
+    - Updated `testing/synctest` to Go 1.25+ `synctest.Test`, removed deprecated `grpc.Dial` prose references and unused `"fmt"` import, expanded `vesviet/go-126-green-tea-gc-cgo-performance-guide.md` (`22.05 KB / 3,224w`) with `runtime/metrics`, batched CGO, `benchstat`, and Go 1.27 / `govulncheck@v1.1.4` notes; converted raw H3 FAQs to `{{< faq >}}` shortcodes; replaced ASCII diagrams with Mermaid; enriched Kratos v2.9 + Dapr 1.15 and gRPC vs. REST benchmark telemetry; scrubbed robotic headings and clichés.
+    - Raised strict 7/7 Twin SOTA standalone compliance from **36/69 (52.2%)** to **41/69 (59.4%)** (`28` remaining in Batches 12–17).
 

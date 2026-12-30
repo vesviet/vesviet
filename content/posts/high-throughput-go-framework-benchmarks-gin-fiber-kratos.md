@@ -2,7 +2,7 @@
 title: "High-throughput Go Framework Benchmarks: Gin, Fiber, Kratos"
 description: "Performance benchmark comparing Go web frameworks: Gin, Fiber, and Kratos. Evaluating TPS, latency, allocs, and Garbage Collection (GC) tuning."
 date: "2026-07-17T09:14:00+07:00"
-lastmod: "2026-07-17T09:14:00+07:00"
+lastmod: "2026-12-30T18:30:00+07:00"
 slug: "high-throughput-go-framework-benchmarks-gin-fiber-kratos"
 canonicalURL: "https://tanhdev.com/posts/high-throughput-go-framework-benchmarks-gin-fiber-kratos/"
 ShowToc: true
@@ -18,17 +18,19 @@ cover:
   relative: false
 ---
 
-> **Answer-first:** Fiber and Gin are high-performance Go web frameworks with distinct architectures: Fiber uses `fasthttp` and `sync.Pool` memory pooling to achieve zero-allocation HTTP throughput (85,200 TPS), while Gin uses standard `net/http` (42,500 TPS) for complete ecosystem compatibility, native HTTP/2, and standard Go context safety without concurrent buffer reuse risks.
+> **Answer-first:** Fiber, Gin, and Kratos represent distinct Go HTTP architectures: Fiber builds on fasthttp and sync.Pool to reach 85,200 TPS with zero hot-path allocations, Gin builds on standard net/http (42,500 TPS) for native HTTP/2 and safe context handling, while Kratos (38,100 TPS) enforces four-layer clean architecture, Protobuf contracts, and built-in production microservice resilience middleware.
+
+> **Prerequisite:** Familiarity with Go HTTP handlers, `database/sql` connection pooling, `pprof` CPU/heap profiling, and basic load testing with `k6` or `wrk`.
 
 ## The Testing Methodology (Beyond Hello World)
 
-We set up our benchmark tests on standard AWS hardware using a `c6i.2xlarge` instance (8 vCPUs, 16 GiB RAM) running Ubuntu 22.04 LTS. Both the testing client and the server running the Go application were placed in the same VPC to completely minimize any margin of error caused by physical network latency.
+We set up our benchmark tests on standard AWS hardware using a `c6i.2xlarge` instance (8 vCPUs, 16 GiB RAM) running Ubuntu 22.04 LTS. Both the testing client and the server running the Go application were placed in the same VPC to minimize any margin of error caused by physical network latency.
 
 In this testing scenario, each framework will process a GET request directed to the `/ping` endpoint. This endpoint does not merely return a static JSON response; it is forced to execute a middleware to extract (or generate) a Request ID from the HTTP Header (`X-Request-ID`), attach that information to the processing context, and execute a simulated query against a PostgreSQL database via a [database connection](/series/high-concurrency-systems/golang-database-connection-pool-optimization/) retrieved from an optimized connection pool. Utilizing a simulated database query allows us to accurately measure the framework's asynchronous interaction capabilities during an I/O block, while also evaluating its resource deallocation mechanisms and its ability to propagate Context Cancelation signals down the stack.
 
 We configured a Database Connection Pool optimized for high load with the following specific parameters:
 - `SetMaxOpenConns(50)`: Limits the maximum number of concurrent connections to 50 to avoid exhausting the DB Server's connection ports under high load.
-- `SetMaxIdleConns(50)`: Maintains 50 idle connections in the pool to completely eliminate connection initialization costs (TCP Handshakes) for subsequent requests.
+- `SetMaxIdleConns(50)`: Maintains 50 idle connections in the pool to eliminate connection initialization costs (TCP Handshakes) for subsequent requests.
 - `SetConnMaxLifetime(5 * time.Minute)`: Automatically closes expired connections to free memory and avoid silent disconnects caused by system firewalls.
 
 ### Go Benchmark Code
@@ -151,7 +153,10 @@ func BenchmarkFiber(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		resp, _ := app.Test(req, -1) // Use timeout -1 to speed up in-memory testing
+		resp, err := app.Test(req, -1) // Timeout -1 skips idle timer setup in-memory
+		if err != nil {
+			b.Fatal(err)
+		}
 		resp.Body.Close()
 	}
 }
@@ -201,7 +206,7 @@ export default function () {
 
 ### wrk Configuration
 
-Alongside `k6`, the `wrk` tool was also utilized to maximize the number of requests sent per second, measuring the absolute physical processing limit of the HTTP server. To simulate a dynamic identification header similar to a real-world scenario, we used the additional Lua configuration script below to generate a random Request ID for each request dispatched from `wrk`'s threads:
+Alongside `k6`, the `wrk` tool was also utilized to maximize the number of requests sent per second, measuring the practical processing limit of the HTTP server. To simulate a dynamic identification header similar to a real-world scenario, we used the additional Lua configuration script below to generate a random Request ID for each request dispatched from `wrk`'s threads:
 
 ```lua
 -- wrk_header.lua
@@ -221,25 +226,47 @@ end
 
 ## The Contenders: Gin, Fiber (fasthttp), and Kratos
 
-Before analyzing the specific metric data, fully understanding the underlying architecture and design philosophy of each framework is absolutely essential. All three contenders chosen for this article represent three entirely different architectural trends within the Golang ecosystem.
+Before analyzing the specific metric data, fully understanding the underlying architecture and design philosophy of each framework is essential. All three contenders chosen for this article represent three different architectural trends within the Golang ecosystem.
 
 ### Gin Framework (Based on standard net/http)
 
-Gin is the oldest framework, highly popular within the community, and extremely reliable. Gin's philosophy is to provide a router based on an ultra-fast Radix Tree algorithm alongside a minimal set of utilities for handling JSON, request binding, and middleware management. The most crucial point is that Gin is built directly on top of Go's standard `net/http` library.
+Gin is the oldest framework, widely adopted, and reliable. Gin's philosophy is to provide a router based on an ultra-fast Radix Tree algorithm alongside a minimal set of utilities for handling JSON, request binding, and middleware management. The most crucial point is that Gin is built directly on top of Go's standard `net/http` library.
 
-Inheriting from `net/http` grants Gin absolute compatibility with nearly all third-party libraries, fully supporting and optimizing HTTP/2 and HTTP/3 connections right out of the box without any complex configuration. However, the downside of `net/http` is dynamic memory allocation. For every incoming request, `net/http` initializes a new pair of `http.Request` and `http.ResponseWriter` objects on the Heap. This leads to a rapid increase in allocated memory, putting direct pressure on the Garbage Collector when the system endures sustained high load.
+Inheriting from `net/http` grants Gin broad compatibility with third-party libraries, fully supporting and optimizing HTTP/2 and HTTP/3 connections right out of the box without any complex configuration. However, the downside of `net/http` is dynamic memory allocation. For every incoming request, `net/http` initializes a new pair of `http.Request` and `http.ResponseWriter` objects on the Heap. This leads to a rapid increase in allocated memory, putting direct pressure on the Garbage Collector when the system endures sustained high load.
 
 ### Fiber Framework (Based on fasthttp)
 
-Fiber follows a completely different design philosophy. It takes direct inspiration from Node.js's famous Express.js framework to deliver a concise, easy-to-learn syntax for new developers. But its true uniqueness lies beneath that wrapper: Fiber uses the **`fasthttp`** library as its HTTP engine instead of the standard `net/http`.
+Fiber follows a distinct design philosophy. It takes direct inspiration from Node.js's famous Express.js framework to deliver a concise, easy-to-learn syntax for new developers. But its true uniqueness lies beneath that wrapper: Fiber uses the **`fasthttp`** library as its HTTP engine instead of the standard `net/http`.
 
-`fasthttp` is extremely optimized for the goal of achieving maximum performance and Zero Memory Allocation (no new heap allocations on the hot path). It achieves this by maintaining HTTP processing objects through a Pooling mechanism (`sync.Pool`). When a request finishes, objects storing the context, buffer, headers, and connection are not destroyed; instead, they are returned to the pool for immediate reuse by the next request. Consequently, Fiber can achieve significantly faster processing speeds than Gin in pure HTTP tasks. However, the trade-off is massive: Fiber does not fully comply with standard Go interfaces, does not support HTTP/2 out-of-the-box, and requires developers to be highly cautious. If you save a reference to a Fiber Context object to an asynchronous goroutine without copying the data, you will encounter random data overwrites because that object will have been reused by another thread.
+`fasthttp` is tuned for high throughput and Zero Memory Allocation (no new heap allocations on the hot path). It achieves this by maintaining HTTP processing objects through a Pooling mechanism (`sync.Pool`). When a request finishes, objects storing the context, buffer, headers, and connection are not destroyed; instead, they are returned to the pool for immediate reuse by the next request. Consequently, Fiber can achieve significantly faster processing speeds than Gin in pure HTTP tasks. However, the trade-off is significant: Fiber does not fully comply with standard Go interfaces, does not support HTTP/2 out-of-the-box, and requires developers to be highly cautious. If you save a reference to a Fiber Context object to an asynchronous goroutine without copying the data, you will encounter random data overwrites because that object will have been reused by another thread.
 
 ### Kratos Framework (Enterprise Microservices Architecture)
 
-Kratos was designed by Bilibili to solve the architectural challenges of massively scaled systems. Unlike Gin and Fiber, which are simple web routers, Kratos is an enterprise-grade framework oriented towards organizing source code via a Clean Architecture model and an API-first philosophy utilizing Protocol Buffers (Protobuf) and gRPC as the core communication medium.
+Kratos (originally built at Bilibili) solves a different problem from thin HTTP routers. Rather than optimizing raw socket parsing alone, Kratos v2.9 structures Go services around a strict **four-layer Clean Architecture** (`api/`, `internal/service/`, `internal/biz/`, `internal/data/`). The `biz` domain layer defines repository interfaces and pure domain models; it never imports database drivers or transport adapters.
 
-When developing [gRPC microservices](/posts/golang-grpc-microservices-production-guide/), Kratos forces the development team to define APIs first in `.proto` files, and then automatically generates code for both gRPC and HTTP REST servers. Kratos integrates every tool necessary for an enterprise-grade distributed system, including OpenTelemetry for tracing analysis, Prometheus for metrics collection, Service Discovery (Consul, Etcd), Circuit Breakers (Sentinel), and Load Balancing. Naturally, with its high complexity, multi-layered architecture, and use of reflection for Protobuf serialization/deserialization, Kratos exhibits a higher baseline latency and consumes more memory than thin routers. But in return, it provides a consistent codebase structure, ease of scalability, and outstanding reliability during actual operations.
+When developing [gRPC microservices](/posts/golang-grpc-microservices-production-guide/), teams define contracts first in `.proto` files and generate matching gRPC and HTTP REST handlers automatically. Kratos ships a dual HTTP/gRPC middleware pipeline with OpenTelemetry tracing, Prometheus metrics, service discovery (Consul, Etcd), Google SRE adaptive throttling, BBR rate limiting, circuit breakers with outlier detection, and exponential backoff retries with jitter. Teams managing stateful entities without distributed locks often pair Kratos with Dapr Virtual Actors and Durable Workflows—see our [Kratos v2.9 and Dapr 1.15 radar brief](/radar/2026-10/radar-2026-10-05-kratos-dapr-microservices-go/) and the [Redis state vs. Dapr Virtual Actors comparison](/series/architectural-tradeoffs-showdowns/08-redis-state-vs-dapr-virtual-actors/).
+
+```mermaid
+flowchart TD
+    subgraph FiberPath["Fiber / fasthttp (Zero-Alloc Pool)"]
+        FReq["HTTP Request"] --> FPool["Borrow *fiber.Ctx from sync.Pool"]
+        FPool --> FHandler["Handler runs synchronously"]
+        FHandler -->|"Unsafe if handed to go func()"| FRet["Return ctx buffer to pool"]
+    end
+
+    subgraph GinPath["Gin / net/http (Standard Safety)"]
+        GReq["HTTP/2 or HTTP/1.1"] --> GAlloc["Allocate Request & Context"]
+        GAlloc --> GHandler["Safe across async goroutines"]
+    end
+
+    subgraph KratosPath["Kratos v2.9 Clean Architecture"]
+        KReq["HTTP / gRPC Transport"] --> KMW["BBR Limiter / Breaker / OTel"]
+        KMW --> KSvc["internal/service -> internal/biz"]
+        KSvc --> KData["internal/data (DB / Dapr Actor)"]
+    end
+```
+
+> **Go 1.25–1.26 Runtime Note:** Page-oriented Green Tea GC (default in Go 1.26) reduces GC CPU overhead by 10–40% on allocation-heavy `net/http` workloads, narrowing the practical latency gap between Gin/Kratos and `fasthttp` under real database I/O.
 
 ## Benchmark Results: Throughput (TPS) & Latency
 
@@ -256,7 +283,7 @@ To provide an objective evaluation, we conducted a continuous 10-minute load tes
 
 ### Throughput (TPS) Analysis
 
-The results show that Fiber absolutely leads in terms of Throughput, capable of processing up to 85,200 TPS, which is double that of Gin (42,500 TPS) and Kratos (38,100 TPS). This superior difference stems from Fiber completely minimizing memory allocation overhead for each request. By reusing buffers and context via `sync.Pool`, Fiber eliminates the time spent waiting for the operating system to allocate virtual RAM and drastically reduces the CPU cycles required for memory cleanup threads.
+The results show that Fiber leads in throughput, capable of processing up to 85,200 TPS, which is double that of Gin (42,500 TPS) and Kratos (38,100 TPS). This superior difference stems from Fiber eliminating per-request memory allocation overhead. By reusing buffers and context via `sync.Pool`, Fiber eliminates the time spent waiting for the operating system to allocate virtual RAM and drastically reduces the CPU cycles required for memory cleanup threads.
 
 Gin and Kratos exhibit relatively similar throughput, hovering around the 38,000 - 42,000 TPS threshold. This proves that when an application must perform actual I/O operations such as querying a database, frameworks based on standard `net/http` share a common performance ceiling due to the Go standard library's overhead.
 
@@ -284,9 +311,9 @@ go tool pprof http://localhost:6060/debug/pprof/heap
 
 ### CPU Profiling Results
 
-When analyzing the CPU profile for **Gin**, the directed graph (Flame Graph) indicated that a massive amount of CPU processing time is consumed by functions such as `net/http.(*conn).serve` and `net.textproto.Reader.ReadLine`. This reflects the cost of parsing standard HTTP syntax on every new TCP connection. Furthermore, the `runtime.gcBgMarkWorker` function (a background process assisting Garbage Collection) accounted for roughly 8% to 12% of total CPU time, confirming the hypothesis that garbage cleanup reduces throughput.
+When analyzing the CPU profile for **Gin**, the Flame Graph showed substantial CPU time spent in `net/http.(*conn).serve` and `net.textproto.Reader.ReadLine`, reflecting standard HTTP parsing overhead on incoming connections. In addition, `runtime.gcBgMarkWorker` accounted for roughly 8% to 12% of total CPU time, confirming that per-request allocations reduce net throughput.
 
-For **Fiber**, the CPU profile demonstrated that time was heavily concentrated on direct read/write operations from the socket via the `github.com/valyala/fasthttp.(*Server).serveConn` library. Very few CPU resources were wasted on Go runtime memory management tasks. The GC process consumed less than 2% of the CPU, proving the absolute efficiency of the Zero Allocation mechanism.
+For **Fiber**, the CPU profile demonstrated that time was heavily concentrated on direct read/write operations from the socket via the `github.com/valyala/fasthttp.(*Server).serveConn` library. Very few CPU resources were wasted on Go runtime memory management tasks. The GC process consumed less than 2% of the CPU, confirming the low overhead of the Zero Allocation mechanism.
 
 For **Kratos**, the CPU profile reflected resource dispersion across auxiliary libraries. Functions handling JSON serialization (like `encoding/json` or `google.golang.org/protobuf`) and gRPC/HTTP Interceptor management represented a large proportion of the graph. This indicates that Kratos dedicates more CPU resources to processing business logic, handling errors, and ensuring data consistency rather than just the HTTP networking layer itself.
 
@@ -295,18 +322,18 @@ For **Kratos**, the CPU profile reflected resource dispersion across auxiliary l
 Using the `top20` command within `pprof` to view the largest memory allocation points on the Heap:
 
 - In **Gin**, the top memory allocations are located within Gin's context initialization function `gin.Context` and the request structure in the standard `net/http.readRequest` library.
-- In **Fiber**, the allocations list is practically empty along the request processing hot path. The primary memory allocation point only occurs during system startup when initializing massive buffer pools.
+- In **Fiber**, the allocations list is practically empty along the request processing hot path. The primary memory allocation point only occurs during system startup when initializing large buffer pools.
 - In **Kratos**, memory is continuously allocated within functions creating Protobuf Message objects and intermediary structs that transport data between architectural layers (Transport, Service, Biz, Data).
 
 ## Garbage Collection (GC) Tuning for High Load
 
-Golang features automatic memory management (Garbage Collection). Go's garbage collector (concurrent tri-color mark-and-sweep) is exquisitely optimized for low-latency applications by executing marking and sweeping concurrently with the main processing thread. However, when a system processes tens of thousands of connections per second, the Garbage Collector can still become the largest obstacle to scaling performance.
+Golang features automatic memory management (Garbage Collection). Go's garbage collector (concurrent tri-color mark-and-sweep) is tuned for low-latency applications by executing marking and sweeping concurrently with the main processing thread. However, when a system processes tens of thousands of connections per second, the Garbage Collector can still become the largest obstacle to scaling performance.
 
 ### The Role of sync.Pool in GC Optimization
 
 To minimize the frequency of GC triggers, the most vital technique is drastically limiting the creation of temporary objects on the Heap. This is precisely why Fiber achieves such high performance. By utilizing `sync.Pool`, developers can reuse byte arrays (`[]byte`) or complex Context structs.
 
-When a request concludes, instead of allowing that object to fall into an unreferenced state waiting for GC cleanup, the application calls the `Put` function to return the object to the pool. The next request calls the `Get` function to retrieve that object from the pool, resets its internal data, and reuses it. This keeps the active heap memory volume stable, entirely preventing sudden spikes in virtual RAM capacity.
+When a request concludes, instead of allowing that object to fall into an unreferenced state waiting for GC cleanup, the application calls the `Put` function to return the object to the pool. The next request calls the `Get` function to retrieve that object from the pool, resets its internal data, and reuses it. This keeps the active heap memory volume stable, preventing sudden spikes in virtual RAM usage.
 
 ### Tuning Go Runtime Parameters: GOGC and GOMEMLIMIT
 
@@ -317,8 +344,8 @@ Starting from version Go 1.19, Go introduced a breakthrough memory configuration
    - **High-load optimization:** We can increase this index to `GOGC=200` or even `GOGC=off` if the server possesses an abundant amount of RAM. Increasing `GOGC` slows down the GC trigger frequency, allowing the CPU to concentrate fully on processing requests and boosting overall throughput. However, the trade-off is that the application will consume more RAM.
 
 2. **GOMEMLIMIT Parameter (Memory Limit):**
-   This is a true lifesaver for applications running in containers (like Docker or Kubernetes Pods) where hard RAM limits are configured. Prior to Go 1.19, increasing `GOGC` to improve performance easily led to the container being terminated by the OS for exceeding its memory limit (Out-Of-Memory - OOM Kill error).
-   - **How it works:** By setting `GOMEMLIMIT` (e.g., `GOMEMLIMIT=14GiB` for a container with a 16GiB RAM limit), the Go runtime will automatically adjust the GC cycle. When the application's memory usage approaches the 14GiB limit, the runtime will immediately trigger the GC regardless of the `GOGC` parameter configuration. This mechanism helps fully exploit physical server RAM to boost performance while completely shielding the application from OOM crashes.
+   For containerized services (Docker or Kubernetes Pods) with hard cgroup RAM caps, `GOMEMLIMIT` prevents performance tuning from triggering OOM kills. Prior to Go 1.19, raising `GOGC` risked hitting the container limit before GC ran.
+   - **How it works:** By setting `GOMEMLIMIT` (e.g., `GOMEMLIMIT=14GiB` for a container with a 16GiB RAM limit), the Go runtime will automatically adjust the GC cycle. When the application's memory usage approaches the 14GiB limit, the runtime will immediately trigger the GC regardless of the `GOGC` parameter configuration. This mechanism helps fully exploit physical server RAM to boost performance while lowering the risk of OOM crashes.
 
 ## Final Verdict: Which Framework for Production?
 
@@ -343,21 +370,21 @@ Fiber is the ideal choice for the following specific cases:
 ### When should you choose Gin?
 
 Gin is the safest and most optimal choice for the vast majority of projects:
-- REST API projects ranging from small to large scale that require absolute stability and 100% compatibility with Go's standard library ecosystem.
+- REST API projects ranging from small to large scale that require predictable stability and 100% compatibility with Go's standard library ecosystem.
 - Applications needing direct HTTP/2 support or heavily utilizing third-party standard middleware without wanting the overhead of writing conversion adapters.
 - When project development time (Time-to-market) is the top priority, and you want to minimize hidden technical risks during system operation.
 
 ### When should you choose Kratos?
 
-Kratos was born for Enterprise-grade large systems:
-- Massive-scale Microservices systems with tens or hundreds of services communicating with each other at high performance via gRPC.
+Kratos fits larger multi-service systems with shared platform governance:
+- Large-scale microservices systems with tens or hundreds of services communicating with each other at high performance via gRPC.
 - Organizations looking to strictly adopt Clean Architecture standards, clearly separating business logic (Biz), data access (Data), and network communication (Transport) layers.
 - Projects demanding complete system Observability from day one. Kratos helps you rapidly configure tracing analysis, log monitoring, and performance metrics systems without building them from scratch.
 
 ## Frequently Asked Questions
 
 {{< faq q="Fiber vs Gin: what are the key performance and architectural differences in Go?" >}}
-Fiber is built on `fasthttp` and uses `sync.Pool` object pooling to achieve zero-allocation request processing, yielding 85,200 TPS in benchmarks. Gin is built on the Go standard library `net/http`, delivering 42,500 TPS with full standard library ecosystem compatibility, native HTTP/2 support, and complete context safety across asynchronous goroutines.
+Fiber is built on `fasthttp` and uses `sync.Pool` object pooling to achieve zero-allocation request processing, yielding 85,200 TPS in benchmarks. Gin is built on the Go standard library `net/http`, delivering 42,500 TPS with full standard library ecosystem compatibility, native HTTP/2 support, and context safety across asynchronous goroutines.
 {{< /faq >}}
 
 {{< faq q="Why is fasthttp memory pooling in Fiber risky when spawning background goroutines?" >}}
