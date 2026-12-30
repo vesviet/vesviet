@@ -2,7 +2,7 @@
 
 > **Epoch:** 2026-12-30T06:35:00+07:00  
 > **Domain:** `vesviet` — English Flagship (`https://tanhdev.com/`)  
-> **Scope:** 28 Remaining Standalone Posts (Batches 12–17; Batches 9–11 Complete), 25 Technical Series (226 Chapters), and Tech Radar Triage (46 EN / 82 VI Editions)  
+> **Scope:** 23 Remaining Standalone Posts (Batches 13–17; Batches 9–12 Complete), 25 Technical Series (226 Chapters), and Tech Radar Triage (46 EN / 82 VI Editions)  
 > **Audit Reference:** `reports/posts-corpus-audit-2026-12-30.md` (supersedes `reports/archive/historical-audits/legacy-posts-upgrade-plan-2026-10-05.md`)  
 > **Knowledge Base Reference:** `reports/KNOWLEDGE_INDEX.md` (43 Knowledge Cards, 100% SHA-256 twin parity)
 
@@ -10,16 +10,16 @@
 
 ## 1. Executive Summary & Live Baseline (2026-12-30)
 
-With all **10/10 Anchor Pillar Hubs** certified and **41/69 standalone posts (59.4%)** passing strict 7/7 2027 SOTA gates across both repositories (Batches 9–11 complete), the corpus is nearing 60% completion and continues through targeted spoke elevation, series label/diagram hygiene, and Tech Radar lifecycle triage.
+With all **10/10 Anchor Pillar Hubs** certified and **46/69 standalone posts (66.7%)** passing strict 7/7 2027 SOTA gates across both repositories (Batches 9–12 complete), two-thirds of the standalone corpus is complete and continues through targeted spoke elevation, series label/diagram hygiene, and Tech Radar lifecycle triage.
 
 | Corpus Segment | Total Assets | `vesviet` Strict 7/7 | `learn` Strict 7/7 | Strategic Priority |
 | :--- | :---: | :---: | :---: | :--- |
-| **Standalone Posts** | 69 (100% twin parity) | **41/69 (59.4%)** | **41/69 (59.4%)** | **P0/P1** — 28 remaining posts in Batches 12–17 (Batches 9–11 ✅) |
+| **Standalone Posts** | 69 (100% twin parity) | **46/69 (66.7%)** | **46/69 (66.7%)** | **P0/P1** — 23 remaining posts in Batches 13–17 (Batches 9–12 ✅) |
 | **Anchor Pillar Hubs** | 10 (8 posts + 2 root) | **10/10 (100.0%)** | **10/10 (100.0%)** | Maintain & protect backbone equity |
 | **Technical Series** | 25 series / 226 ch | **162/226 (71.7%)** | **130/226 (57.5%)** | **P1/P2** — 2 legacy baselines + fast G2/G3/G4/G6/G7 sweep |
 | **Tech Radar** | 46 EN / 82 VI editions | **27/46 (58.7%)** | **27/82 (32.9%)** | **Maintain** — 100% of `2026-09`–`2026-12` at 7/7; archive `04`–`07` |
 
-**Standalone Post Gate Breakdown (`vesviet` 69 posts):** G1 Depth `54/69` · G2 Answer-First `45/69` · G3 Prerequisite `42/69` · G4 Mermaid `55/69` · G5 FAQ `50/69` · G6 Code Realism `67/69` · G7 Authority/Topology `61/69`.
+**Standalone Post Gate Breakdown (`vesviet` 69 posts):** G1 Depth `54/69` · G2 Answer-First `50/69` · G3 Prerequisite `47/69` · G4 Mermaid `57/69` · G5 FAQ `53/69` · G6 Code Realism `67/69` · G7 Authority/Topology `61/69`.
 
 ---
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ---
 
-## 3. Prioritized Standalone Posts Roadmap (Batches 9–17 · 16 Completed, 28 Remaining)
+## 3. Prioritized Standalone Posts Roadmap (Batches 9–17 · 21 Completed, 23 Remaining)
 
 ### Batch 9 — Tier 1: Quick-Win Near-SOTA Polish (6 Posts · ✅ COMPLETED 2026-12-30)
 
@@ -85,15 +85,17 @@ All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown
 | `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md` | **7/7** ✅ | **7/7** ✅ | — | — | `kratos-dapr-microservices-resilience` | Added Kratos v2.9 + Dapr 1.15 section, 2nd Mermaid, error check in `BenchmarkFiber`, G3 EN/VI; translated 9 EN-only VI headings. |
 | `golang-grpc-microservices-production-guide.md` | **7/7** ✅ | **7/7** ✅ | — | — | `grpc-protobuf-vs-http-rest` | Added `mermaid: true`, 2 Mermaids, G2/G3, `grpc-protobuf-vs-http-rest` telemetry, `golang:1.26-alpine`, K8s 1.27 GA probe note; fixed empty VI FAQ layout & 6 FAQs. |
 
-### Batch 12 — Tier 2: Event-Driven, Dapr & Modular Monolith (5 Posts)
+### Batch 12 — Tier 2: Event-Driven, Dapr & Modular Monolith (5 Posts · ✅ COMPLETED 2026-12-30)
+
+All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown files updated with `lastmod`, bug fixes, and anti-AI-style editorial cleanup).
 
 | Post Filename | EN Score | VI Score | EN Missing | VI Missing | Target Knowledge Cards | Remediation Actions |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
-| `building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs.md` | 5/7 | 4/7 | G2, G3 | G2, G3, G4 | `kafka-vs-nats-jetstream-event-mesh` | Tune AF 48–62w, add G3 EN/VI, add 2nd Mermaid VI. |
-| `dapr-workflow-saga-orchestration-guide.md` | 4/7 | 6/7 | G2, G3, G5 | G3 | `kratos-dapr-microservices-resilience`, `distributed-saga-reconciliation` | Add AF, G3, ≥3 FAQs EN; add G3 VI. |
-| `dapr-state-store-consistency-tradeoffs.md` | 3/7 | 4/7 | G2, G3, G4, G5 | G2, G3, G4 | `redis-state-vs-dapr-virtual-actors` | Add AF, G3, ≥2 Mermaids, ≥3 FAQs EN; G2/G3/G4 VI. |
-| `mastering-event-driven-architecture-dapr.md` | 3/7 | 5/7 | G2, G3, G4, G5 | G2, G3 | `kratos-dapr-microservices-resilience` | Add AF, G3, ≥2 Mermaids, ≥3 FAQs EN; G2/G3 VI. |
-| `microservices-delusion-why-golang-modular-monolith-is-the-destination.md` | 5/7 | 5/7 | G2, G3 | G2, G3 | `modular-monolith-vs-microservices` | Tune AF 48–62w and inject G3 Prerequisite EN/VI. |
+| `building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs.md` | **7/7** ✅ | **7/7** ✅ | — | — | `kafka-vs-nats-jetstream-event-mesh` | Added G2/G3, 3 Mermaids, `go-redis/v9`; translated all English prose bleed-through in VI; removed duplicate FAQ & `Section N` headings. |
+| `dapr-workflow-saga-orchestration-guide.md` | **7/7** ✅ | **7/7** ✅ | — | — | `kratos-dapr-microservices-resilience`, `distributed-saga-reconciliation` | Fixed out-of-scope `err` bug & `ticker.Stop()`, added G2/G3 & 5 FAQs EN, comparison table EN, smoothed VI translation. |
+| `dapr-state-store-consistency-tradeoffs.md` | **7/7** ✅ | **7/7** ✅ | — | — | `redis-state-vs-dapr-virtual-actors` | Added Go 1.25+ OCC retry loop EN, decision Mermaid, 5 FAQs EN, fixed unused imports & ASCII matrix VI, added hot-key section VI. |
+| `mastering-event-driven-architecture-dapr.md` | **7/7** ✅ | **7/7** ✅ | — | — | `kratos-dapr-microservices-resilience` | Fixed invalid `secretKeyRef` YAML VI, unused imports, replaced ASCII diagram, converted 5 FAQs EN, scrubbed hype & standardized author. |
+| `microservices-delusion-why-golang-modular-monolith-is-the-destination.md` | **7/7** ✅ | **7/7** ✅ | — | — | `modular-monolith-vs-microservices` | Fixed broken migration-playbook link & duplicate Related Reading, added SpinKube note, fixed unused `"errors"` VI, scrubbed hype & updated G2/G3. |
 
 ### Batch 13 — Tier 3: E-Commerce & Database Scale (5 Posts)
 

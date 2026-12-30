@@ -3,7 +3,7 @@ title: "Mastering Event-Driven Architecture with Dapr Pub/Sub"
 slug: "mastering-event-driven-architecture-dapr"
 author: "Lê Tuấn Anh"
 date: "2026-04-12T09:05:00+07:00"
-lastmod: "2026-07-18T07:43:55+07:00"
+lastmod: "2026-12-30T18:40:00+07:00"
 draft: false
 mermaid: true
 tags: ["Event-Driven", "Dapr", "Golang", "Go", "Architecture", "Microservices", "Kafka", "Saga"]
@@ -18,13 +18,15 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/mastering-event-driven-architecture-dapr/"
 ---
 
-**Answer-first:** Mastering event-driven architecture with Dapr Pub/Sub decouples publisher and subscriber microservices, guarantees at-least-once message delivery, and simplifies event broker migrations. 
+> **Answer-first:** Event-driven architecture with Dapr Pub/Sub decouples Go microservices behind a localhost sidecar so teams swap brokers (Redis, Kafka, RabbitMQ) through YAML rather than application rewrites. Combining the transactional outbox pattern, `{service}.{entity}.{action}` event naming, idempotent consumers, and dead-letter topics keeps distributed workflows reliable under at-least-once delivery and partial outages.
 
-In my previous post, we explored how abandoning monolithic architecture in favor of strict **Domain-Driven Design (DDD)** bounded contexts allowed an e-commerce platform to scale beyond 10,000+ orders per day. However, splitting one big database into 20+ isolated Postgres databases introduces a terrifying new problem: **How do we maintain data consistency across disconnected services?**
+> **Prerequisite:** Working knowledge of Go HTTP/gRPC services, SQL transactions, Kubernetes Pod sidecars, and basic message-broker concepts (consumer groups, partitions, retries, and dead-letter queues).
 
-The answer is **Event-Driven Architecture (EDA)**. Rather than chaining blocking synchronous HTTP calls across the network — which guarantees a cascading failure if a single service is down — each microservice independently broadcasts out-of-band "Events" through a centralized broker. Services are decoupled from each other's availability. A brief outage in the Notification service does not cause a checkout failure.
+Splitting a monolith into strict **Domain-Driven Design (DDD)** bounded contexts lets teams deploy independently, yet turning one database into 20 isolated PostgreSQL instances raises a hard question: **how do we keep data consistent across disconnected services without cascading outages?**
 
-This post walks through how we implemented EDA in a production Go microservices system using **Dapr v1.14** — covering the sidecar model, pub/sub configuration, the Saga pattern, idempotent consumers, DLQ configuration, and the production pitfalls we encountered that the tutorials never warn you about.
+**Event-Driven Architecture (EDA)** addresses this by replacing blocking HTTP chains with asynchronous domain events emitted through a broker. When the Notification service slows down, checkout still completes.
+
+This guide walks through implementing EDA in Go using **Dapr v1.14–v1.15**: sidecar pub/sub setup, event naming, choreography vs. orchestration Sagas, idempotent handlers, DLQ routing, and five production pitfalls worth catching early.
 
 ---
 
@@ -36,12 +38,10 @@ Before writing a single `PublishEvent` call, you need to understand what Dapr ac
 
 **Dapr (Distributed Application Runtime)** is not a message broker. It is an **abstraction layer** that runs as a sidecar process next to every service in your Kubernetes cluster. Your Go service never talks directly to Kafka, RabbitMQ, or Redis. It talks to the local Dapr sidecar via HTTP or gRPC (over localhost), and the sidecar handles all the broker-specific communication.
 
-```
-Your Go Service (port 8080)
-       ↕ localhost (sub-ms latency)
-Dapr Sidecar (port 3500)
-       ↕ Kafka / RabbitMQ / Redis
-Message Broker
+```mermaid
+flowchart LR
+    App["Go Service (:8080)"] <-->|"localhost HTTP/gRPC (sub-ms)"| Sidecar["Dapr Sidecar (:3500 / :50001)"]
+    Sidecar <-->|"Component YAML"| Broker["Kafka / RabbitMQ / Redis"]
 ```
 
 ### Why This Matters for Go Engineers
@@ -99,9 +99,9 @@ spec:
 
 No Go code changes — only the YAML changes between environments. Your service always calls `"pubsub"` by component name.
 
-### The Golden Rule: Event Naming Conventions
+### Event Naming Conventions
 
-Event-Driven systems quickly devolve into untraceable chaos if events aren't strictly structured. We enacted an iron-clad 3-segment naming convention:
+Event-driven systems become hard to trace quickly without strict naming. A practical 3-segment convention is:
 
 `{service}.{entity}.{action}`
 
@@ -110,7 +110,7 @@ For example:
 * `pricing.price.updated`
 * `warehouse.inventory.stock_changed`
 
-This enforces traceability. The prefix declares the absolute root owner of the event, the entity declares the contextual object, and the past-participle action perfectly defines its lifecycle state. It also makes DLQ routing predictable (more on that below).
+The prefix identifies the owning service, the middle segment names the entity, and the past-participle action describes the lifecycle transition. It also keeps DLQ routing predictable.
 
 ### Step 2: Publishing Events from Go
 
@@ -127,7 +127,6 @@ package checkout
 
 import (
     "context"
-    "encoding/json"
     "fmt"
 
     dapr "github.com/dapr/go-sdk/client"
@@ -320,13 +319,13 @@ For complex sagas with many conditional branches, consider **Dapr Workflow** (or
 
 ---
 
-## Designing Immortal Consumers (Idempotency & DLQs)
+## Designing Idempotent Consumers & DLQs
 
 **Every event payload must include a unique `EventID`. Before processing, check `alreadyProcessed(ctx, event.EventID)` — if true, acknowledge and skip (don't re-process). For poison messages, configure `deadLetterTopic: "dlq.checkout.order.created"` in `resiliency.yaml` with `maxRetries: 5` and exponential backoff — after 5 failures, the event routes to the DLQ instead of looping forever and blocking the partition.**
 
 The network is notoriously unreliable. Dapr guarantees *At-Least-Once* delivery, meaning your service **will** receive duplicate events occasionally during retry storms.
 
-Every single event payload structurally guarantees a unique `EventID`. Our Go consumer handlers are religiously **Idempotent**. If `pricing.price.updated` arrives twice, the handler gracefully verifies if the database already matches the new state, skipping the duplicate without throwing errors.
+Every event payload should include a unique `EventID`. Consumer handlers check whether that ID was already processed before mutating state, skipping duplicates cleanly without returning an error.
 
 ### Configuring Retries and DLQ in `resiliency.yaml`
 
@@ -356,7 +355,7 @@ spec:
           deadLetterTopic: "dlq.checkout.order.created"  # Naming convention
 ```
 
-Following our naming convention, a crashing `checkout.order.created` event gets routed precisely to `dlq.checkout.order.created`. This allows engineers to safely replay failed events post-mortem after deploying a hotfix, permanently eliminating critical data loss.
+Following our naming convention, a failing `checkout.order.created` event routes to `dlq.checkout.order.created`, allowing teams to replay messages after deploying a fix instead of dropping them silently.
 
 ### DLQ Subscriber: Inspecting and Replaying Poison Messages
 
@@ -404,9 +403,9 @@ The DLQ pattern converts permanent failures from silent data loss into **observa
 
 These are the failure modes that production experience reveals — and that tutorials skip.
 
-### 1. The Double-Write Problem (The Silent Data Killer)
+### 1. The Double-Write Problem
 
-**The bug:** Your Go handler writes the payment state to Postgres, then calls `dapr.PublishEvent`. The service crashes between those two lines. Result: the database has the payment recorded. The downstream Warehouse service never receives `payments.payment.completed`. Stock is never released. The Saga is permanently stuck in an inconsistent state — silently.
+**The bug:** Your Go handler writes payment state to PostgreSQL and then calls `dapr.PublishEvent`. If the pod stops between those two lines, the payment row exists locally while Warehouse never receives `payments.payment.completed`. Stock is never released and the Saga stalls silently.
 
 **The fix:** **Transactional Outbox Pattern**. Write the event record into an `outbox` table in the *same database transaction* as the state change. A separate CDC process (Debezium or TiCDC) reads the outbox table and publishes to Dapr/Kafka. Either both the state change and the event emission happen, or neither does.
 
@@ -446,11 +445,13 @@ Kafka maintains strict message ordering exclusively within a single partition, r
 
 ```go
 // Publish with explicit partition key
-client.PublishEvent(ctx, "pubsub", "orders.order.status_changed", event,
+if err := client.PublishEvent(ctx, "pubsub", "orders.order.status_changed", event,
     dapr.PublishEventWithMetadata(map[string]string{
         "partitionKey": order.ID, // All events for same order → same partition
     }),
-)
+); err != nil {
+    return fmt.Errorf("publish order status changed: %w", err)
+}
 ```
 
 ### 4. Graceful Shutdown: Do Not Kill Mid-Message
@@ -490,30 +491,39 @@ If you run both Dapr and Istio (or Linkerd) in the same cluster, you may end up 
 
 ## Architectural Summary & Production Checklist
 
-Event-Driven Architecture is not just about writing async code; it is a **defensive engineering mindset**. By enforcing iron-clad naming conventions, embracing the Saga pattern for cross-boundary consistency, and heavily leveraging Idempotency and DLQs, we transformed a fragile distributed system into a practically bulletproof e-commerce nervous system.
-
-The patterns in this document — the Transactional Outbox, idempotent consumers, DLQ replay workflows, and graceful shutdown — are the difference between an EDA system that works in demos and one that holds up at 3 AM during a flash sale campaign.
+Event-driven architecture depends on defensive design habits: consistent topic naming, Saga compensation for cross-boundary flows, idempotent handlers, transactional outbox publishing, DLQ replay workflows, and graceful SIGTERM handling. Together they separate prototypes from systems that recover cleanly during peak traffic or broker blips.
 
 **Where to go next:**
 
 - For the full DDD architecture that this EDA layer builds on, see [Architecting a 21-Service E-commerce Ecosystem with Golang & DDD](/posts/architecting-21-service-ecommerce-golang-ddd/).
 - For how PayPay implements Kafka-native idempotency at 7.8 billion transactions/year (without Dapr's abstraction layer), see [Part 2 — Handling the Surge: Event-Driven & Kafka](/series/paypay-architecture/part-2-event-driven-kafka/).
-- For high concurrency event-driven scaling patterns using these concepts, check out our [High Concurrency Systems](/series/high-concurrency-systems/) masterclass.
+- For high concurrency event-driven scaling patterns using these concepts, see the [High Concurrency Systems](/series/high-concurrency-systems/) series.
 - For deploying these Go microservices on Kubernetes with GitOps, see [GitOps at Scale with Argo CD](/posts/gitops-at-scale-kubernetes-argocd-microservices/).
-- For the observability layer — how to propagate W3C trace context across Kafka topics, configure tail-based sampling in OTel Collector, and trace gRPC calls between Dapr sidecars — see [Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/).
-
-{{< author-cta >}}
+- For W3C trace context propagation and tail-based sampling across Dapr sidecars, see [Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/).
 
 ## Frequently Asked Questions
 
-### What is the Transactional Outbox pattern and why is it essential with Dapr Pub/Sub?
-The Transactional Outbox pattern prevents partial failures during state updates and event publishing. Instead of calling Dapr `PublishEvent` directly after a database write, event payloads are saved to an `outbox` table within the same database transaction. A separate Change Data Capture process then reads the outbox table and dispatches events to Dapr, eliminating double-write inconsistencies if the service crashes mid-operation.
+{{< faq q="What is the Transactional Outbox pattern and why is it essential with Dapr Pub/Sub?" >}}
+The Transactional Outbox pattern prevents partial failures between database updates and event publishing. Instead of calling Dapr `PublishEvent` after committing a transaction, save event payloads to an `outbox` table inside the same SQL transaction. A separate relay or CDC process then dispatches those rows to Dapr, closing the dual-write crash window.
+{{< /faq >}}
 
-### When should you use Saga Choreography versus Dapr Workflow Orchestration?
-Saga Choreography is ideal for simple 2-to-4 step workflows where microservices react autonomously to published domain events. Conversely, Dapr Workflow Orchestration is recommended for complex, multi-branch transactions where a centralized orchestrator manages state persistence, retries, and compensating rollbacks across numerous services.
+{{< faq q="When should you use Saga Choreography versus Dapr Workflow Orchestration?" >}}
+Saga Choreography works well for 2-to-4 step workflows where services react independently to domain events. Once compensation logic spans 4+ steps with conditional branches, switch to Dapr Workflow Orchestration so a single durable function owns state history, retries, and rollback order.
+{{< /faq >}}
 
-### What are the main tradeoffs between using Dapr Pub/Sub and direct Kafka SDKs?
-Dapr Pub/Sub simplifies multi-language microservice fleets by providing uniform APIs, sidecar resilience, and YAML-configurable brokers. Direct Kafka SDK usage is preferred when applications require custom partition assignment, complex Kafka Streams processing, or sub-millisecond latency budgets without sidecar loopback overhead.
+{{< faq q="What are the main tradeoffs between using Dapr Pub/Sub and direct Kafka SDKs?" >}}
+Dapr Pub/Sub simplifies polyglot fleets with uniform APIs, YAML-configurable brokers, and declarative retry/DLQ policies. Direct Kafka SDKs fit teams that need Kafka Streams, ksqlDB, granular partition assignment, or minimal latency without sidecar loopback hops.
+{{< /faq >}}
+
+{{< faq q="Why should you disable duplicate mTLS when running Dapr alongside Istio or Linkerd?" >}}
+Enabling mTLS in both the service mesh and Dapr sidecars encrypts the same intra-cluster payload twice, adding CPU overhead and complicating certificate rotation with no extra security benefit. Enforce mTLS at one layer only.
+{{< /faq >}}
+
+{{< faq q="How does Dapr handle poison messages that crash consumers repeatedly?" >}}
+Configure `deadLetterTopic` and a bounded `maxRetries` exponential backoff policy in `resiliency.yaml`. After exhausting retries, Dapr moves the failing message off the main topic into the DLQ so subsequent events continue processing while engineers inspect and replay the message post-fix.
+{{< /faq >}}
+
+{{< author-cta >}}
 
 ## Explore by Category
 

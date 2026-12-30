@@ -3,7 +3,7 @@ title: "Dapr Workflow Go Tutorial: Orchestrated Saga Pattern"
 slug: "dapr-workflow-saga-orchestration-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-07-03T00:00:00+07:00"
+lastmod: "2026-12-30T19:32:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -27,10 +27,9 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/dapr-workflow-saga-orchestration-guide/"
 ---
 
-**Answer-first:** Dapr Workflow simplifies Saga orchestration in Go by maintaining deterministic state transitions, automated retry policies, and compensating transaction execution for long-running microservice workflows. 
+> **Answer-first:** Dapr Workflow implements the Orchestrated Saga pattern in Go as a durable, replay-based state machine that coordinates multi-step distributed transactions without Two-Phase Commit. A single orchestrator function executes ordered activities, retries transient failures with configurable backoff, and triggers idempotent compensating actions in reverse order when a downstream step fails.
 
-- Compensation handlers configuration in Dapr to guarantee atomic rollback.
-- How to handle transient workflows when the orchestrator instance restarts mid-transaction.
+> **Prerequisite:** Familiarity with Go error handling, database transactions (`FOR UPDATE` row locking and idempotency keys), basic Kubernetes sidecar architecture, and Saga compensation semantics (no 2PC across service boundaries).
 
 Most Go developers building microservices know the Choreography Saga pattern: service A emits an event, service B reacts, service C reacts to B, and so on. If step C fails, services emit "compensation" events in reverse order. The pattern works elegantly for simple flows, but breaks down as the number of steps grows: debugging a failed saga requires tracing events across five message broker topics, and implementing compensation logic requires every service to understand the full saga's state.
 
@@ -112,10 +111,11 @@ Your Go service needs the Dapr Workflow runtime initialized alongside the Dapr c
 package main
 
 import (
-    "context"
     "log"
+    "os"
+    "os/signal"
+    "syscall"
 
-    dapr "github.com/dapr/go-sdk/client"
     "github.com/dapr/go-sdk/workflow"
 )
 
@@ -149,7 +149,10 @@ func main() {
     }
     defer w.Shutdown()
 
-    // ... start your HTTP/gRPC server
+    sigChan := make(chan os.Signal, 1)
+    signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+    <-sigChan
+    log.Println("termination signal received, draining workflow worker")
 }
 ```
 
@@ -162,7 +165,9 @@ func main() {
 The orchestrator function is the heart of the Saga. It defines the execution order, handles errors, and triggers compensation.
 
 ```go
-// FundTransferInput carries the saga's input parameters
+// FundTransferInput carries the saga's input parameters.
+// Production financial services should store amounts as int64 minor units
+// (cents, VND) or a fixed-point decimal type to avoid IEEE-754 rounding drift.
 type FundTransferInput struct {
     TransactionID string  `json:"transaction_id"`
     SourceAccount string  `json:"source_account"`
@@ -189,9 +194,9 @@ func FundTransferWorkflow(ctx *workflow.WorkflowContext) (any, error) {
     // --- Step 2: Credit the target account ---
     var creditResult CreditResult
     if err := ctx.CallActivity(CreditTargetAccount, workflow.ActivityInput(input)).Await(&creditResult); err != nil {
-        // Credit failed — must compensate the debit
+        // Credit failed — must compensate the debit (LIFO order)
         ctx.GetLogger().Warn("CreditTargetAccount failed, compensating debit", "error", err)
-        
+
         compensateInput := CompensateInput{
             TransactionID: input.TransactionID,
             Account:       input.SourceAccount,
@@ -199,9 +204,9 @@ func FundTransferWorkflow(ctx *workflow.WorkflowContext) (any, error) {
             Reason:        fmt.Sprintf("credit_failed: %v", err),
         }
         var compensateResult CompensateResult
-        if compErr := ctx.CallActivity(CompensateDebitSourceAccount, 
+        if compErr := ctx.CallActivity(CompensateDebitSourceAccount,
             workflow.ActivityInput(compensateInput)).Await(&compensateResult); compErr != nil {
-            // Compensation itself failed — this is a critical alert scenario
+            // Compensation itself failed — escalate for manual reconciliation
             return nil, fmt.Errorf("CRITICAL: compensation failed after credit failure: debit_err=%v, comp_err=%w", err, compErr)
         }
         return nil, fmt.Errorf("transfer failed and compensated: %w", err)
@@ -215,19 +220,18 @@ func FundTransferWorkflow(ctx *workflow.WorkflowContext) (any, error) {
         Timestamp:     ctx.CurrentUTCDateTime(), // deterministic time
     }
     var ledgerResult LedgerResult
-    if err := ctx.CallActivity(RecordLedgerEntry, workflow.ActivityInput(ledgerInput)).Await(&ledgerResult); err != nil {
-        // Ledger recording failed — this is a consistency issue but money moved correctly.
-        // Trigger a reconciliation alert rather than compensating the transfer.
+    ledgerErr := ctx.CallActivity(RecordLedgerEntry, workflow.ActivityInput(ledgerInput)).Await(&ledgerResult)
+    if ledgerErr != nil {
+        // Money already moved; trigger asynchronous T+1 reconciliation rather than reversing blindly.
         ctx.GetLogger().Error("LedgerEntry failed after successful transfer — reconciliation required",
             "transaction_id", input.TransactionID,
-            "error", err)
-        // Return partial success to indicate the transfer completed but audit trail needs repair
+            "error", ledgerErr)
     }
 
     return &FundTransferResult{
         TransactionID:  input.TransactionID,
         Status:         "completed",
-        LedgerRecorded: err == nil,
+        LedgerRecorded: ledgerErr == nil,
     }, nil
 }
 ```
@@ -375,27 +379,30 @@ func CompensateDebitSourceAccount(ctx context.Context, input CompensateInput) (C
 
 ## Step 4: Observing Saga State — Querying Workflow Status and History
 
-**Query any workflow instance status using `wClient.FetchWorkflowState(ctx, transactionID, true)`. The response includes `RuntimeStatus` (RUNNING/COMPLETED/FAILED), timestamps, and `FailureDetails`. Use this to power a real-time transaction status API — mobile apps and ops dashboards poll it without needing access to internal message queues.**
+**Query any workflow instance status using `client.GetWorkflowBeta1` (with `dapr/go-sdk@v1.11.0`, matching `StartWorkflowBeta1` below; newer SDK releases also expose `workflow.NewClient()`). The response includes `RuntimeStatus` (RUNNING/COMPLETED/FAILED), timestamps, and `FailureDetails`. Use this to power a real-time transaction status API — mobile apps and ops dashboards poll it without needing access to internal message queues.**
 
 One of Dapr Workflow's strongest features is built-in state visibility. Every workflow instance stores its full execution history in the configured backend (Redis or a SQL database).
 
 ```go
-// Query workflow status from any service using DaprWorkflowClient (Dapr 1.15+)
+// Query workflow status from any service using Dapr client (go-sdk v1.11+)
 func GetTransactionStatus(ctx context.Context, transactionID string) (*WorkflowStatus, error) {
-    wClient, err := workflow.NewTaskClient()
+    client, err := dapr.NewClient()
     if err != nil {
         return nil, err
     }
-    defer wClient.Close()
+    defer client.Close()
 
-    resp, err := wClient.FetchWorkflowState(ctx, transactionID, true)
+    resp, err := client.GetWorkflowBeta1(ctx, &dapr.GetWorkflowRequest{
+        InstanceID:        transactionID,
+        WorkflowComponent: "dapr",
+    })
     if err != nil {
         return nil, fmt.Errorf("failed to get workflow state: %w", err)
     }
 
     return &WorkflowStatus{
         InstanceID:     resp.InstanceID,
-        RuntimeStatus:  resp.RuntimeStatus.String(),    // RUNNING, COMPLETED, FAILED
+        RuntimeStatus:  resp.RuntimeStatus,    // RUNNING, COMPLETED, FAILED
         CreatedAt:      resp.CreatedAt,
         LastUpdated:    resp.LastUpdatedAt,
         FailureDetails: resp.FailureDetails,
@@ -458,8 +465,9 @@ resp, err := client.StartWorkflowBeta1(ctx, &dapr.StartWorkflowRequest{
 Workflows that fail after all retries are exhausted transition to `FAILED` state with a `FailureDetails` payload. Build a reconciliation worker that queries for failed workflow instances and routes them to a DLQ or a human review queue:
 
 ```go
-func ReconcilationWorker(ctx context.Context, client dapr.Client) {
+func ReconciliationWorker(ctx context.Context, client dapr.Client) {
     ticker := time.NewTicker(1 * time.Minute)
+    defer ticker.Stop()
     for {
         select {
         case <-ctx.Done():
@@ -516,18 +524,45 @@ For teams combining Dapr Workflow with the full Dapr event-driven ecosystem (Pub
 
 ---
 
+## Dapr Workflow vs. Temporal.io vs. Other Saga Engines
+
+If you already operate Dapr sidecars in Kubernetes, Dapr Workflow reuses existing state stores without running a separate cluster. Teams requiring complex multi-day business workflows, rich query views, or mature multi-version patching tools often prefer dedicated Temporal clusters instead.
+
+| Criterion | Dapr Workflow (Go SDK) | Temporal.io (Go SDK) | Cadence | Camunda Zeebe |
+| :--- | :--- | :--- | :--- | :--- |
+| **Deployment Model** | Embedded in Dapr sidecar | Dedicated Temporal cluster | Dedicated cluster + Cassandra | Java/Raft broker cluster |
+| **Transport** | Localhost gRPC/HTTP (< 1ms) | gRPC client-server (~2.5ms) | gRPC client-server (~3ms) | gRPC client-server |
+| **Operational Overhead** | Low (reuses Dapr sidecar) | Medium–High | High | Medium–High |
+| **State Backend** | Redis, PostgreSQL, DynamoDB, Cosmos DB | Cassandra, MySQL, PostgreSQL | Cassandra or MySQL | Embedded RocksDB |
+| **Best Fit** | Short-to-medium sagas inside Dapr-managed K8s | Long-running complex workflows & strict replay tooling | Legacy hyperscale Uber-style fleets | BPMN-driven enterprise orchestration |
+
+*(For a deeper look at compensation stacks and deterministic worker invariants on Temporal, see [Temporal Saga Pattern in Go](/posts/temporal-saga-pattern-golang-distributed-transactions-guide/).)*
+
+---
+
 ## Frequently Asked Questions
 
-### What is the difference between Dapr Workflow and Dapr Pub/Sub for Sagas?
-Dapr Pub/Sub implements choreography-based Sagas: services react to events independently, with no central coordinator. Dapr Workflow implements orchestration-based Sagas: a single orchestrator function explicitly calls each step and manages compensation. Workflow provides better observability (centralized history log), simpler compensation logic, and durable state — but introduces a coordinator as a new dependency.
+{{< faq q="What is the difference between Dapr Workflow and Dapr Pub/Sub for Sagas?" >}}
+Dapr Pub/Sub implements choreography-based Sagas: services react to events independently without a central coordinator. Dapr Workflow implements orchestration-based Sagas: a single orchestrator function explicitly calls each step and manages LIFO compensation. Workflow centralizes history and error handling, at the cost of introducing a coordinator dependency.
+{{< /faq >}}
 
-### How does Dapr Workflow handle failures and retries?
-Dapr Workflow supports per-activity retry policies with configurable max attempts, initial interval, backoff coefficient, and max interval. Activities that fail are retried according to their policy before the orchestrator receives the error. Activity functions must be idempotent to handle retries safely — using an external transaction ID as an idempotency key in the database is the standard pattern.
+{{< faq q="How does Dapr Workflow handle failures and retries?" >}}
+Dapr Workflow supports per-activity retry policies with configurable max attempts, initial interval, backoff coefficient, and max interval. Activities that fail are retried before the orchestrator receives the error. Every activity must be idempotent — checking an external transaction ID in the database inside the same transaction prevents double debits during retries.
+{{< /faq >}}
 
-### Is Dapr Workflow production-ready?
-Dapr Workflow (based on the Durable Task Framework) reached stable status in Dapr v1.12 (mid-2024). The Go SDK has stable workflow APIs from v1.11. Production considerations: choose a reliable backend (Redis Cluster or PostgreSQL via the dapr-workflow-backend component) for workflow state storage, and monitor the Dapr sidecar resource consumption under high workflow throughput.
+{{< faq q="Is Dapr Workflow production-ready?" >}}
+Dapr Workflow (built on the Durable Task Framework) reached stable status in Dapr v1.12, with Go SDK support evolving from v1.11 onward. Run it against a persistent, replicated backend (Redis Cluster or PostgreSQL via the workflow backend component), pin the `go-sdk` version in `go.mod`, and monitor sidecar memory under concurrent workflow load.
+{{< /faq >}}
 
-For the observability layer on top of these workflows — how to propagate W3C trace context through Kafka headers, configure tail-based sampling, and redact PII at the OTel Collector — see [Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/). For a thorough overview of the entire production stack, see the [Go Microservices Architecture: Production Guide](/posts/go-microservices/).
+{{< faq q="How should teams version in-flight Dapr workflows without breaking determinism?" >}}
+Changing the sequence of activity calls inside a running workflow definition breaks deterministic replay. Register new logic under a versioned workflow name (for example `FundTransferWorkflow_v2`), keep the v1 definition registered until existing instances finish, and route new requests to v2.
+{{< /faq >}}
+
+{{< faq q="Why must compensating transactions be appended to the ledger rather than deleting rows?" >}}
+Deleting a failed debit row breaks auditability and makes T+1 clearing reconciliation unreliable. Recording an explicit reversal entry with a composite idempotency key (`TransactionID + ":compensate"`) and a reference to the original transaction preserves an immutable double-entry trail and prevents double refunds on retry.
+{{< /faq >}}
+
+For the observability layer on top of these workflows — W3C trace context propagation, tail-based sampling, and PII redaction — see [Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/). For the broader stack, see [Go Microservices Architecture: Production Guide](/posts/go-microservices/).
 
 {{< author-cta >}}
 

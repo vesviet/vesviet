@@ -1,6 +1,6 @@
 # Vesviet Content Index (tanhdev.com)
 
-> Snapshot date: 2026-12-30 · Branch `main` · Total content files: **402** (~1,227,388 body words)
+> Snapshot date: 2026-12-30 · Branch `main` · Total content files: **402** (~1,217,964 raw words)
 
 > Site: Hugo + PaperMod, `en` default, canonical host `https://tanhdev.com/`
 > English flagship portfolio. Regenerate this index after every batch upgrade.
@@ -9,7 +9,7 @@
 
 | Section | Files | Notes |
 |---|---|---|
-| `content/posts/` | 70 | 69 published + 1 `_index.md` (~234,157 body words); 100% 1:1 twin parity with `learn`; **41/69 (59.4%)** certified 7/7 2027 SOTA (10/10 Anchor Pillar Hubs certified) |
+| `content/posts/` | 70 | 69 published + 1 `_index.md` (~234,157 body words); 100% 1:1 twin parity with `learn`; **46/69 (66.7%)** certified 7/7 2027 SOTA (10/10 Anchor Pillar Hubs certified) |
 | `content/series/` | 252 | 25 series; 226 chapters + 25 series `_index.md` + 1 parent `_index.md` (~758,083 body words); **162/226** strict 7/7 SOTA |
 | `content/radar/` | 56 | 46 radar editions (2026-04 → 2026-12) + 9 monthly `_index.md` + 1 parent `_index.md` (~219,767 body words); **27/46** strict 7/7 SOTA (100% of 2026-09 → 2026-12) |
 | `content/categories/` | 16 | 15 categories + 1 parent `_index.md` (~4,492 body words) |
@@ -277,4 +277,8 @@ Synchronized twins:
     - Upgraded 5 Tier-2 Go runtime, concurrency, frameworks, and gRPC twin pairs (10 markdown files) to strict **7/7 Twin SOTA**: `goroutine-leak-detection-production-golang.md`, `modern-golang-123-124-high-performance-zero-alloc-gc-tuning.md`, `go-126-green-tea-gc-cgo-performance-guide.md`, `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md`, `golang-grpc-microservices-production-guide.md`.
     - Updated `testing/synctest` to Go 1.25+ `synctest.Test`, removed deprecated `grpc.Dial` prose references and unused `"fmt"` import, expanded `vesviet/go-126-green-tea-gc-cgo-performance-guide.md` (`22.05 KB / 3,224w`) with `runtime/metrics`, batched CGO, `benchstat`, and Go 1.27 / `govulncheck@v1.1.4` notes; converted raw H3 FAQs to `{{< faq >}}` shortcodes; replaced ASCII diagrams with Mermaid; enriched Kratos v2.9 + Dapr 1.15 and gRPC vs. REST benchmark telemetry; scrubbed robotic headings and clichés.
     - Raised strict 7/7 Twin SOTA standalone compliance from **36/69 (52.2%)** to **41/69 (59.4%)** (`28` remaining in Batches 12–17).
+26. **Batch 12 Standalone Posts Upgrade & Editorial Cleanup (2026-12-30) [RESOLVED ✅]:**
+    - Upgraded 5 Tier-2 event-driven, NATS JetStream, Dapr, and modular monolith twin pairs (10 markdown files) to strict **7/7 Twin SOTA** (updated `lastmod` across all 10 files): `building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs.md`, `dapr-workflow-saga-orchestration-guide.md`, `dapr-state-store-consistency-tradeoffs.md`, `mastering-event-driven-architecture-dapr.md`, `microservices-delusion-why-golang-modular-monolith-is-the-destination.md`.
+    - Fixed real Go/YAML defects (out-of-scope `err` and missing `defer ticker.Stop()` in `dapr-workflow`, unused imports across Dapr/modular-monolith snippets, deprecated `go-redis/v8` → `v9`, invalid `secretKeyRef` YAML in `mastering-event-driven-architecture-dapr.md`, broken link `/series/modular-monolith-architecture/part-6-migration-playbook/` and duplicate Related Reading bullet), added Go 1.25+ OCC ETag retry helper in EN `dapr-state-store`, converted raw H3 FAQs to `{{< faq >}}`, replaced ASCII box art with Mermaid diagrams, standardized `author: "Lê Tuấn Anh"`, and scrubbed AI clichés/hyperbole.
+    - Raised strict 7/7 Twin SOTA standalone compliance from **41/69 (59.4%)** to **46/69 (66.7%)** (`23` remaining in Batches 13–17).
 
