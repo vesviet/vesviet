@@ -1,7 +1,7 @@
 ---
 title: "tanhdev Reading Map — Production Go & AI Architecture"
 date: "2026-07-07T10:00:00+07:00"
-lastmod: "2026-12-19T12:15:00+07:00"
+lastmod: "2026-12-30T21:50:00+07:00"
 draft: false
 description: "Curated reading map of production-grade technical essays on Go microservices, AI systems, e-commerce modernization, platform operations, and architecture."
 author: "Lê Tuấn Anh"
@@ -96,6 +96,7 @@ The articles listed below represent the recommended sequential reading path for 
 - [Magento AI Integration: Modernize Without Rebuilding](/series/magento-migration-vietnam/magento-ai-integration-strategy-architecture/)
 - [Deconstructing the Ecosystem: Service Details by Domain](/series/magento-migration-vietnam/deconstructing-ecommerce-service-details-domain/)
 - [Composable Banking Architecture: From Monolith to Modular Core](/posts/composable-banking-architecture/)
+- [B2B E-Commerce Operating Models: Vietnam vs. Global](/posts/b2b-ecommerce-operating-models-vietnam-vs-global/)
 - [Laravel in the AI Era: 10 Predictions for 2028](/posts/the-future-of-laravel-development-in-ai-era/)
 - **Composable Commerce Migration Blueprint (Full EN Series)**: [Part 0: Executive Summary](/series/composable-commerce-migration/part-0-executive-summary/) | [Part 1: DDD Bounded Contexts](/series/composable-commerce-migration/part-1-ddd-bounded-contexts/) | [Part 2: Rush Monorepo](/series/composable-commerce-migration/part-2-rush-monorepo/) | [Part 3: Golang Kratos](/series/composable-commerce-migration/part-3-golang-kratos/) | [Part 4: gRPC & REST Gateway](/series/composable-commerce-migration/part-4-grpc-rest-gateway/) | [Part 5: EAV Schema Migration](/series/composable-commerce-migration/part-5-eav-schema-migration/) | [Part 6: Strangler Fig Read-Only](/series/composable-commerce-migration/part-6-phase1-strangler-fig/) | [Part 7: Dual-Write with Dapr PubSub](/series/composable-commerce-migration/part-7-phase2-dual-write/) | [Part 8: Full Cutover Zero-Downtime](/series/composable-commerce-migration/part-8-phase3-full-cutover/) | [Part 9: Transactional Outbox & Sagas](/series/composable-commerce-migration/part-9-outbox-saga/) | [Part 10: 24 ADR Walkthrough](/series/composable-commerce-migration/part-10-adr-walkthrough/)
 
