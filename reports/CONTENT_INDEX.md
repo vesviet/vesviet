@@ -1,6 +1,6 @@
 # Vesviet Content Index (tanhdev.com)
 
-> Snapshot date: 2026-12-13 · Branch `main` · Total content files: **399** (~1,150,000 words)
+> Snapshot date: 2026-12-30 · Branch `main` · Total content files: **402** (~1,227,764 body words)
 
 > Site: Hugo + PaperMod, `en` default, canonical host `https://tanhdev.com/`
 > English flagship portfolio. Regenerate this index after every batch upgrade.
@@ -9,12 +9,12 @@
 
 | Section | Files | Notes |
 |---|---|---|
-| `content/posts/` | 68 | 68 with Answer-first (100.0%); 19 standalone posts upgraded to 2027 SOTA Masterclass with 100-round deep research dossiers & flagship case study (Anchor Pillar Hub #1 `go-microservices.md`, 10/10 Anchor Pillar Hubs SOTA certified, Flagship Post `black-october-2026` SOTA certified) |
-| `content/series/` | 252 | 25 series; 226 chapters + 25 series `_index.md` + 1 parent `_index.md` (~692,166 words); 100% Answer-first |
-| `content/radar/` | 55 | 45 radar editions (2026-04 → 2026-12) + 9 monthly `_index.md` + 1 parent `_index.md` (~185,000 words) |
-| `content/categories/` | 16 | ai, architecture, backend, cloudflare, database, devops, e-commerce, engineering, fintech, golang, kubernetes, microservices, observability, payments, tech-radar + parent `_index.md` (~636 words) |
-| Root pages | 7 | `about`, `hire`, `legal-notice`, `privacy-policy`, `privacy-policy-markpdf`, `reading-map`, `terms-of-service` (~7,281 words) |
-| `reports/` | 584 | 250 research JSON dossiers, 251 research MD docs + audits, series content indexes, 33 knowledge cards, GSC audit & Master Remediation Plan 2026-10-08 |
+| `content/posts/` | 70 | 69 published + 1 `_index.md` (~234,533 body words); 100% 1:1 twin parity with `learn`; **31/69 (44.9%)** certified 7/7 2027 SOTA (10/10 Anchor Pillar Hubs certified) |
+| `content/series/` | 252 | 25 series; 226 chapters + 25 series `_index.md` + 1 parent `_index.md` (~758,083 body words); **162/226** strict 7/7 SOTA |
+| `content/radar/` | 56 | 46 radar editions (2026-04 → 2026-12) + 9 monthly `_index.md` + 1 parent `_index.md` (~219,767 body words); **27/46** strict 7/7 SOTA (100% of 2026-09 → 2026-12) |
+| `content/categories/` | 16 | 15 categories + 1 parent `_index.md` (~4,492 body words) |
+| Root pages | 8 | `about`, `hire`, `legal-notice`, `privacy-policy`, `privacy-policy-markpdf`, `privacy-policy-marktable`, `reading-map`, `terms-of-service` (~10,889 body words) |
+| `reports/` | 653 | 4 active root files (`CONTENT_INDEX.md`, `KNOWLEDGE_INDEX.md`, `posts-corpus-audit-2026-12-30.md`, `legacy-posts-upgrade-plan-2026-12-30.md`), 43 knowledge cards, 263 JSON dossiers, 264 MD dossiers, historical audits |
 
 ## Anchor Pillar Hubs (link topology backbone)
 
@@ -61,7 +61,7 @@ The 10 hubs from `agent-skills/overlays/vesviet-content/rules/link-topology.md` 
 | `ai-code-review-vibe-coding` | 7 | AI code review & vibe coding governance — 2027 SOTA Masterclass (Multi-Agent PR Review Pipeline, AST Graph Indexing, Context Engineering, Empirical Defect Taxonomy, MCP Dynamic Sandboxing, AI Supply Chain Security, Semgrep Guardrails; 1:1 twin parity, 700 research rounds, 100% 8-gate compliant) | Complete (`2026-09-14`) |
 | `agentic-system-architecture` | 7 | Multi-agent system architecture & orchestration — 2027 SOTA Masterclass (Hierarchical Orchestrator, P2P Agentic Mesh, Semantic Memory Systems, MCP Dynamic Tool Calling, AgentOps OpenTelemetry, LLM-as-Judge Evals, Human-in-the-Loop Governance; 1:1 twin parity, 700 research rounds, 100% 8-gate compliant) | Complete (`2026-09-14`) |
 
-## Radar Editions (Tech Radar - 45 editions, 55 files)
+## Radar Editions (Tech Radar - 46 editions, 56 files)
 
 | Month | Editions | Highlights |
 |---|---|---|
@@ -73,12 +73,17 @@ The 10 hubs from `agent-skills/overlays/vesviet-content/rules/link-topology.md` 
 | 2026-09 | 6 | WASI 0.3 component model/wasmtime, **MCP 2.0 agentic mesh (2026-09-08)**, **DeepSeek-V3 MLA (2026-09-16, Published)**, SGLang EAGLE-2 (2026-09-23), Disaggregated Prefill-Decode (2026-09-26), **vLLM v1 Production KV Cache (2026-09-30)** |
 | 2026-10 | 4 | **Cilium 1.17 & Tetragon 1.4 (2026-10-02)**, **Kratos v2.9 & Dapr 1.15 (2026-10-05)**, **Autonomous Agent Swarms (2026-10-22)**, **PHP2Shell Zend Engine SRE Remediation (2026-10-23)** |
 | 2026-11 | 6 | **Agentic Memory Architecture (2026-11-01)**, **MCP Stateless HTTP & A2A v1.0.1 (2026-11-07)**, **Composable Banking 50K TPS Ledger (2026-11-10)**, **Go URGENT & KV-Cache Digest (2026-11-12)**, **PostgreSQL 19 GA Upgrade Guide (2026-11-19)**, **PG19 & AAIF Weekly Digest (2026-11-19)** |
-| 2026-12 | 5 | **SGLang 1.0 Rust Router vs vLLM (2026-12-04)**, **AWS re:Invent 2026 Nitro & EKS/ECS (2026-12-06)**, **Kubernetes 1.38 GA & Cilium 1.19 (2026-12-11)**, **EU AI Act C2PA & Cloudflare Agents (2026-12-12)**, **Go 1.27.5 Security & UUIDv7 (2026-12-13)** |
+| 2026-12 | 6 | **SGLang 1.0 Rust Router vs vLLM (2026-12-04)**, **AWS re:Invent 2026 Nitro & EKS/ECS (2026-12-06)**, **Kubernetes 1.38 GA & Cilium 1.19 (2026-12-11)**, **EU AI Act C2PA & Cloudflare Agents (2026-12-12)**, **Go 1.27.5 Security & UUIDv7 (2026-12-13)**, **AI Exploit Chains, 30h Secrets Breach, MCP Drift & JWT Hardening (2026-12-25)** |
 
 ## Recent Upgrade Campaigns
 
 | Date / Commit | Campaign |
 |---|---|
+| `2026-12-30` | **Batch 9 Standalone Posts 2027 SOTA Polish (6 Twin Pairs / 12 Files)**: Upgraded `deploying-autonomous-ai-swarm-openclaw-litellm.md`, `mysql-horizontal-scaling.md`, `golang-pprof-profiling-memory-cpu-tutorial.md`, `urban-canyon-gps-multipath-map-matching-architecture.md`, `graphrag-vs-naive-rag-enterprise-guide.md`, and `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` to strict **7/7 Twin SOTA**, raising standalone compliance from **25/69 (36.2%)** to **31/69 (44.9%)** (38 remaining in Batches 10–17). |
+| `2026-12-30` | **Full Corpus Re-Index, Live 7-Gate Audit & 2027 SOTA Master Upgrade Plan**: Re-indexed all 402 content files (~1,227,764 body words), archived superseded October audits/GSC reports, published live `posts-corpus-audit-2026-12-30.md` (25/69 posts, 162/226 series chapters, 27/46 radar editions strict 7/7) and `legacy-posts-upgrade-plan-2026-12-30.md` (Batches 9–17 roadmap for 44 remaining posts + 25-series remediation + Radar triage). |
+| `2026-12-29` | **SEO Crawl Budget Hardening (`3fd5085`)**: Rendered post footer tags as non-link chips to preserve crawl budget. |
+| `2026-12-25` | **Tech Radar Dec 25 Edition & Hugo 0.173+ Compatibility (`6f7d974`, `c5b69d7`, `35efc84`)**: Published `radar-2026-12-25-ai-exploit-chains-secrets-breach-mcp-jwt-hardening.md`, replaced removed Hugo fields (`LanguageDirection`, `LanguageCode`, `Params.draft`, guarded `Paginator`), optimized Linux cheat sheet CTR and cleared Ahrefs meta/hreflang warnings. |
+| `2026-12-19` | **Linux Commands Cheat Sheet & Content Hardening (`b5e6f4d`, `83b55b7`, `5c52a37`, `db92cce`, `9075ad9`)**: Added `posts/linux-commands-cheat-sheet.md` and `posts/_index.md`, hardened LeaseInVietnam Go code/DDL and OpenClaw+LiteLLM swarm Redis lease config, added 301 taxonomy redirects and updated `reading-map.md`. |
 | `2026-10-31` | **2027 SOTA Masterclass Flagship Case Study: Architecting Enterprise Agent Skills Pack (A2A 1.0 Protocols, Context Engineering & Fail-Closed Multi-Agent Governance)**: Bilingual twin publication across `vesviet` (>5,500w, 48.64 KB) and `learn` (>8,200w, 60.55 KB), atomic Answer-first 48–62w, 4-layer KV cache optimization, A2A 1.0 JSON-RPC 2.0 / SSE contract-first protocols, Pydantic v2 fail-closed policy engine, OWASP ASI01–10 security across 39 principal engineering roles, SOTA knowledge card `agent-skills-architecture.md` (<15 KB, 100% SHA-256 bitwise twin parity), 100% 7-gate SOTA compliant. |
 | `2026-10-23` | **2027 SOTA Masterclass Series Upgrade: Architectural Trade-offs & Tech Showdowns Part 11 (CSR vs. SSR in Modern AI Era, 100 rounds deep research)**: Twin publication across `vesviet` and `learn` (1:1 twin parity, English flagship >2,500w and >20.5 KB, Vietnamese twin >2,500w, atomic Answer-first 48–62w, React 19 RSC / Next.js 15 Streaming PPR / Vercel AI SDK / WebMCP implementations, 100-round Draft202012 JSON dossier with bitwise twin parity, zero links to learn on vesviet, reciprocal English badge on learn, series hub Wave 5 updated, 100% automated test harness passing). |
 | `2026-10-23` | **2027 SOTA Masterclass Tech Radar Upgrade: PHP2Shell (CVE-2026-109618 & CVE-2026-109619) Zend Engine SRE Remediation (100 rounds deep research)**: Twin publication across `vesviet` and `learn` (1:1 twin parity, English flagship >2,500w and >20.5 KB, Vietnamese twin >2,500w, atomic Answer-first 48–62w, production C / Zend Engine memory model / FastCGI / Tetragon SRE configs, 100-round Draft202012 JSON dossier with bitwise twin parity, zero links to learn on vesviet, reciprocal English badge on learn, October 2026 radar matrix and root indexes synchronized, 100% automated test harness passing). |
@@ -138,16 +143,16 @@ Synchronized twins:
 - `ai-driven-engineer` (11 chapters, 2027 SOTA Masterclass)
 - `ai-driven-playbook` (14 chapters)
 
-## Compliance Snapshot
+## Compliance Snapshot (Live 2026-12-30 Audit)
 
 | Gate | Metric | Status |
 |---|---|---|
-| **Answer-first Block** | 66/66 posts (100.0%), 226/226 series chapters have Answer-first | 100% compliant with standard blockquote (48–62w) |
-| **Mermaid Diagrams** | 983 diagram blocks across 335 files (54 posts, 243 series chapters, 38 radar) | 100% valid syntax; 100% with `mermaid: true` frontmatter |
-| **Quantitative Depth** | 59/66 posts (89.4%), 140/225 series chapters (62%) contain benchmark tables | SOTA chapters maintain ≥3 verifiable data points per 500w |
-| **Masterclass Scale** | 54/67 posts (80.6%) >2,500w & >20KB; 18/67 posts (26.9%) 7/7 SOTA Certified; 10/10 (100.0%) Anchor Pillar Hubs SOTA Certified; 199/221 series chapters (90.0%) | 100% of upgraded posts and series exceed masterclass bar |
-| **Broken Internal Links** | 0 broken links (AST crawler verified over 129,456 internal links) | 100% route integrity |
-| **Reverse Authority Links** | 42 contextual links normalized to standardized badges | 0 contextual anchor leakage |
+| **Standalone Posts 7/7 SOTA** | **31/69 (44.9%)** certified 7/7 on both repos (G1: 51/69, G2: 36/69, G3: 32/69, G4: 47/69, G5: 45/69, G6: 67/69, G7: 56/69) | 38 posts queued in Batches 10–17; Batch 9 complete (`legacy-posts-upgrade-plan-2026-12-30.md`) |
+| **Series Corpus 7/7 SOTA** | **162/226** chapters pass strict 7/7 (`composable-commerce-migration` & `magento-migration-vietnam` are legacy baselines; others need targeted G2/G3/G4/G6/G7 fixes) | Detailed in `posts-corpus-audit-2026-12-30.md` §4 |
+| **Tech Radar 7/7 SOTA** | **27/46** editions pass strict 7/7 (**100%** of `2026-09` → `2026-12`, 5/7 of `2026-08`) | `2026-04` → `2026-07` triaged as historical archive |
+| **Anchor Pillar Hubs** | **10/10 (100.0%)** certified (8 technical posts 7/7 + 2 root hubs) | Backbone topology preserved |
+| **Knowledge Base Parity** | **43/43** knowledge cards (< 15 KB) with 100% SHA-256 twin parity | Verified by `verify_knowledge_base_sota.py` (6/6 PASS) |
+| **Reports Root Hygiene** | Exactly **4 active files** in `vesviet/reports/` | Compliant with ≤ 5 rule |
 
 ## Remediation Log (All Resolved ✅)
 
@@ -258,4 +263,8 @@ Synchronized twins:
     - Upgraded homepage bento grid (section_works.html) with AI & Agentic filter tab and flagship bento card.
     - Upgraded playbooks track (section_playbooks.html) with Track E: AI-Native SDLC & Multi-Agent Engineering.
     - Re-synchronized master content inventory to 384 files (67 posts) on vesviet and 444 files (87 posts) on learn.
+23. **Batch 9 Standalone Posts 2027 SOTA Polish (2026-12-30) [RESOLVED ✅]:**
+    - Upgraded 6 Tier-1 quick-win twin post pairs (12 markdown files across `vesviet` & `learn`) to 7/7 strict 2027 SOTA compliance: `deploying-autonomous-ai-swarm-openclaw-litellm.md`, `mysql-horizontal-scaling.md`, `golang-pprof-profiling-memory-cpu-tutorial.md`, `urban-canyon-gps-multipath-map-matching-architecture.md`, `graphrag-vs-naive-rag-enterprise-guide.md`, `beyond-quick-commerce-15-second-customer-intelligence-architecture.md`.
+    - Added G3 Prerequisite callouts (`vesviet` & `learn`), G7 Anchor Pillar links (`vesviet`), tuned `graphrag-vs-naive-rag-enterprise-guide.md` EN Answer-first to 51 words (blockquote), standardized `Điều kiện tiên quyết:` in `learn/golang-pprof-profiling-memory-cpu-tutorial.md`, and replaced unsupported `timeline` Mermaid with valid `flowchart LR` in `learn/beyond-quick-commerce-15-second-customer-intelligence-architecture.md`.
+    - Raised strict 7/7 Twin SOTA standalone compliance from **25/69 (36.2%)** to **31/69 (44.9%)** (`38` remaining in Batches 10–17).
 

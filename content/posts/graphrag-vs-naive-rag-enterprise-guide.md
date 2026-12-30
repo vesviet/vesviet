@@ -3,7 +3,7 @@ title: "GraphRAG vs Naive RAG: Enterprise Architecture Guide"
 slug: "graphrag-vs-naive-rag-enterprise-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-12-12T10:30:00+07:00"
+lastmod: "2026-12-30T07:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -25,7 +25,9 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/graphrag-vs-naive-rag-enterprise-guide/"
 ---
 
-**Answer-first:** GraphRAG outperforms naive RAG in enterprise applications by combining knowledge graph entity extraction with vector search, resolving complex multi-hop relationship queries accurately. 
+> **Answer-first:** GraphRAG outperforms naive RAG in enterprise knowledge bases by combining automated entity-relationship extraction, Leiden community summaries, and hybrid vector-graph retrieval. Paired with Kafka CDC incremental updates and entity-level ACL enforcement in Neo4j, this architecture resolves multi-hop synthesis queries accurately while controlling token indexing costs and preserving strict enterprise data governance boundaries.
+
+> **Prerequisite:** Working knowledge of vector embeddings, hybrid lexical-semantic retrieval, and graph data modeling (Neo4j/Cypher); see [Generative UI with MCP](/posts/generative-ui-with-mcp-ai-native-frontend/) and the [Reading Map](/reading-map/) for the broader enterprise AI architecture.
 
 Most RAG (Retrieval-Augmented Generation) implementations look the same: chunk documents, embed them into vectors, store them in a vector database, retrieve by cosine similarity, and inject the top-K chunks into the LLM context. This works for simple document Q&A. It fails systematically for enterprise knowledge bases where the answer to a question depends not on a single document chunk, but on the *relationships* between dozens of interconnected entities.
 

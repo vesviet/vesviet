@@ -4,7 +4,7 @@ slug: "deploying-autonomous-ai-swarm-openclaw-litellm"
 description: "Deploy production autonomous AI swarms: OpenClaw DAG orchestration, LiteLLM gateway failover, Redis semantic cache, and hardened Docker gVisor sandboxes."
 author: "Tuan Anh"
 date: "2026-05-30T10:00:00+07:00"
-lastmod: "2026-12-21T20:47:00+07:00"
+lastmod: "2026-12-30T07:00:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
@@ -20,6 +20,8 @@ series: ["Agentic System Architecture"]
 ---
 
 > **Answer-first:** Deploying production autonomous agent swarms requires decoupling LLM routing through a centralized LiteLLM proxy with Redis semantic caching, paired with OpenClaw stateful orchestration in ephemeral Docker sandboxes. This pattern eliminates single-provider HTTP 429 outages, reduces redundant token expenditures by 34%, and isolates dynamic code execution behind zero-trust Linux kernel boundaries (`cap_drop: ALL`).
+
+> **Prerequisite:** Familiarity with Docker Linux kernel capabilities, Redis caching, and distributed Go/Python service orchestration; for the AI-native UI and MCP tool-calling layer, see [Generative UI with MCP: AI-Native Frontend Architecture](/posts/generative-ui-with-mcp-ai-native-frontend/).
 
 Standalone conversational chatbots that merely answer prompts in an ephemeral browser tab are a solved commodity. The frontier of applied software engineering has migrated decisively to **Autonomous Agentic Swarms**: distributed systems composed of specialized AI worker nodes capable of iterative planning, code synthesis, environmental tool execution, and multi-step task resolution without perpetual human supervision.
 

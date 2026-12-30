@@ -3,7 +3,7 @@ title: "GPS Map Matching for Urban Canyon Noise: HMM & Kafka"
 slug: "urban-canyon-gps-multipath-map-matching-architecture"
 author: "Tuan Anh"
 date: "2026-08-12T20:30:00+07:00"
-lastmod: "2026-09-06T15:55:00+07:00"
+lastmod: "2026-12-30T07:00:00+07:00"
 draft: false
 canonicalURL: "https://tanhdev.com/posts/urban-canyon-gps-multipath-map-matching-architecture/"
 categories: ["Architecture", "Backend", "E-Commerce"]
@@ -21,6 +21,8 @@ series: ["Logistics Operations Systems"]
 ---
 
 > **Answer-first:** Eliminating urban canyon GPS multipath drift and false dispatch alerts requires streaming noisy IoT coordinates into Kafka temporal sliding windows and executing topological Hidden Markov Model (HMM) map matching via the Viterbi algorithm. Coupled with custom OSRM road graph snapping, this architecture restricts candidate projections to valid topology and achieves sub-15ms matching latencies.
+
+> **Prerequisite:** Familiarity with Kafka stream partitioning, road-network graph routing, and probabilistic state estimation; for the underlying routing engine comparison, read [OSRM vs GraphHopper Architecture Comparison](/posts/osrm-vs-graphhopper-architecture-comparison/) or browse the [Reading Map](/reading-map/).
 
 At 11:15 PM, an urgent incident ticket was escalated by the operations control center of our third-party logistics (3PL) partner:
 

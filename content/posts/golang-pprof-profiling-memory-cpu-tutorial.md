@@ -3,7 +3,7 @@ title: "Go pprof CPU & Memory Profiling: The Production Guide"
 slug: "golang-pprof-profiling-memory-cpu-tutorial"
 author: "Tuan Anh"
 date: "2026-06-02T08:00:00+07:00"
-lastmod: "2026-09-06T15:55:00+07:00"
+lastmod: "2026-12-30T07:00:00+07:00"
 draft: false
 mermaid: true
 description: "Master Go pprof in production: CPU flame graphs, heap memory escape analysis, mutex contention, continuous Pyroscope profiling, and runtime internals."
@@ -30,6 +30,8 @@ series: ["Go Production Performance & Architecture"]
 ---
 
 > **Answer-first:** Diagnosing production Go CPU spikes and OOM container kills requires serving `net/http/pprof` endpoints over a dedicated, internal diagnostic port isolated from public traffic. By capturing 30-second CPU sampling profiles and comparing `inuse_space` against `alloc_space` heap snapshots, architects identify unreleased pointer retention, eliminate GC allocation churn, and maintain <1% profiling overhead under high load.
+
+> **Prerequisite:** Production experience with Go 1.25+ concurrency primitives, garbage collection basics, and Kubernetes pod resource limits; see the [Go Microservices Architecture Hub](/posts/go-microservices/) and [Goroutine Leak Detection in Production Go](/posts/goroutine-leak-detection-production-golang/) for service-level context.
 
 When a mission-critical Go microservice in Kubernetes suddenly spikes to 95% CPU utilization, latency degrades from 15ms to 800ms, or pods are repeatedly terminated by the Linux kernel OOM (Out-Of-Memory) killer, guessing root causes by inspecting source code is an exercise in futility. In high-concurrency systems, intuition fails. You need empirical, low-overhead runtime telemetry.
 

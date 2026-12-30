@@ -3,7 +3,7 @@ title: "Vitess vs GORM Sharding: MySQL Write Scaling in Go"
 slug: "mysql-horizontal-scaling"
 author: "Tuan Anh"
 date: "2026-06-01T15:10:00+07:00"
-lastmod: "2026-09-06T15:55:00+07:00"
+lastmod: "2026-12-30T07:00:00+07:00"
 draft: false
 mermaid: true
 canonicalURL: "https://tanhdev.com/posts/mysql-horizontal-scaling/"
@@ -30,6 +30,8 @@ series: ["Database Scaling & Architecture"]
 ---
 
 > **Answer-first:** Scaling MySQL writes beyond the 12,000 TPS single-primary InnoDB fsync ceiling mandates choosing between middleware clustering (Vitess) or application-layer routing (GORM Sharding). Vitess provides transparent SQL scatter-gather and zero-downtime VReplication resharding at the cost of operational proxy overhead, whereas GORM Sharding achieves zero-proxy microsecond execution bounds at the expense of rigid schema partitioning.
+
+> **Prerequisite:** Working knowledge of MySQL 8.4 InnoDB B+Tree clustered indexes, binlog replication, and Go database drivers; for end-to-end transactional scale context, see [Architecting a 21-Service Composable E-Commerce Platform in Golang & DDD](/posts/architecting-21-service-ecommerce-golang-ddd/) and [Alipay Double 11 Architecture: 610,000 TPS](/posts/alipay-double-11-architecture-tps/).
 
 When an engineering organization scales beyond millions of active transactions, a monolithic relational database instance inevitably becomes the single biggest systemic bottleneck in the entire software architecture. While read traffic can be scaled horizontally almost indefinitely by attaching read replicas behind a load-balancing proxy like ProxySQL, **write traffic hits an unyielding physical ceiling on a single MySQL Primary instance**.
 
