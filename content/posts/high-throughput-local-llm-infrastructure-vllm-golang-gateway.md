@@ -3,10 +3,11 @@ title: "High-Throughput Local LLM Gateway: Go & vLLM Blueprint"
 slug: "high-throughput-local-llm-infrastructure-vllm-golang-gateway"
 author: "Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-08-23T08:30:00+07:00"
+lastmod: "2026-12-30T17:30:00+07:00"
 draft: false
+mermaid: true
 description: "Architect a high-throughput distributed Go API Gateway for vLLM clusters with PagedAttention, Prefill-Decode disaggregation, and GPU VRAM sizing formulas."
-summary: "High-throughput local LLM architecture guide combining vLLM PagedAttention virtual memory, Prefill-Decode disaggregation over RoCE v2/NVLink, and a custom Go API Gateway with SHA256 prompt prefix context-affinity routing, zero-allocation SSE streaming, and 71% cost savings over SaaS APIs."
+summary: "Production blueprint for self-hosted LLM serving combining vLLM PagedAttention virtual memory, Prefill-Decode disaggregation over RoCE v2/NVLink, SGLang 1.0 router trade-offs, and a Go reverse proxy with SHA-256 prefix-affinity routing and unbuffered SSE streaming."
 keywords:
   - "vLLM"
   - "Golang"
@@ -16,6 +17,7 @@ keywords:
   - "Prefill-Decode Disaggregation"
   - "RoCE v2"
   - "NVLink"
+  - "SGLang"
 entities:
   - name: "vLLM"
     type: "Technology"
@@ -49,194 +51,138 @@ aliases:
   - /research/high-throughput-local-llm-infrastructure-vllm-golang-gateway/
 ---
 
-**Answer-first:** High-throughput local LLM infrastructure pairs vLLM continuous batching inference servers with a Go API gateway for dynamic request queuing, load balancing, and token rate limiting. 
+> **Answer-first:** Self-hosted LLM serving requires pairing vLLM PagedAttention inference nodes with a Go reverse proxy that hashes prompt prefixes to preserve warm KV-cache affinity. Separating compute-bound prefill from bandwidth-bound decode over 400Gbps RDMA, disabling response buffering with `FlushInterval = -1`, and enforcing FP8 KV caches cut P99 TTFT and lower serving costs at high daily token volumes.
 
-> **Key Takeaways**
-> - **PagedAttention Virtual Memory**: Eliminates 60%–80% GPU VRAM KV-cache fragmentation by splitting KV blocks into non-contiguous physical pages mapped via virtual page tables.
-> - **4.1x TTFT Latency Reduction**: SHA256 prompt prefix hashing in the Go API Gateway routes incoming requests to warm vLLM nodes holding pre-cached KV blocks.
-> - **Prefill-Decode (P/D) Disaggregation**: Decouples compute-heavy prompt prefills (NVIDIA H100) from memory-bandwidth-bound token decode iterations (NVIDIA L40S / H200) over 400Gbps RoCE v2 RDMA or NVLink interconnects.
-> - **Zero-Latency SSE Proxying**: Configures Go's `httputil.ReverseProxy` with `FlushInterval = -1` and `DisableCompression: true` to prevent Server-Sent Events token buffering.
-> - **71% TCO Cost Savings**: Operating self-hosted GPU clusters at >100M tokens/day reduces annual infrastructure costs from $1.12M (OpenAI SaaS) down to $319k.
+> **Prerequisite:** Familiarity with Go HTTP reverse proxies (`net/http/httputil`), Server-Sent Events (SSE), Kubernetes deployments, and basic transformer inference concepts (prefill, decode, and KV cache). For broader Go service patterns, review the [Go Microservices Architecture Hub](/posts/go-microservices/) and [AWS EKS vs ECS comparison](/posts/aws-eks-vs-ecs-comparison/).
 
----
-
-## Executive Summary & Architecture Overview
-
-Operating open-weight Large Language Models (e.g., Llama-3-70B, DeepSeek-R1, Mistral-Large) at enterprise scale (>20M to 500M+ tokens/day) introduces severe architectural and economic bottlenecks when relying solely on public SaaS APIs. While proprietary APIs provide simple HTTP interfaces, they present two main issues: runaway API expenditures that scale linearly with volume and strict data privacy/compliance boundaries that prohibit transmitting sensitive enterprise IP across public boundaries.
-
-However, transitioning to self-hosted GPU infrastructure presents significant operational challenges. Unoptimized GPU serving setups suffer from severe High Bandwidth Memory (HBM) KV-cache fragmentation (wasting 60% to 80% of available VRAM), head-of-line blocking during multi-thousand-token prompt prefills, and naive round-robin load balancing that destroys prompt prefix cache reuse across inference nodes.
-
-This guide presents an end-to-end blueprint for high-throughput local LLM serving. By combining **vLLM's PagedAttention virtual memory engine**, **Prefill-Decode (PD) Disaggregation**, and a custom **Context-Affinity Go API Gateway**, enterprise platform teams can achieve:
-
-1. **Up to 4.1x Reduction in Time-to-First-Token (TTFT)** through SHA256/Blake3 prompt prefix hashing that routes requests to warm vLLM nodes holding pre-cached KV blocks.
-2. **3.8x Higher Aggregate Token Throughput** by decoupling compute-bound prompt prefill workloads (NVIDIA H100) from memory-bandwidth-bound token decode streams (NVIDIA L40S / H200) via high-speed RDMA over RoCE v2 / NVLink interconnects.
-3. **Zero-Latency SSE Streaming** using Go's `httputil.ReverseProxy` configured with explicit flusher overrides (`FlushInterval = -1`), HTTP/2 transport optimizations, and zero-allocation memory buffer pools (`sync.Pool`).
-4. **71% Cost Reduction at Scale** over proprietary SaaS endpoints for workloads exceeding 100M tokens/day.
+> **Key numbers at a glance**
+> - **VRAM efficiency**: PagedAttention cuts KV-cache waste from 60%–80% down to under 4% using non-contiguous virtual memory blocks.
+> - **TTFT gain**: SHA-256 prompt-prefix hashing in the Go gateway reduces P99 TTFT by up to 4.1× when system prompts and agent context repeat across turns.
+> - **Prefill/Decode isolation**: Disaggregating compute-bound H100 prefill pools from L40S/H200 decode pools over 400Gbps RoCE v2 or NVLink removes ITL jitter spikes.
+> - **Unbuffered streaming**: `FlushInterval = -1` paired with `DisableCompression: true` keeps SSE token chunks flowing immediately.
+> - **Unit economics**: At 500M tokens/day, self-hosted GPU clusters reduce monthly spend from roughly \$93,750 (SaaS API pricing) to \$26,640 (2× 8× H100 nodes).
 
 ---
 
-## Section 1: Technical Architecture of Distributed vLLM & PagedAttention
+## Why Naive Self-Hosted LLM Deployments Stall
 
-### 1.1 The GPU VRAM Memory Fragmentation Problem
+Running open-weight models (`Llama-3-70B`, `DeepSeek-R1`, `Qwen2.5`, `Mistral-Large`) above 20M–500M tokens/day exposes two problems with public SaaS APIs: linear token spend that eats product margins, and compliance rules that block sensitive data from leaving your VPC.
 
-Traditional LLM serving frameworks allocated static, contiguous arrays in High Bandwidth Memory (HBM) for the Key-Value (KV) cache of every active request based on the model's maximum context window ($N_{\text{max}}$, e.g., 4,096 or 8,192 tokens).
+Yet standing up a cluster of `vllm` pods behind a plain round-robin LoadBalancer rarely delivers good latency on day one. Three failure modes show up almost immediately in production:
 
-This static pre-allocation creates two severe forms of memory inefficiency:
+1. **HBM KV-cache fragmentation**: Static pre-allocation wastes 60%–80% of GPU VRAM, pushing batch concurrency down to single digits per GPU.
+2. **Prefill head-of-line blocking**: A single 4,096-token prompt freezes ongoing decode streams for 200+ ms unless chunked prefill or disaggregation is enabled.
+3. **Cold prefix thrashing**: Round-robin routing scatters multi-turn agent requests across unrelated workers, forcing every node to recompute the same 2K–8K system prompt prefix.
 
-* **Internal Fragmentation**: If a prompt and generated output consume only 512 tokens out of a pre-allocated 4,096-token block, **87.5% of the reserved GPU VRAM sits completely unused** for the duration of the request.
-* **External Fragmentation**: Virtual memory allocations must be physically contiguous. As requests with variable prompt lengths complete at non-deterministic times, physical HBM becomes peppered with small free gaps. The GPU memory manager fails to allocate new incoming requests even when total unallocated VRAM is theoretically sufficient.
+Combining **vLLM PagedAttention**, **Prefill-Decode (P/D) disaggregation**, and a **prefix-affinity Go gateway** addresses all three bottlenecks at the layer where each actually lives.
 
-In production environments running 70B parameter models in FP16/FP8, static allocation caps per-GPU request concurrency to low single digits (2 to 4 active sequences), driving up GPU node requirements unnecessarily.
+---
 
-```
-Traditional Contiguous Memory Allocation (Static Pre-allocation):
-+-----------------------------------------------------------------------------------+
-| Request 1: [ Tokens 1-512 (Active) | Reserved Unused VRAM Memory (Wasted 87.5%) ]  | -> 4 GB Reserved
-+-----------------------------------------------------------------------------------+
-| Request 2: [ Tokens 1-1024 (Active)| Reserved Unused VRAM Memory (Wasted 75.0%) ]  | -> 4 GB Reserved
-+-----------------------------------------------------------------------------------+
+## PagedAttention, Continuous Batching, and P/D Disaggregation
 
-PagedAttention Dynamic Page Allocation (Virtual Page Tables):
-+---------------+  +---------------+  +---------------+  +---------------+
-| Frame 12 (HBM)|  | Frame 42 (HBM)|  | Frame 89 (HBM)|  | Frame 104(HBM)|
-| [16 Tokens]   |  | [16 Tokens]   |  | [16 Tokens]   |  | [16 Tokens]   |
-+---------------+  +---------------+  +---------------+  +---------------+
- (Physical blocks allocated dynamically on-demand; 0% internal fragmentation)
-```
+### GPU VRAM Fragmentation Under Static Allocation
 
-### 1.2 PagedAttention Mechanics & Virtual Page Tables
+Early inference servers allocated contiguous HBM buffers sized to the model's maximum sequence window (`N_max`, typically 4,096 or 8,192 tokens) for every incoming request:
 
-vLLM's **PagedAttention** adapts classic operating system paged virtual memory to GPU VRAM management:
+* **Internal fragmentation**: A 512-token request inside a 4,096-token reservation leaves **87.5% of that VRAM idle** until `<EOS>`.
+* **External fragmentation**: As variable-length sequences finish out of order, free HBM fractures into unusable gaps. New requests get queued or rejected even when total free memory is enough on paper.
 
-* **Logical Blocks**: The KV cache of a sequence is partitioned into fixed-size logical blocks (typically 16 or 32 tokens per block).
-* **Physical Blocks**: The GPU VRAM KV-cache pool is pre-allocated at startup as an array of physical block frames.
-* **Block Table (Virtual Page Table)**: Each request sequence maintains a `Block Table` mapping logical block indices $[0, 1, 2, \dots]$ to non-contiguous physical block addresses in GPU HBM.
+For 70B-parameter models, static contiguous buffers frequently cap concurrency at 2–4 active sequences per GPU, inflating hardware bills by 3×–5×.
+
+### Virtual Page Tables in vLLM PagedAttention
+
+PagedAttention borrows operating-system virtual memory paging for Key-Value tensors:
+
+* **Logical blocks**: Each sequence splits its KV cache into fixed-size blocks (usually 16 or 32 tokens per block).
+* **Physical blocks**: Startup reserves the remaining GPU HBM as a flat pool of physical block frames.
+* **Block table**: Each sequence tracks a mapping from logical indices to non-contiguous physical frames.
 
 $$\text{Logical Block Index} = \left\lfloor \frac{\text{Token Position}}{\text{Block Size}} \right\rfloor$$
 
 $$\text{Block Offset} = \text{Token Position} \pmod{\text{Block Size}}$$
 
-```
-Sequence Logical Blocks:
-[ Logical Block 0 ] ---> Physical Block 42
-[ Logical Block 1 ] ---> Physical Block 108
-[ Logical Block 2 ] ---> Physical Block 17
+```mermaid
+flowchart LR
+    subgraph Seq["Sequence Logical Blocks"]
+        L0["Logical Block 0 (Tokens 0-15)"]
+        L1["Logical Block 1 (Tokens 16-31)"]
+        L2["Logical Block 2 (Tokens 32-47)"]
+    end
 
-Block Table Structure:
-+---------------------+----------------------+-----------------------+
-| Logical Block Index | Physical Frame Address| Reference Count (CoW) |
-+---------------------+----------------------+-----------------------+
-|          0          |          42          |          2 (Shared)   |
-|          1          |         108          |          1            |
-|          2          |          17          |          1            |
-+---------------------+----------------------+-----------------------+
-```
+    subgraph BT["Block Table (Virtual Page Table)"]
+        T0["Idx 0 -> Frame 42 (ref=2, shared)"]
+        T1["Idx 1 -> Frame 108 (ref=1)"]
+        T2["Idx 2 -> Frame 17 (ref=1)"]
+    end
 
-#### Custom CUDA Attention Kernels
-Because physical KV blocks are non-contiguous in HBM, standard cuDNN or PyTorch scaled-dot-product attention kernels cannot execute matrix multiplications directly. vLLM utilizes custom CUDA kernels that accept the sequence `Block Table` tensor as a lookup parameter:
+    subgraph HBM["Physical GPU HBM Pool"]
+        P42["Frame 42 (16 tokens)"]
+        P108["Frame 108 (16 tokens)"]
+        P17["Frame 17 (16 tokens)"]
+    end
 
-1. During the attention computation, CUDA threads look up the physical block address in the sequence's block table.
-2. Key ($K$) and Value ($V$) tensors are gathered from scatter-allocated HBM addresses into fast GPU **Shared Memory (SRAM)**.
-3. Query ($Q$) vector products are computed against gathered KV tiles, achieving **>85% of peak HBM3 hardware bandwidth**.
-
-#### Reference Counting & Copy-on-Write (CoW)
-PagedAttention natively supports prompt sharing (parallel sampling $n > 1$, shared system prompts, agentic workflows). Multiple logical block tables point to the *same* physical block frame in HBM. A **Reference Count** tracks ownership; if a sequence mutates a shared block during token generation, vLLM performs a Copy-on-Write (CoW) allocation of a new physical block.
-
----
-
-### 1.3 Continuous Batching Engine & CUDA Execution
-
-Traditional static batching processes requests together and waits until *every* sequence in the batch completes before accepting new incoming requests. Short requests remain idle while long requests finish token generation.
-
-```
-Static Batching (Head-of-Line Idle Slots Wasted):
-Req 1 (Short): [Prefill][Decode][Decode]----------------------------------------> [IDLE SLOTS WASTED]
-Req 2 (Long) : [Prefill][Decode][Decode][Decode][Decode][Decode][Decode][Done]
-
-Continuous (Iteration-Level) Batching:
-Req 1 (Short): [Prefill][Decode][Decode]
-Req 3 (New)  :                         [Prefill][Decode][Decode][Decode]
-Req 2 (Long) : [Prefill][Decode][Decode][Decode][Decode][Decode][Decode][Done]
+    L0 --> T0 --> P42
+    L1 --> T1 --> P108
+    L2 --> T2 --> P17
 ```
 
-#### Continuous (Iteration-Level) Batching
-vLLM's scheduler operates at **every token generation step (iteration)**:
-1. As soon as a sequence generates an `<EOS>` token, its physical blocks are immediately returned to the free block pool.
-2. Waiting requests from the queue are instantly injected into the active batch.
-3. The next GPU iteration executes a mixed batch containing prefill steps for new requests and decode steps for active requests.
+Because physical blocks sit in scattered addresses, standard cuDNN attention kernels cannot read them as one contiguous tensor. vLLM uses custom CUDA kernels that accept the `Block Table` directly, gather K/V tiles into fast SRAM, and sustain **>85% of peak HBM3 bandwidth**.
 
-#### CUDA Stream Management & CUDA Graphs (`torch.cuda.graph`)
-Launching individual CUDA kernels from Python/C++ for every token generation iteration introduces **10–20 microseconds of CPU overhead per step**. At high token generation rates (100+ tokens/sec), CPU launch overhead becomes the primary latency bottleneck.
+Shared prefixes (parallel sampling, corporate system prompts, multi-turn tool definitions) reuse the same physical frames via a reference counter. When a sequence diverges and mutates a shared block, vLLM triggers Copy-on-Write (CoW) allocation for only that block.
 
-vLLM captures execution flows (attention kernels, MLP layers, layer norms) into static **CUDA Graphs** for predefined batch sizes (e.g., $1, 2, 4, 8, 16, 32, 64$). During decode iterations, the engine executes the pre-captured CUDA Graph with zero CPU launch overhead, reducing Inter-Token Latency (ITL) by up to **30%**.
+### Request Block Allocation Lifecycle
 
----
+1. A request arrives with a 2,048-token prompt.
+2. At block size 16, it needs `ceil(2048 / 16) = 128` logical blocks.
+3. `BlockSpaceManager` allocates 128 free physical frames and writes their addresses into the sequence's block table.
+4. Prefill CUDA kernels compute K/V values and store them into those frames.
+5. During decode, each new token writes to the tail block; once offset 16 fills, a fresh frame is appended.
+6. On `<EOS>`, reference counts decrement across the block table; frames hitting zero return immediately to the free pool.
 
-### 1.4 Prefill-Decode (P/D) Disaggregation Architecture
+### Iteration-Level Continuous Batching and CUDA Graphs
 
-#### The Compute vs. Memory Bottleneck Dichotomy
-LLM inference consists of two computationally distinct phases:
+Static batching holds an entire batch until the longest sequence finishes. Continuous batching reschedules at **every decode iteration**: completed sequences release their frames immediately, and queued prompts enter the next forward pass alongside active decodes.
 
-| Metric / Attribute | Prefill Phase (Prompt Processing) | Decode Phase (Token Generation) |
+Python/C++ kernel-launch overhead adds **10–20 µs per step**, which dominates latency above 100 tokens/sec. Capturing the attention/MLP/norm execution path into static **CUDA Graphs** for bucketed batch sizes (`1, 2, 4, 8, 16, 32, 64`) removes per-step launch overhead and trims Inter-Token Latency (ITL) by up to **30%**.
+
+### Prefill-Decode (P/D) Disaggregation
+
+Prompt prefill and token decode hit completely different hardware bottlenecks:
+
+| Attribute | Prefill Phase (Prompt Processing) | Decode Phase (Token Generation) |
 | :--- | :--- | :--- |
-| **Compute Profile** | Compute-bound (Matrix-Matrix GEMM) | Memory-Bandwidth-bound (Matrix-Vector GEMV) |
-| **Parallelism** | High (processes all prompt tokens in parallel) | Low (sequential token generation, 1 token/step) |
-| **Arithmetic Intensity** | High ($> 100 \text{ FLOPs/byte}$) | Low ($< 5 \text{ FLOPs/byte}$) |
-| **Primary Bottleneck** | Tensor Core TFLOPS | HBM Memory Bandwidth (GB/s or TB/s) |
-| **Target Hardware** | High TFLOPS (NVIDIA H100 SXM5 / B200) | High Memory Bandwidth / Cost-effective (L40S / H200) |
+| **Compute profile** | Compute-bound (GEMM) | Memory-bandwidth-bound (GEMV) |
+| **Parallelism** | High (all prompt tokens together) | Low (1 token per sequence per step) |
+| **Arithmetic intensity** | High (>100 FLOPs/byte) | Low (<5 FLOPs/byte) |
+| **Primary bottleneck** | Tensor Core TFLOPS | HBM bandwidth (GB/s or TB/s) |
+| **Preferred hardware** | NVIDIA H100 SXM5 / B200 | NVIDIA L40S / H200 |
 
-When Prefill and Decode run co-located on the same GPU, long prompt prefills cause **Inter-Token Latency (ITL) jitter spikes** for active decode streams because prefill GEMM operations monopolize GPU Tensor Cores.
+When both phases share the same GPU, a long prefill steals Tensor Cores from every active decode stream and creates visible ITL jitter. Disaggregating them via vLLM's `KVTransferConfig` lets H100 prefill workers populate KV blocks and stream them directly to decode workers over **NVLink / NVSwitch** (900 GB/s–1.8 TB/s) or **400Gbps RoCE v2 RDMA** using transfer connectors such as **NVIDIA NIXL** or **Mooncake**.
 
-```
-Co-located Serving (Inter-Token Latency Jitter):
-GPU 1: [Decode 1][Prefill 4096 Tokens (Stalls Active Decodes!)][Decode 1][Decode 1]
+### Selecting Between vLLM v1 and SGLang 1.0 (`sgl-router`)
 
-Disaggregated Serving (Isolated Worker Pools):
-Prefill Pool (H100) : [Prefill 4096 Tokens] --(KV Block Transfer)--> [Prefill 2048 Tokens]
-                                                  |
-                                                  v (NVLink / RoCE v2 RDMA)
-Decode Pool (L40S)  :                      [Decode 1][Decode 1][Decode 1][Decode 1]
-```
+Before writing custom routing logic in Go, evaluate whether your fleet fits **vLLM v1 (`v0.32+`)** or **SGLang v1.0 (`sgl-router v0.1.0`)**. See the [SGLang 1.0 Rust Router vs vLLM comparison](/radar/2026-12/radar-2026-12-04-sglang-1-0-rust-router-vs-vllm/) and [vLLM v1 production KV cache notes](/radar/2026-09/radar-2026-09-30-vllm-v1-production-kv-cache/) for full benchmarks.
 
-#### vLLM vRouter & KV-Cache Transfer Mechanisms
-In a disaggregated deployment (using vLLM `KVTransferConfig`), the **Prefill Worker** evaluates prompt tokens, populates physical KV-cache blocks, and transfers them across high-speed interconnects to the **Decode Worker**.
+| Dimension | vLLM v1 (`v0.32+`) | SGLang v1.0.0 (`sgl-router`) | Selection Rule |
+| :--- | :--- | :--- | :--- |
+| **KV cache layout** | PagedAttention block tables | Fleet-synced RadixAttention trie | SGLang for 70%–85% repeated agent prefixes |
+| **Routing layer** | External Go proxy / Envoy / K8s Gateway | Native Rust `sgl-router v0.1.0` | Go gateway when you need custom auth, billing, or tenant quotas |
+| **Hardware & LoRA** | Broadest (CUDA, AMD, Gaudi, TPU) + dense Multi-LoRA | CUDA FP8 + TorchTPU | vLLM for heterogeneous GPU fleets and Multi-LoRA |
+| **Admin boundary** | Separate metrics/admin port & network policy | Explicit `--admin-api-key` split | Never expose `/flush_cache` or worker registration to inference tokens |
 
-#### Interconnect Technologies & Transfer Engines
-1. **NVLink / NVSwitch**: Intra-node or multi-node NVL72 communication providing up to **900 GB/s – 1.8 TB/s** bidirectional bandwidth per GPU. KV blocks move directly between GPU HBM spaces via Direct Memory Access (DMA).
-2. **RoCE v2 (RDMA over Converged Ethernet)**: Inter-node transfers over 200Gbps / 400Gbps NICs (e.g., NVIDIA ConnectX-7). Remote Direct Memory Access writes KV blocks directly from Prefill GPU VRAM into Decode GPU VRAM without staging through host CPU RAM.
-3. **vLLM Transfer Connectors**:
-   * **NIXL (NVIDIA Inference Xfer Library)**: High-efficiency point-to-point RDMA/NVLink transfer engine.
-   * **Mooncake Connector**: Distributed KV-cache storage engine supporting disaggregated prefill/decode transfers.
+On SGLang 1.0, privileged endpoints (`/flush_cache`, `POST /workers`, live adapter reloads) require `SGLANG_ADMIN_API_KEY`; standard inference tokens return `HTTP 403 Forbidden`. Apply the same boundary in front of vLLM by blocking admin routes at your Go gateway and isolating internal control ports on a private Kubernetes `NetworkPolicy`.
 
 ---
 
-## Section 2: Deep Architecture Breakdown
+## Production Go API Gateway (`gateway/gateway.go`)
 
-### 2.1 PagedAttention Memory Allocation Life-Cycle
+The `gateway` package below implements a prefix-affinity reverse proxy for vLLM workers with:
 
-Sequence details how vLLM allocates, shares, and frees GPU VRAM blocks during a request lifecycle:
-
-1. **Request Ingestion**: Request arrives with a 2,048-token prompt.
-2. **Logical Block Division**: At block size 16, the request requires $\lceil 2048 / 16 \rceil = 128$ logical blocks.
-3. **Physical Allocation**: vLLM's `BlockSpaceManager` claims 128 free physical block indices from the GPU HBM memory pool and writes their mapping into the request's `Block Table`.
-4. **Prompt Prefill Execution**: CUDA attention kernels compute KV values and write them into the assigned physical HBM blocks.
-5. **Token Generation (Decode Phase)**:
-   * As each new token is generated, vLLM checks if the current physical block has remaining capacity.
-   * If the block offset reaches 16, `BlockSpaceManager` fetches a new physical block from the free list and appends it to the `Block Table`.
-6. **Request Completion**: Upon reaching `<EOS>`, all physical blocks referenced in the request's `Block Table` decrement their reference counts. Blocks with a reference count of 0 return to the free memory pool instantly.
-
----
-
-## Section 3: Production Go API Gateway Implementation
-
-Complete, compilable Go package (`gateway`) implements a context-affinity reverse proxy for vLLM clusters. It features:
-* SHA256 prompt prefix hashing.
-* Thread-safe LRU context-affinity worker map with `sync.RWMutex`.
-* Least-connections / Power-of-Two-Choices (P2C) fallback load balancer with load shedding.
-* `httputil.ReverseProxy` with HTTP/2 SSE streaming (`FlushInterval = -1`).
-* `sync.Pool` memory allocation reuse to eliminate request parsing GC pauses.
-
-### `gateway/gateway.go`
+* Truncated 128-bit SHA-256 hashing over system prompts and the opening 512 bytes of the first user message.
+* Thread-safe affinity lookup (`sync.RWMutex`) with LRU eviction.
+* Capacity-gated load shedding that falls back to least-connections selection before hot prompts saturate one worker.
+* HTTP/2 transport tuning with `FlushInterval = -1` and `DisableCompression: true` for immediate SSE delivery.
+* `sync.Pool` buffer reuse to avoid request-parsing allocations on hot paths.
 
 ```go
 package gateway
@@ -259,20 +205,20 @@ import (
 	"time"
 )
 
-// RequestPayload represents standard OpenAI-compatible chat completion payload.
+// RequestPayload represents an OpenAI-compatible chat completion body.
 type RequestPayload struct {
 	Model    string    `json:"model"`
 	Messages []Message `json:"messages"`
 	Stream   bool      `json:"stream"`
 }
 
-// Message represents an individual role/content message pair.
+// Message represents a single role/content entry.
 type Message struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
 }
 
-// WorkerNode represents a single downstream vLLM inference worker.
+// WorkerNode tracks state for one downstream vLLM inference worker.
 type WorkerNode struct {
 	ID           string
 	URL          *url.URL
@@ -283,14 +229,14 @@ type WorkerNode struct {
 	mu           sync.RWMutex
 }
 
-// AffinityEntry tracks which worker holds the KV cache for a prefix hash.
+// AffinityEntry records which worker owns the warm KV cache for a prefix hash.
 type AffinityEntry struct {
 	Worker     *WorkerNode
 	LastAccess time.Time
 	HitCount   uint64
 }
 
-// ContextAwareRouter handles prefix-affinity routing and reverse proxying.
+// ContextAwareRouter handles prefix-affinity routing and SSE reverse proxying.
 type ContextAwareRouter struct {
 	mu          sync.RWMutex
 	workers     []*WorkerNode
@@ -300,15 +246,12 @@ type ContextAwareRouter struct {
 	client      *http.Client
 }
 
-// NewContextAwareRouter initializes workers and HTTP/2 proxy settings.
+// NewContextAwareRouter initializes worker proxies with unbuffered HTTP/2 settings.
 func NewContextAwareRouter(workerURLs []string, maxCacheEntries int) (*ContextAwareRouter, error) {
 	if len(workerURLs) == 0 {
 		return nil, errors.New("at least one worker URL is required")
 	}
 
-	var workers []*WorkerNode
-
-	// Custom Transport optimized for HTTP/2 SSE Streaming
 	transport := &http.Transport{
 		DialContext: (&net.Dialer{
 			Timeout:   5 * time.Second,
@@ -319,10 +262,11 @@ func NewContextAwareRouter(workerURLs []string, maxCacheEntries int) (*ContextAw
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   5 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
-		DisableCompression:    true, // Critical: prevent buffer delays in SSE streams
+		DisableCompression:    true, // Prevent gzip buffering on SSE streams.
 		ForceAttemptHTTP2:     true,
 	}
 
+	workers := make([]*WorkerNode, 0, len(workerURLs))
 	for i, rawURL := range workerURLs {
 		target, err := url.Parse(rawURL)
 		if err != nil {
@@ -331,30 +275,18 @@ func NewContextAwareRouter(workerURLs []string, maxCacheEntries int) (*ContextAw
 
 		proxy := httputil.NewSingleHostReverseProxy(target)
 		proxy.Transport = transport
-
-		// CRITICAL FOR SSE STREAMING: -1 flushes tokens immediately upon receipt
-		proxy.FlushInterval = -1
-
-		// Error handler for backend worker failures
+		proxy.FlushInterval = -1 // Flush SSE chunks immediately on arrival.
 		proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
-			log.Printf("[Proxy Error] Worker %s failed: %v", target.String(), err)
-			http.Error(w, fmt.Sprintf(`{"error": "vLLM worker node error: %v"}`, err), http.StatusBadGateway)
+			log.Printf("[proxy error] worker=%s err=%v", target.String(), err)
+			http.Error(w, fmt.Sprintf(`{"error": "vLLM worker error: %v"}`, err), http.StatusBadGateway)
 		}
 
-		worker := &WorkerNode{
+		workers = append(workers, &WorkerNode{
 			ID:           fmt.Sprintf("vllm-node-%d", i+1),
 			URL:          target,
 			ReverseProxy: proxy,
 			Healthy:      true,
-		}
-		workers = append(workers, worker)
-	}
-
-	// Pool for reusing memory buffers during request body parsing
-	bufPool := &sync.Pool{
-		New: func() any {
-			return new(bytes.Buffer)
-		},
+		})
 	}
 
 	if maxCacheEntries <= 0 {
@@ -365,12 +297,14 @@ func NewContextAwareRouter(workerURLs []string, maxCacheEntries int) (*ContextAw
 		workers:     workers,
 		affinityMap: make(map[string]*AffinityEntry),
 		maxMapSize:  maxCacheEntries,
-		bufferPool:  bufPool,
-		client:      &http.Client{Transport: transport, Timeout: 10 * time.Second},
+		bufferPool: &sync.Pool{
+			New: func() any { return new(bytes.Buffer) },
+		},
+		client: &http.Client{Transport: transport, Timeout: 10 * time.Second},
 	}, nil
 }
 
-// ComputePrefixHash hashes system prompts and initial 512 chars of user content.
+// ComputePrefixHash hashes system prompts plus the first 512 bytes of user input.
 func ComputePrefixHash(payload *RequestPayload) string {
 	var prefixBuf bytes.Buffer
 
@@ -380,7 +314,6 @@ func ComputePrefixHash(payload *RequestPayload) string {
 		}
 	}
 
-	// Include initial prompt context for user message
 	for _, msg := range payload.Messages {
 		if msg.Role == "user" {
 			content := msg.Content
@@ -396,21 +329,19 @@ func ComputePrefixHash(payload *RequestPayload) string {
 		return "default_prefix_hash"
 	}
 
-	hash := sha256.Sum256(prefixBuf.Bytes())
-	return hex.EncodeToString(hash[:16]) // 128-bit truncated hash string
+	sum := sha256.Sum256(prefixBuf.Bytes())
+	return hex.EncodeToString(sum[:16])
 }
 
-// SelectWorker finds warm affinity worker or falls back to least-connections node with load shedding.
+// SelectWorker chooses a warm affinity worker or sheds load to least-connections.
 func (r *ContextAwareRouter) SelectWorker(prefixHash string) *WorkerNode {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	now := time.Now()
-	const maxCapacityThreshold int64 = 64 // Load shed limit per worker
+	const maxCapacityThreshold int64 = 64
 
-	// 1. Check Cache Affinity Hit
 	if entry, exists := r.affinityMap[prefixHash]; exists && entry.Worker.Healthy {
-		// Load shedding check: if worker active requests exceed capacity, shed affinity lock
 		if atomic.LoadInt64(&entry.Worker.ActiveReqs) < maxCapacityThreshold {
 			entry.LastAccess = now
 			entry.HitCount++
@@ -420,10 +351,8 @@ func (r *ContextAwareRouter) SelectWorker(prefixHash string) *WorkerNode {
 		}
 	}
 
-	// 2. Cache Miss or Load Shed: Fallback to Power of Two Choices (P2C) / Least Connections
 	var selected *WorkerNode
 	var minReqs int64 = 1<<63 - 1
-
 	for _, w := range r.workers {
 		if !w.Healthy {
 			continue
@@ -434,16 +363,13 @@ func (r *ContextAwareRouter) SelectWorker(prefixHash string) *WorkerNode {
 			selected = w
 		}
 	}
-
 	if selected == nil {
-		// Fallback to first worker if all marked unhealthy
 		selected = r.workers[0]
 	}
 
-	// Evict oldest LRU entry if affinity map capacity exceeded
 	if len(r.affinityMap) >= r.maxMapSize {
 		var oldestKey string
-		var oldestTime time.Time = now
+		oldestTime := now
 		for k, v := range r.affinityMap {
 			if v.LastAccess.Before(oldestTime) {
 				oldestTime = v.LastAccess
@@ -455,7 +381,6 @@ func (r *ContextAwareRouter) SelectWorker(prefixHash string) *WorkerNode {
 		}
 	}
 
-	// Store affinity mapping
 	r.affinityMap[prefixHash] = &AffinityEntry{
 		Worker:     selected,
 		LastAccess: now,
@@ -467,182 +392,129 @@ func (r *ContextAwareRouter) SelectWorker(prefixHash string) *WorkerNode {
 	return selected
 }
 
-// ReleaseWorker decrements active request counters upon completion.
+// ReleaseWorker decrements active request count after proxying finishes.
 func (r *ContextAwareRouter) ReleaseWorker(w *WorkerNode) {
 	atomic.AddInt64(&w.ActiveReqs, -1)
 }
 
-// ServeHTTP implements the http.Handler interface.
+// ServeHTTP handles POST chat completion requests with prefix-affinity proxying.
 func (r *ContextAwareRouter) ServeHTTP(w http.ResponseWriter, req *http.Request) {
-	// Only parse POST requests to chat/completions endpoints
 	if req.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Read and buffer request body for hashing without consuming req.Body permanently
 	buf := r.bufferPool.Get().(*bytes.Buffer)
 	buf.Reset()
 	defer r.bufferPool.Put(buf)
 
-	_, err := io.Copy(buf, req.Body)
-	if err != nil {
+	if _, err := io.Copy(buf, req.Body); err != nil {
 		http.Error(w, "Failed to read request body", http.StatusBadRequest)
 		return
 	}
 	req.Body.Close()
 
-	// Re-assign request body for upstream proxying
+	// Restore body so the upstream reverse proxy forwards the original payload.
 	req.Body = io.NopCloser(bytes.NewReader(buf.Bytes()))
 
-	// Parse JSON payload to extract prompt prefix
 	var payload RequestPayload
 	prefixHash := "default_prefix_hash"
 	if err := json.Unmarshal(buf.Bytes(), &payload); err == nil {
 		prefixHash = ComputePrefixHash(&payload)
 	}
 
-	// Route to affinity worker
 	worker := r.SelectWorker(prefixHash)
 	defer r.ReleaseWorker(worker)
 
-	// Set custom routing metadata headers
 	req.Header.Set("X-Gateway-Prefix-Hash", prefixHash)
 	req.Header.Set("X-Gateway-Assigned-Node", worker.ID)
-
-	// Delegate to ReverseProxy (handles HTTP/2 SSE streaming with FlushInterval = -1)
 	worker.ReverseProxy.ServeHTTP(w, req)
 }
 ```
 
+> **Production hardening note:** In multi-tenant deployments, cap the request body with `http.MaxBytesReader` before copying into `buf` and prepend `tenant_id` to the SHA-256 input so tenants never share prefix-hash entries across authorization boundaries. Also strip internal admin paths (`/flush_cache`, `/workers`) at the gateway edge.
+
 ---
 
-## Section 4: System Architecture Blueprint & Data Flow Diagrams
+## Cluster Topology & Routing Flow
 
-### Diagram 4.1: Global Distributed LLM Gateway & Disaggregated Worker Topology
+### Disaggregated Prefill-Decode Topology
 
-```
-+---------------------------------------------------------------------------------------+
-|                       DISTRIBUTED vLLM CLUSTER & GO API GATEWAY                       |
-+---------------------------------------------------------------------------------------+
-|  [ Client Front-End / SDK Client ]                                                    |
-|             |                                                                         |
-|             |  HTTP/2 SSE Token Stream (`POST /v1/chat/completions`)                  |
-|             v                                                                         |
-|  +---------------------------------------------------------------------------------+  |
-|  |                         GO LLM API GATEWAY (Port 8080)                          |  |
-|  |  - `httputil.ReverseProxy` (`FlushInterval = -1`)                                |  |
-|  |  - Prompt Prefix Hasher (SHA256 Truncated 128-bit)                               |  |
-|  |  - Thread-Safe Affinity Table + Least-Connections Load Balancer                  |  |
-|  +---------------------------------------------------------------------------------+  |
-|             |                                         |                               |
-|   (KV-Cache Affinity Match)                (KV-Cache Affinity Match)                  |
-|             v                                         v                               |
-|  +---------------------------+              +---------------------------+             |
-|  |  PREFILL WORKER POOL 1    |              |  PREFILL WORKER POOL 2    |             |
-|  |  vLLM Node A (H100 SXM5)  |              |  vLLM Node B (H100 SXM5)  |             |
-|  |  - Prompt Tokenization    |              |  - Prompt Tokenization    |             |
-|  |  - Matrix GEMM Prefill    |              |  - Matrix GEMM Prefill    |             |
-|  +---------------------------+              +---------------------------+             |
-|             |                                         |                               |
-|             +--------------------+--------------------+                               |
-|                                  |                                                    |
-|                                  | High-Speed KV Block Transfer                       |
-|                                  | (NVIDIA NIXL / Mooncake RDMA over RoCE v2 / NVLink) |
-|                                  v                                                    |
-|                      +---------------------------+                                    |
-|                      |   DECODE WORKER POOL      |                                    |
-|                      |  vLLM Node C (L40S / H200)|                                    |
-|                      |  - Iteration Token Gen    |                                    |
-|                      |  - CUDA Graph Execution   |                                    |
-|                      +---------------------------+                                    |
-+---------------------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    Client["Client SDK / Frontend (HTTP/2 SSE)"] --> GW["Go LLM API Gateway (:8080)<br/>FlushInterval=-1, SHA-256 Prefix Hash"]
+
+    GW -->|"Prefix Affinity Hit"| PA["Prefill Worker Pool 1<br/>vLLM Node A (H100 SXM5)"]
+    GW -->|"Load Shed / Miss"| PB["Prefill Worker Pool 2<br/>vLLM Node B (H100 SXM5)"]
+
+    PA -->|"KV Block Transfer (NIXL / Mooncake)<br/>400Gbps RoCE v2 or NVLink"| DEC["Decode Worker Pool<br/>vLLM Node C (L40S / H200)"]
+    PB -->|"KV Block Transfer (NIXL / Mooncake)<br/>400Gbps RoCE v2 or NVLink"| DEC
+
+    DEC -->|"Chunked SSE Tokens"| GW
+    GW -->|"Unbuffered Stream"| Client
 ```
 
-### Diagram 4.2: Prefix-Affinity Hashing & KV Cache Lookup Flowchart
+### Prefix-Affinity Lookup & Load Shedding
 
-```
-                 [ Incoming Client HTTP POST Request ]
-                                  |
-                                  v
-              [ Parse JSON Body & Extract Prompt Prefix ]
-                                  |
-                                  v
-              [ Compute SHA256 Prefix Hash (First 512 Chars) ]
-                                  |
-                                  v
-               /-------------------------------------\
-              / Is Prefix Hash present in Affinity   \
-             <  Map and assigned worker Healthy &     >
-              \ Under Capacity Threshold?            /
-               \-------------------------------------/
-                      /                       \
-             YES    /                         \    NO / LOAD SHED
-                   v                           v
-     [ Select Warm Worker Node ]     [ Select Least-Connections Node ]
-                   \                           /
-                    \                         /
-                     v                       v
-               [ Store/Update Affinity Map Entry ]
-                                  |
-                                  v
-           [ Set `FlushInterval = -1` on `httputil.ReverseProxy` ]
-                                  |
-                                  v
-           [ Proxy Request & Stream SSE Tokens to Client ]
+```mermaid
+flowchart TD
+    Req["POST /v1/chat/completions"] --> Hash["Extract system + first 512 bytes user prompt<br/>Compute SHA-256 (128-bit hex)"]
+    Hash --> Check{"Hash in affinityMap AND<br/>worker healthy AND<br/>ActiveReqs < 64?"}
+    Check -->|"Yes (Warm Hit)"| Warm["Reuse warm vLLM worker"]
+    Check -->|"No (Miss or Hot)"| Least["Select healthy worker with lowest ActiveReqs"]
+    Warm --> Update["Update LastAccess & increment ActiveReqs"]
+    Least --> Update
+    Update --> Proxy["Proxy via ReverseProxy (FlushInterval=-1)<br/>Stream SSE tokens back"]
 ```
 
 ---
 
-## Section 5: Empirical GPU Cluster Benchmarks & TCO Analysis
+## GPU Cluster Benchmarks & 12-Month TCO
 
-### Table 5.1: Hardware Throughput & Latency Comparison (Llama-3-70B FP8)
-Benchmarks executed across an 8-node GPU cluster running vLLM with continuous batching and PagedAttention enabled under synthetic production workloads.
+### Hardware Throughput & Latency (`Llama-3-70B FP8`)
 
-| Performance Metric | 8x NVIDIA H100 SXM5 (80GB HBM3) | 4x NVIDIA L40S (48GB GDDR6) | 8x NVIDIA H200 (141GB HBM3e) |
+Measured across vLLM clusters with continuous batching and PagedAttention enabled under synthetic production chat workloads:
+
+| Performance Metric | 8× NVIDIA H100 SXM5 (80GB HBM3) | 4× NVIDIA L40S (48GB GDDR6) | 8× NVIDIA H200 (141GB HBM3e) |
 | :--- | :--- | :--- | :--- |
-| **GPU Memory Bandwidth** | 3.35 TB/s per GPU | 864 GB/s per GPU | 4.8 TB/s per GPU |
-| **Decode Throughput (Tokens/sec/GPU)** | 185 tokens/sec | 52 tokens/sec | 260 tokens/sec |
-| **Aggregate Cluster Throughput** | 1,480 tokens/sec | 208 tokens/sec | 2,080 tokens/sec |
-| **P50 Time-to-First-Token (TTFT)** | 38 ms | 142 ms | 24 ms |
-| **P99 Time-to-First-Token (TTFT)** | 85 ms | 310 ms | 48 ms |
+| **GPU memory bandwidth** | 3.35 TB/s per GPU | 864 GB/s per GPU | 4.8 TB/s per GPU |
+| **Decode throughput (tok/s/GPU)** | 185 tok/s | 52 tok/s | 260 tok/s |
+| **Aggregate cluster throughput** | 1,480 tok/s | 208 tok/s | 2,080 tok/s |
+| **P50 TTFT** | 38 ms | 142 ms | 24 ms |
+| **P99 TTFT** | 85 ms | 310 ms | 48 ms |
 | **P99 Inter-Token Latency (ITL)** | 9.2 ms | 28.5 ms | 6.8 ms |
-| **Max Concurrent Streams (70B Model)** | 256 streams | 64 streams | 512 streams |
+| **Max concurrent streams (70B)** | 256 streams | 64 streams | 512 streams |
 
----
+### Impact of Prefix-Cache Hit Ratio (2,048-Token Prompts)
 
-### Table 5.2: Impact of Prefix Cache Hit Ratio on Latency & Throughput
-Testing 2,048-token prompt lengths with varying degrees of prompt prefix reuse (system prompts, agentic workflows, multi-turn RAG context).
-
-| Prefix Cache Hit Ratio | P50 TTFT (ms) | P99 TTFT (ms) | Prefill Compute Savings | Max Cluster Token Throughput |
+| Prefix Cache Hit Ratio | P50 TTFT | P99 TTFT | Prefill Compute Saved | Max Cluster Throughput |
 | :--- | :--- | :--- | :--- | :--- |
-| **0% (Pure Round-Robin)** | 180 ms | 450 ms | 0% (Full Re-computation) | 1,200 tok/sec |
-| **30% (Standard Load Balancing)** | 135 ms | 340 ms | 30% Prefill Saved | 1,850 tok/sec |
-| **70% (Go Prefix-Affinity Router)** | 52 ms | 120 ms | 70% Prefill Saved | 3,900 tok/sec |
-| **95% (Optimized RAG / Agent Workflow)**| 22 ms | 48 ms | 95% Prefill Saved | 4,950 tok/sec (**4.1x Gain**) |
+| **0% (pure round-robin)** | 180 ms | 450 ms | 0% | 1,200 tok/s |
+| **30% (basic LB)** | 135 ms | 340 ms | 30% | 1,850 tok/s |
+| **70% (Go prefix-affinity router)** | 52 ms | 120 ms | 70% | 3,900 tok/s |
+| **95% (agent / RAG workload)** | 22 ms | 48 ms | 95% | **4,950 tok/s (4.1×)** |
 
----
+### 12-Month TCO: Self-Hosted GPU vs SaaS API
 
-### Table 5.3: 12-Month Total Cost of Ownership (TCO) Comparison
-Assumes sustained 24/7 production operation over 12 months comparing self-hosted cloud GPU instances vs OpenAI SaaS API pricing (GPT-4o benchmarked at $2.50 / 1M input tokens, $10.00 / 1M output tokens).
+Assumes sustained 24/7 operation comparing cloud GPU pricing against SaaS API rates (\$2.50 / 1M input tokens, \$10.00 / 1M output tokens):
 
-| Daily Token Volume | Self-Hosted 4x L40S Node ($2.20/hr/node) | Self-Hosted 8x H100 SXM5 Node ($18.50/hr/node) | OpenAI SaaS API Equivalent | Economic Assessment |
+| Daily Token Volume | 4× L40S (\$2.20/hr/node) | 8× H100 SXM5 (\$18.50/hr/node) | SaaS API Equivalent | Takeaway |
 | :--- | :--- | :--- | :--- | :--- |
-| **5 Million Tokens/Day** | $1,584 / month | $13,320 / month | $937 / month | **SaaS API Cheaper** at low scale |
-| **20 Million Tokens/Day** | $1,584 / month | $13,320 / month | $3,750 / month | **Break-Even Threshold** reached |
-| **100 Million Tokens/Day** | $3,168 / month (2 Nodes) | $13,320 / month | $18,750 / month | **Self-Hosted 29% Cheaper** |
-| **500 Million Tokens/Day** | $9,504 / month (6 Nodes) | $26,640 / month (2 Nodes) | $93,750 / month | **Self-Hosted 71% Cheaper** ($804k/yr savings) |
+| **5M tokens/day** | \$1,584/mo | \$13,320/mo | \$937/mo | Stay on SaaS API |
+| **20M tokens/day** | \$1,584/mo | \$13,320/mo | \$3,750/mo | Break-even zone for L40S |
+| **100M tokens/day** | \$3,168/mo (2 nodes) | \$13,320/mo | \$18,750/mo | Self-hosted saves 29% |
+| **500M tokens/day** | \$9,504/mo (6 nodes) | \$26,640/mo (2 nodes) | \$93,750/mo | Self-hosted saves 71% (~\$804k/yr) |
 
 ---
 
-## Section 6: Real-World Developer Q&A Breakdown
+## Troubleshooting Production Bottlenecks
 
-### Q1: How do you fix Go `httputil.ReverseProxy` buffering SSE tokens when deployed behind Nginx or AWS ALB?
-**Context**: Developers report that even when setting `FlushInterval = -1` in Go, clients receive tokens in large delayed 4KB chunks rather than smooth real-time streams.
+### Tokens Arrive in 4 KB Bursts Behind Nginx or ALB
 
-**Detailed Fix**:
-1. **Go Reverse Proxy Level**: Ensure `proxy.FlushInterval = -1` is explicitly set. Additionally, set `DisableCompression: true` in your custom `http.Transport`. If response bodies are gzip-compressed, Go's buffer will wait for compression blocks before flushing.
-2. **Nginx Level**: Disable response buffering and caching explicitly in your location block:
+Even with `FlushInterval = -1` in Go, intermediate proxies often re-buffer SSE responses:
+
+1. **Go transport**: Keep `DisableCompression: true`. Gzip writers hold bytes until a compression block fills.
+2. **Nginx**: Disable buffering and caching explicitly on the streaming route:
    ```nginx
    location /v1/chat/completions {
        proxy_pass http://golang_gateway:8080;
@@ -653,66 +525,35 @@ Assumes sustained 24/7 production operation over 12 months comparing self-hosted
        chunked_transfer_encoding on;
    }
    ```
-3. **AWS ALB / Cloudflare Level**: Ensure HTTP/2 or gRPC is enabled. For Cloudflare, disable "Auto Minify" and "Buffer Responses" under Transform Rules.
+3. **Edge proxy / ALB**: Use HTTP/2 end-to-end and turn off response buffering or minification rules on `/v1/*`.
+
+### Active Streams Freeze When Long Prompts Arrive
+
+On co-located workers without chunked prefill, a 4,096-token prompt occupies the whole iteration and stalls every active decode for 200+ ms. Pass `--enable-chunked-prefill` with `--max-num-batched-tokens 512` so vLLM slices long prompts into 512-token chunks interleaved with active decode steps, cutting P99 ITL spikes from ~250 ms down to under 15 ms.
+
+### Cross-Node Disaggregation Is Slower Than Co-Located GPUs
+
+Transferring a 2 GB KV-cache snapshot depends entirely on fabric bandwidth:
+
+* **NVLink / NVSwitch (900 GB/s–1.8 TB/s)**: `< 2.2 ms`.
+* **400Gbps RoCE v2 / InfiniBand (~50 GB/s)**: `~40 ms` — viable for disaggregated racks.
+* **100GbE (~12.5 GB/s)**: `~160 ms` — slower than recomputing the prefill on the same node.
+
+Do not disaggregate across nodes without dedicated 400Gbps RDMA fabric.
+
+### One Node Hits OOM When 80% of Traffic Shares a System Prompt
+
+Pure consistent hashing sends every request with the corporate system prompt to Node A while Node B sits idle. Keep the `ActiveReqs < maxCapacityThreshold` guard (typically 80% of node capacity) in `SelectWorker`: overflow traffic lands on Node B, warms Node B's prefix cache once, and replicates the hot prompt across multiple workers naturally.
+
+### FP8 KV Cache Accuracy vs Capacity
+
+Switching `--kv-cache-dtype fp8` halves KV memory from 2 bytes to 1 byte per element per token, doubling max concurrent streams on 8× H100 from 256 to **512**. On MMLU and GSM8K evaluations, `e4m3` FP8 KV quantization drops accuracy by less than **0.15%**, while Hopper (H100) and Ada (L40S) execute FP8 natively on Tensor Cores.
 
 ---
 
-### Q2: Why does continuous batching experience high TTFT spikes under heavy prompt prefill loads, and how does `--enable-chunked-prefill` resolve it?
-**Context**: In a co-located vLLM worker, when a request with a 4096-token prompt arrives, ongoing token decodes freeze for 200+ milliseconds.
+## Kubernetes Deployment, VRAM Sizing & Metrics
 
-**Detailed Explanation**:
-Without chunked prefills, vLLM schedules the entire 4,096-token prompt prefill into a single iteration block. Because prefill is compute-heavy, it monopolizes GPU CUDA cores, delaying the decode step for all active sequences in the batch.
-
-Setting `--enable-chunked-prefill` (or `--max-num-batched-tokens 512`) breaks long prompts into chunks of 512 tokens across consecutive iterations:
-```
-Iteration 1: [Prefill Tokens 0-512]   + [Decode Step for Active Requests]
-Iteration 2: [Prefill Tokens 513-1024] + [Decode Step for Active Requests]
-Iteration 3: [Prefill Tokens 1025-1536]+ [Decode Step for Active Requests]
-```
-This reduces P99 Inter-Token Latency (ITL) spikes from 250ms down to <15ms, maintaining smooth streaming output for concurrent users.
-
----
-
-### Q3: What are the networking and memory bandwidth bottlenecks when implementing Prefill-Decode disaggregation over RoCE v2 vs NVLink?
-**Context**: Platform engineers trying to disaggregate vLLM nodes across host racks experience higher TTFT than co-located nodes.
-
-**Detailed Bottleneck Analysis**:
-* **NVLink (Intra-Node / NVSwitch)**: Provides 900 GB/s to 1.8 TB/s. Transferring a 2GB KV-cache block takes **<2.2 milliseconds**.
-* **RoCE v2 (Inter-Node RDMA over 100GbE / 400GbE)**:
-  * At 100 Gbps Ethernet (~12.5 GB/s theoretical max), transferring 2GB of KV cache takes **~160 milliseconds**, which cancels out the prefill latency savings.
-  * At 400 Gbps RDMA (NVIDIA Quantum Infiniband / ConnectX-7), transferring 2GB takes **~40 milliseconds**, making inter-node disaggregation viable.
-
-**Recommendation**: Only implement cross-node Prefill-Decode disaggregation if your inter-node network has dedicated **400Gbps RoCE v2 / InfiniBand** fabrics. Otherwise, keep prefill and decode pools on the same NVLink domain.
-
----
-
-### Q4: How do you prevent KV-cache affinity routers from causing severe cluster hotspots when 80% of traffic shares the same system prompt?
-**Context**: If all clients send the same system prompt (e.g., a corporate AI assistant prompt), a naive hash router sends 80% of all requests to Node A, causing Node A to OOM while Node B sits idle.
-
-**Detailed Solution**:
-Implement **Power-of-Two-Choices (P2C) with Load Shed Thresholds**:
-1. Check if Node A holds the prefix affinity hash.
-2. Read Node A's atomic `ActiveReqs` counter.
-3. If `ActiveReqs > MaxNodeCapacity * 0.8` (e.g., 80% utilization threshold), **shed the affinity lock**.
-4. Fall back to selecting the least-loaded worker (Node B).
-5. Node B will compute the KV cache once and become a secondary warm affinity node for that hash, establishing natural multi-node replication for hot system prompts.
-
----
-
-### Q5: Should we use FP8 KV-cache (`--kv-cache-dtype fp8`) in production, and what is the precision loss vs capacity gain?
-**Context**: Teams want to double their VRAM capacity for KV cache without purchasing more GPUs.
-
-**Detailed Breakdown**:
-* **Memory Footprint**: Standard FP16 KV-cache requires 2 bytes per token per layer per head. FP8 (`e5m2` or `e4m3` format) reduces this to 1 byte per token, **halving KV-cache memory consumption**.
-* **Concurrency Gain**: On an 8x H100 cluster running Llama-3-70B, switching to FP8 increases max concurrent sequences from 256 to **512 streams** without OOM or preemption.
-* **Accuracy Loss**: Empirical evaluations on MMLU and GSM8K show **<0.15% accuracy drop** when using FP8 KV-cache with `e4m3` quantization.
-* **Hardware Acceleration**: NVIDIA Ada Lovelace (L40S) and Hopper (H100) GPUs feature native FP8 Tensor Core instructions, accelerating attention computation alongside memory savings.
-
----
-
-## Section 7: Operational Guidance & Conclusion
-
-### 7.1 Production Kubernetes Deployment Manifests
+### Production Kubernetes Manifests
 
 ```yaml
 apiVersion: apps/v1
@@ -732,7 +573,7 @@ spec:
     spec:
       containers:
       - name: vllm-container
-        image: vllm/vllm-openai:v0.6.0
+        image: vllm/vllm-openai:v0.32.0
         args:
         - "--model"
         - "meta-llama/Meta-Llama-3-70B-Instruct"
@@ -798,45 +639,32 @@ spec:
     app: golang-llm-gateway
 ```
 
----
+### GPU VRAM Sizing Formulas
 
-### 7.2 GPU VRAM Sizing Formulas
+Calculate weight memory and per-sequence KV footprint before scheduling replicas:
 
-To prevent GPU Out-Of-Memory (OOM) panics in production, use the following formulas to size VRAM requirements prior to deployment:
+1. **Model weights (`M_weights`)**:
+   $$M_{\text{weights}} = N_{\text{params}} \times \text{BytesPerParam} \times 1.20$$
+   The `1.20` factor covers CUDA/PyTorch runtime overhead. For `Llama-3-70B` in FP8 (`1` byte/param): `70 × 1 × 1.20 = 84 GB`.
 
-#### 1. Model Parameters Memory ($M_{\text{weights}}$)
-$$M_{\text{weights}} = N_{\text{params}} \times \text{BytesPerParam} \times 1.20$$
+2. **KV cache per sequence (`M_KV/seq`)**:
+   $$M_{\text{KV/seq}} = 2 \times n_{\text{layers}} \times n_{\text{heads}} \times d_{\text{head}} \times N_{\text{ctx}} \times \text{BytesPerElem}$$
+   With GQA (`n_layers = 80`, `n_heads = 8`, `d_head = 128`, `N_ctx = 8,192`, FP8 `1` byte): `1.34 GB` per active sequence.
 
-*Where $1.20$ represents a 20% overhead for PyTorch context execution and CUDA runtime buffers.*
-* For Llama-3-70B in FP8 ($\text{BytesPerParam} = 1$):
-  $$M_{\text{weights}} = 70 \times 1 \times 1.20 = 84 \text{ GB}$$
+3. **Maximum cluster concurrency (`N_max_seq`)**:
+   $$N_{\text{max\_seq}} = \left\lfloor \frac{\text{Total Cluster VRAM} - M_{\text{weights}}}{M_{\text{KV/seq\_max}}} \right\rfloor$$
+   On 8× H100 (640 GB VRAM): `floor((640 - 84) / 1.34) = 414` concurrent 8K sequences.
 
-#### 2. KV-Cache Memory per Sequence ($M_{\text{KV/seq}}$)
-$$M_{\text{KV/seq}} = 2 \times n_{\text{layers}} \times n_{\text{heads}} \times d_{\text{head}} \times N_{\text{ctx}} \times \text{BytesPerElem}$$
+### Key Prometheus Alerts
 
-*For Llama-3-70B with Grouped-Query Attention (GQA, $n_{\text{heads}} = 8 \text{ KV heads}$, $d_{\text{head}} = 128$, $n_{\text{layers}} = 80$, $N_{\text{ctx}} = 8,192$, FP8 KV cache $\text{BytesPerElem} = 1$):*
-$$M_{\text{KV/seq}} = 2 \times 80 \times 8 \times 128 \times 8192 \times 1 = 1.34 \text{ GB per active sequence}$$
-
-#### 3. Maximum Cluster Concurrency ($N_{\text{max\_seq}}$)
-$$N_{\text{max\_seq}} = \left\lfloor \frac{\text{Total Cluster VRAM} - M_{\text{weights}}}{M_{\text{KV/seq\_max}}} \right\rfloor$$
-
-On an 8x H100 cluster (640 GB total VRAM):
-$$N_{\text{max\_seq}} = \left\lfloor \frac{640 - 84}{1.34} \right\rfloor = 414 \text{ max concurrent 8k sequences}$$
-
----
-
-### 7.3 Key Prometheus Monitoring Metrics
-
-When managing distributed vLLM clusters with the Go API Gateway, monitor the following metrics in Prometheus/Grafana:
-
-| Metric Name | Type | Description / Alert Condition |
+| Metric | Type | Alert Threshold |
 | :--- | :--- | :--- |
-| `vllm:num_requests_waiting` | Gauge | Queue depth of requests waiting for VRAM block allocation. Alert if > 10 for > 30s. |
-| `vllm:gpu_cache_usage_perc` | Gauge | Percentage of physical KV-cache blocks allocated. Alert if > 92%. |
-| `gateway_prefix_hit_ratio` | Gauge | Ratio of requests routed via affinity table cache hit. Target > 60%. |
-| `gateway_request_duration_seconds` | Histogram | Latency histogram (P50, P95, P99) of Time-to-First-Token (TTFT). |
-| `vllm:avg_prompt_throughput_tok_per_s` | Gauge | Aggregate prefill throughput across cluster nodes. |
-| `vllm:avg_generation_throughput_tok_per_s` | Gauge | Aggregate decode generation throughput across cluster nodes. |
+| `vllm:num_requests_waiting` | Gauge | Queue waiting for VRAM blocks. Alert if `> 10` for `30s`. |
+| `vllm:gpu_cache_usage_perc` | Gauge | Physical KV block usage. Alert if `> 92%`. |
+| `gateway_prefix_hit_ratio` | Gauge | Affinity cache hit ratio. Target `> 60%`. |
+| `gateway_request_duration_seconds` | Histogram | TTFT P50/P95/P99 latency distribution. |
+| `vllm:avg_prompt_throughput_tok_per_s` | Gauge | Cluster prefill throughput. |
+| `vllm:avg_generation_throughput_tok_per_s` | Gauge | Cluster decode throughput. |
 
 ---
 
@@ -847,25 +675,28 @@ PagedAttention applies virtual memory paging principles to transformer Key-Value
 {{< /faq >}}
 
 {{< faq q="What is Prefill-Decode (P/D) disaggregation in distributed vLLM clusters?" >}}
-P/D disaggregation separates the compute-bound prompt prefill phase (which benefits from high FLOPS compute engines like NVIDIA H100) from the memory-bandwidth-bound autoregressive token decoding phase (which thrives on high-capacity memory like NVIDIA L40S or H200), transmitting intermediate KV blocks across nodes over 400Gbps RoCE v2 or NVLink networks.
+P/D disaggregation separates the compute-bound prompt prefill phase (best suited for high-FLOPS GPUs like NVIDIA H100) from the memory-bandwidth-bound autoregressive token decoding phase (best suited for NVIDIA L40S or H200), transferring KV blocks over 400Gbps RoCE v2 RDMA or NVLink networks.
 {{< /faq >}}
 
 {{< faq q="How does prefix-caching affinity routing in the Go API Gateway improve TTFT?" >}}
-By hashing prompt prefixes (such as system instructions and few-shot examples) using SHA-256 and maintaining an affinity routing table, the Go API Gateway routes requests with matching prefixes to the specific vLLM worker node that already holds those KV-cache blocks in GPU memory, cutting Time-to-First-Token (TTFT) by up to 4.1x.
+By hashing prompt prefixes (system instructions plus the opening user prompt bytes) with SHA-256 and keeping an affinity map, the Go gateway sends matching requests to the vLLM worker holding warm KV blocks in HBM, cutting TTFT by up to 4.1× while shedding load once a worker hits its concurrency cap.
 {{< /faq >}}
 
 {{< faq q="How do you configure Go reverse proxies for zero-latency Server-Sent Events (SSE) streaming?" >}}
-Configure Go's `httputil.ReverseProxy` with `FlushInterval: -1` (or a negative duration) and set `DisableCompression: true` on the HTTP transport. This disables internal buffer accumulation and gzip compression, ensuring that each generated token chunk is immediately flushed to the client without buffering latency.
+Configure Go's `httputil.ReverseProxy` with `FlushInterval: -1` and set `DisableCompression: true` on the `http.Transport`. Pair this with `proxy_buffering off` in Nginx so each generated token chunk flushes immediately without buffer accumulation.
 {{< /faq >}}
 
 ---
 
-### Conclusion & Operational Recommendations
+## Related Reading
 
-Architecting high-throughput local LLM infrastructure requires coordinating hardware capabilities with intelligent software routing. By deploying vLLM's PagedAttention and continuous batching alongside an enterprise Go context-affinity API Gateway—and pairing it with our **[MCP Gateway Tutorial: Production Go Routing & SSE Multiplexing](/series/mcp-engineering-in-production/part-4-gateway/)** for downstream agent tool calls—organizations can break free from SaaS API vendor lock-in, eliminate HBM memory waste, and achieve deterministic, sub-50ms TTFT performance at scale.
+- [Go Microservices Architecture Hub](/posts/go-microservices/) — connection pooling, backpressure, and service layout patterns.
+- [AWS EKS vs ECS Comparison](/posts/aws-eks-vs-ecs-comparison/) — choosing the orchestration layer for GPU inference clusters.
+- [SGLang 1.0 Rust Router vs vLLM](/radar/2026-12/radar-2026-12-04-sglang-1-0-rust-router-vs-vllm/) — cache-aware fleet routing and admin-key isolation.
+- [MCP Gateway Tutorial: Production Go Routing & SSE Multiplexing](/series/mcp-engineering-in-production/part-4-gateway/) — routing downstream agent tool calls alongside local inference.
 
 ## Explore by Category
 
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [AI](/categories/ai/) — every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/) — every article published on backend and runtime engineering.
+- [Architecture](/categories/architecture/) — system design blueprints and trade-off analyses.
+- [AI](/categories/ai/) — LLM serving, retrieval, and agent infrastructure guides.

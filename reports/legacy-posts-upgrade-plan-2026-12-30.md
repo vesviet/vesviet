@@ -2,7 +2,7 @@
 
 > **Epoch:** 2026-12-30T06:35:00+07:00  
 > **Domain:** `vesviet` — English Flagship (`https://tanhdev.com/`)  
-> **Scope:** 38 Remaining Standalone Posts (Batches 10–17; Batch 9 Complete), 25 Technical Series (226 Chapters), and Tech Radar Triage (46 EN / 82 VI Editions)  
+> **Scope:** 33 Remaining Standalone Posts (Batches 11–17; Batches 9–10 Complete), 25 Technical Series (226 Chapters), and Tech Radar Triage (46 EN / 82 VI Editions)  
 > **Audit Reference:** `reports/posts-corpus-audit-2026-12-30.md` (supersedes `reports/archive/historical-audits/legacy-posts-upgrade-plan-2026-10-05.md`)  
 > **Knowledge Base Reference:** `reports/KNOWLEDGE_INDEX.md` (43 Knowledge Cards, 100% SHA-256 twin parity)
 
@@ -10,16 +10,16 @@
 
 ## 1. Executive Summary & Live Baseline (2026-12-30)
 
-With all **10/10 Anchor Pillar Hubs** certified and **31/69 standalone posts (44.9%)** passing strict 7/7 2027 SOTA gates across both repositories (Batch 9 complete), the corpus has transitioned from foundational hub building to targeted spoke elevation, series label/diagram hygiene, and Tech Radar lifecycle triage.
+With all **10/10 Anchor Pillar Hubs** certified and **36/69 standalone posts (52.2%)** passing strict 7/7 2027 SOTA gates across both repositories (Batches 9–10 complete), the corpus has crossed the halfway mark and moved into targeted spoke elevation, series label/diagram hygiene, and Tech Radar lifecycle triage.
 
 | Corpus Segment | Total Assets | `vesviet` Strict 7/7 | `learn` Strict 7/7 | Strategic Priority |
 | :--- | :---: | :---: | :---: | :--- |
-| **Standalone Posts** | 69 (100% twin parity) | **31/69 (44.9%)** | **31/69 (44.9%)** | **P0/P1** — 38 remaining posts in Batches 10–17 (Batch 9 ✅) |
+| **Standalone Posts** | 69 (100% twin parity) | **36/69 (52.2%)** | **36/69 (52.2%)** | **P0/P1** — 33 remaining posts in Batches 11–17 (Batches 9–10 ✅) |
 | **Anchor Pillar Hubs** | 10 (8 posts + 2 root) | **10/10 (100.0%)** | **10/10 (100.0%)** | Maintain & protect backbone equity |
 | **Technical Series** | 25 series / 226 ch | **162/226 (71.7%)** | **130/226 (57.5%)** | **P1/P2** — 2 legacy baselines + fast G2/G3/G4/G6/G7 sweep |
 | **Tech Radar** | 46 EN / 82 VI editions | **27/46 (58.7%)** | **27/82 (32.9%)** | **Maintain** — 100% of `2026-09`–`2026-12` at 7/7; archive `04`–`07` |
 
-**Standalone Post Gate Breakdown (`vesviet` 69 posts):** G1 Depth `51/69` · G2 Answer-First `36/69` · G3 Prerequisite `32/69` · G4 Mermaid `47/69` · G5 FAQ `45/69` · G6 Code Realism `67/69` · G7 Authority/Topology `56/69`.
+**Standalone Post Gate Breakdown (`vesviet` 69 posts):** G1 Depth `53/69` · G2 Answer-First `41/69` · G3 Prerequisite `37/69` · G4 Mermaid `52/69` · G5 FAQ `48/69` · G6 Code Realism `67/69` · G7 Authority/Topology `60/69`.
 
 ---
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ---
 
-## 3. Prioritized Standalone Posts Roadmap (Batches 9–17 · 6 Completed, 38 Remaining)
+## 3. Prioritized Standalone Posts Roadmap (Batches 9–17 · 11 Completed, 33 Remaining)
 
 ### Batch 9 — Tier 1: Quick-Win Near-SOTA Polish (6 Posts · ✅ COMPLETED 2026-12-30)
 
@@ -61,15 +61,17 @@ All 6 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (12 markdown
 | `graphrag-vs-naive-rag-enterprise-guide.md` | **7/7** ✅ | **7/7** ✅ | — | — | `vector-database-hnsw-search`, `agentic-memory-consolidation-architecture` | Converted EN Answer-first to 51w blockquote; added G3 Prerequisite EN/VI. |
 | `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` | **7/7** ✅ | **7/7** ✅ | — | — | `order-allocation-fulfillment`, `cart-checkout-redis-lua` | Added G3 EN/VI & G7 Anchor links EN; replaced `timeline` Mermaid with `flowchart LR` VI. |
 
-### Batch 10 — Tier 2: AI Infrastructure & Agentic Observability (5 Posts)
+### Batch 10 — Tier 2: AI Infrastructure & Agentic Observability (5 Posts · ✅ COMPLETED 2026-12-30)
+
+All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown files updated, anti-AI-style editorial cleanup applied, both untranslated `learn` bodies fully localized to Vietnamese).
 
 | Post Filename | EN Score | VI Score | EN Missing | VI Missing | Target Knowledge Cards | Remediation Actions |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
-| `high-throughput-local-llm-infrastructure-vllm-golang-gateway.md` | 3/7 | 3/7 | G2, G3, G4, G7 | G2, G3, G4, G7 | `vllm-v1-kv-cache-optimization`, `sglang-1-0-rust-router-kv-cache` | Add 48–62w AF, G3, ≥2 Mermaids, Anchor/upstream links; align vLLM v1 & SGLang 1.0 benchmarks. |
-| `production-ai-observability-opentelemetry-golang-llm-tracing.md` | 3/7 | 3/7 | G2, G3, G4, G7 | G2, G3, G4, G7 | `agent-skills-architecture`, `cilium-tetragon-ebpf-ai-agent-security` | Add AF, G3, ≥2 OTel Mermaid diagrams, Anchor/upstream links; update Go version references. |
-| `go-mcp-server-development-production-guide.md` | 3/7 | 5/7 | G2, G3, G4, G5 | G3, G4 | `mcp-stateless-http-a2a-v1-wire-protocol`, `mcp-stream-transport-generative-ui` | Update to MCP Stateless HTTP 2026-07-28; add AF, G3, ≥2 Mermaids, ≥3 FAQs on EN. |
-| `agentic-ecommerce-search-golang-vector-databases.md` | 1/7 | 5/7 | G1, G2, G3, G4, G5, G7 | G2, G3 | `vector-database-hnsw-search`, `composable-ecommerce-microservices` | Expand EN depth >20.5 KB / ≥2,500w; add G2–G5 & G7 on EN; tune G2/G3 on VI. |
-| `slm-fine-tune-vs-prompt-engineering.md` | 1/7 | 6/7 | G1, G2, G3, G4, G5, G7 | G3 | `slm-hybrid-distillation-deepseek-r1` | Expand EN depth from VI twin; add G2–G5 & G7 on EN; inject G3 on VI. |
+| `high-throughput-local-llm-infrastructure-vllm-golang-gateway.md` | **7/7** ✅ | **7/7** ✅ | — | — | `vllm-v1-kv-cache-optimization`, `sglang-1-0-rust-router-kv-cache` | Added G2/G3, 3 Mermaids, SGLang 1.0 matrix & Anchor links; translated full VI twin; removed robotic headings/ASCII art. |
+| `production-ai-observability-opentelemetry-golang-llm-tracing.md` | **7/7** ✅ | **7/7** ✅ | — | — | `agent-skills-architecture`, `cilium-tetragon-ebpf-ai-agent-security` | Added G2/G3, 2 Mermaids, Go 1.25+ & eBPF/Tetragon notes, Anchor links; translated full VI twin; fixed unused Go imports. |
+| `go-mcp-server-development-production-guide.md` | **7/7** ✅ | **7/7** ✅ | — | — | `mcp-stateless-http-a2a-v1-wire-protocol`, `mcp-stream-transport-generative-ui` | Added MCP Stateless HTTP `2026-07-28`, Go middleware, policy gate YAML, 2nd Mermaid & 5 `{{< faq >}}`; removed duplicate VI headings & clickbait block. |
+| `agentic-ecommerce-search-golang-vector-databases.md` | **7/7** ✅ | **7/7** ✅ | — | — | `vector-database-hnsw-search`, `composable-ecommerce-microservices` | Expanded EN & VI >20.9 KB / >2,800w with Go Qdrant gRPC, `errgroup`, RRF, Redis ID-only cache & HNSW RAM math; trimmed VI AF to 54w; scrubbed slop. |
+| `slm-fine-tune-vs-prompt-engineering.md` | **7/7** ✅ | **7/7** ✅ | — | — | `slm-hybrid-distillation-deepseek-r1` | Expanded EN & VI >20.7 KB / >2,749w with DeepSeek-R1 QLoRA pipeline, DPO/KTO/GRPO, Go hybrid router & eval checklist; deleted duplicate VI FAQ block. |
 
 ### Batch 11 — Tier 2: Go Runtime, Concurrency & gRPC (5 Posts)
 
