@@ -52,7 +52,7 @@ Comprehensive automated evaluation of all 70 published standalone posts in `vesv
 | 7 | `argo-cd-updates-2026.md` | Twin Present | 2026-05-18 / 2026-07-23 | 16.11 | 2208 | FAIL | FAIL | FAIL | FAIL | FAIL | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2/7 Gates |
 | 8 | `aws-eks-vs-ecs-comparison.md` | Twin Present | 2026-06-26 / 2026-12-12 | 33.84 | 4724 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 9 | `aws-mysql-8-eol-magento-2-4-8-upgrade-architecture.md` | Twin Present | 2026-08-12 / 2026-10-01 | 26.71 | 3431 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
-| 10 | `b2b-ecommerce-operating-models-vietnam-vs-global.md` | Twin Present | 2026-12-30 / 2026-12-30 | 39.62 | 5244 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (4) | Fresh (2026) | 2027 SOTA |
+| 10 | `b2b-ecommerce-operating-models-vietnam-vs-global.md` | Twin Present | 2026-12-30 / 2026-12-31 | 42.38 | 5571 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (4) | Fresh (2026) | 2027 SOTA |
 | 11 | `banking-microservices-architecture.md` | Twin Present | 2026-06-01 / 2026-07-18 | 25.53 | 3155 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 12 | `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` | Twin Present | 2026-08-13 / 2026-12-30 | 28.21 | 3692 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 13 | `black-october-2026-ai-accelerated-vulnerabilities.md` | Twin Present | 2026-11-01 / 2026-12-25 | 23.58 | 3400 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
@@ -214,7 +214,7 @@ Live strict 7-gate scan across all 226 chapters in both repositories (excluding 
 | 4 | `architecting-enterprise-agent-skills-pack-a2a-context-engineering.md` | 51.14 KB / 5,933w | 63.20 KB / 8,693w | 7/7 Twin SOTA |
 | 5 | `aws-eks-vs-ecs-comparison.md` | 33.84 KB / 4,724w | 21.54 KB / 3,017w | 7/7 Twin SOTA |
 | 6 | `aws-mysql-8-eol-magento-2-4-8-upgrade-architecture.md` | 26.71 KB / 3,431w | 24.42 KB / 3,528w | 7/7 Twin SOTA |
-| 7 | `b2b-ecommerce-operating-models-vietnam-vs-global.md` | 39.62 KB / 5,244w | 41.01 KB / 5,943w | 7/7 Twin SOTA |
+| 7 | `b2b-ecommerce-operating-models-vietnam-vs-global.md` | 42.38 KB / 5,571w | 43.86 KB / 6,296w | 7/7 Twin SOTA |
 | 8 | `banking-microservices-architecture.md` | 25.53 KB / 3,155w | 32.21 KB / 4,461w | 7/7 Twin SOTA |
 | 9 | `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` | 28.21 KB / 3,692w | 26.76 KB / 3,743w | 7/7 Twin SOTA |
 | 10 | `black-october-2026-ai-accelerated-vulnerabilities.md` | 23.58 KB / 3,400w | 27.44 KB / 4,289w | 7/7 Twin SOTA |

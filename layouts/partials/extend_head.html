@@ -346,12 +346,29 @@
 {{- $isTech := or (intersect .Params.categories (slice "Architecture" "Backend" "Engineering" "DevOps" "System Design" "Machine Learning" "AI" "Golang" "Microservices" "Distributed Systems")) (findRE "(?i)(vs|comparison|benchmark|architecture|guide|blueprint)" .Title) -}}
 <!-- Schema.org — Article / TechArticle for /posts/*, /series/*/part-*, /radar/*, /reading-map/ (E-E-A-T + Rich Results) -->
 {{- $imgUrl := "https://tanhdev.com/vesviet.png" -}}
+{{- $imgWidth := 240 -}}
+{{- $imgHeight := 240 -}}
 {{- with .Params.cover.image -}}
   {{- if (urls.Parse .).IsAbs -}}
     {{- $imgUrl = . -}}
+    {{- $imgWidth = 0 -}}
+    {{- $imgHeight = 0 -}}
   {{- else -}}
     {{- $imgUrl = . | absURL -}}
+    {{- $imgRel := strings.TrimPrefix "/" . -}}
+    {{- $imgRes := or ($.Resources.GetMatch (printf "*%s*" $imgRel)) (resources.Get $imgRel) -}}
+    {{- if and $imgRes (in (slice "jpg" "jpeg" "png" "tif" "bmp" "gif" "webp") $imgRes.MediaType.SubType) -}}
+      {{- $imgWidth = $imgRes.Width -}}
+      {{- $imgHeight = $imgRes.Height -}}
+    {{- else -}}
+      {{- $imgWidth = 0 -}}
+      {{- $imgHeight = 0 -}}
+    {{- end -}}
   {{- end -}}
+{{- end -}}
+{{- $imageObj := dict "@type" "ImageObject" "url" $imgUrl -}}
+{{- if and (gt $imgWidth 0) (gt $imgHeight 0) -}}
+  {{- $imageObj = merge $imageObj (dict "width" $imgWidth "height" $imgHeight) -}}
 {{- end -}}
 {{- $articleType := "Article" -}}
 {{- if $isTech -}}
@@ -384,16 +401,11 @@
     )
   )
   "publisher" (dict
-    "@type" "Person"
-    "@id" "https://tanhdev.com/#person"
-    "name" "Lê Tuấn Anh"
+    "@type" "Organization"
+    "@id" "https://tanhdev.com/#organization"
+    "name" "TanhDev"
   )
-  "image" (dict
-    "@type" "ImageObject"
-    "url" $imgUrl
-    "width" 1200
-    "height" 630
-  )
+  "image" $imageObj
   "isPartOf" (dict
     "@id" "https://tanhdev.com/#website"
   )
@@ -552,12 +564,14 @@
 <!-- Schema.org — FAQPage -->
 {{- $faqEntities := slice -}}
 {{- range $faq := $faqs -}}
+  {{- $qClean := $faq.question | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- $aClean := $faq.answer | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
   {{- $faqEntities = $faqEntities | append (dict
     "@type" "Question"
-    "name" $faq.question
+    "name" $qClean
     "acceptedAnswer" (dict
       "@type" "Answer"
-      "text" $faq.answer
+      "text" $aClean
     )
   ) -}}
 {{- end -}}

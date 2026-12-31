@@ -3,7 +3,7 @@ title: "B2B E-Commerce Operating Models: Vietnam vs. Global"
 slug: "b2b-ecommerce-operating-models-vietnam-vs-global"
 author: "Lê Tuấn Anh"
 date: "2026-12-30T21:35:00+07:00"
-lastmod: "2026-12-30T21:50:00+07:00"
+lastmod: "2026-12-31T08:15:00+07:00"
 draft: false
 mermaid: true
 tags: ["B2B Commerce", "Operating Models", "Microservices", "Vietnam", "Golang", "DDD", "System Design"]
@@ -12,7 +12,7 @@ categories: ["E-Commerce", "Architecture"]
 ShowToc: true
 TocOpen: true
 cover:
-  image: "/images/posts/ecommerce-microservices-blueprint-cover.jpg"
+  image: "/images/posts/b2b-ecommerce-operating-models-vietnam-vs-global-cover.jpg"
   alt: "B2B E-Commerce Operating Models comparison between Vietnam and global platforms"
   relative: false
 canonicalURL: "https://tanhdev.com/posts/b2b-ecommerce-operating-models-vietnam-vs-global/"
@@ -353,16 +353,22 @@ CREATE TABLE b2b_ar_ledger (
 CREATE INDEX idx_b2b_ar_ledger_company ON b2b_ar_ledger (company_id);
 
 CREATE TABLE b2b_credit_reservations (
-    idempotency_key TEXT PRIMARY KEY,
     company_id      TEXT NOT NULL REFERENCES b2b_credit_accounts(company_id),
+    idempotency_key TEXT NOT NULL,
     order_id        TEXT NOT NULL,
     actor_user_id   TEXT NOT NULL,
     amount_minor    BIGINT NOT NULL CHECK (amount_minor > 0),
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    status          TEXT NOT NULL DEFAULT 'RESERVED' CHECK (status IN ('RESERVED', 'INVOICED', 'RELEASED')),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (company_id, idempotency_key)
 );
 ```
 
-Notice the **idempotency ordering** in `ReserveForOrder` below. Checking `idempotency_key` *after* checking `CREDIT_HOLD` or `available` would break retries whenever a network timeout occurs after the first commit. Always check the existing reservation immediately after locking the credit account row, verify payload parity, and return `nil` on exact replay.
+Notice two critical invariants in `b2b_credit_reservations` and `ReserveForOrder`:
+
+- **Tenant-scoped idempotency:** Using `PRIMARY KEY (company_id, idempotency_key)` and querying `WHERE company_id = $1 AND idempotency_key = $2` matches the `company_id` `FOR UPDATE` lock. That prevents cross-tenant key probing and avoids spurious PostgreSQL `23505` unique-constraint errors when two companies submit the same key.
+- **Idempotency ordering & release lifecycle:** Always check the existing reservation immediately after locking the credit account row, verify payload parity, and return `nil` on exact replay—checking after `CREDIT_HOLD` or `available` breaks retries after post-commit network timeouts. Likewise, `available = creditLimit - creditReserved - arBalance` avoids double-deduction only if posting an `INVOICE` to `b2b_ar_ledger` (or canceling an uninvoiced order) atomically decrements `credit_reserved_minor` and transitions reservation `status` from `RESERVED` to `INVOICED` or `RELEASED` inside the same `FOR UPDATE` transaction.
 
 > **Scaling note:** Computing `SUM(...)` directly on `b2b_ar_ledger` inside `FOR UPDATE` is exact and clean for SMB/mid-market accounts. For enterprise accounts with tens of thousands of ledger entries, maintain a materialized `ar_balance_minor` column on `b2b_credit_accounts`, updated atomically alongside every ledger insert and reconciled nightly.
 
@@ -426,20 +432,19 @@ func (s *CreditService) ReserveForOrder(ctx context.Context, req CreditReservati
 		return fmt.Errorf("lock credit account: %w", err)
 	}
 
-	// Check idempotency BEFORE credit-hold and balance checks so safe retries always succeed.
+	// Check tenant-scoped idempotency BEFORE credit-hold and balance checks so safe retries always succeed.
 	var (
-		existingCompany string
-		existingOrder   string
-		existingAmount  int64
+		existingOrder  string
+		existingAmount int64
 	)
 	err = tx.QueryRowContext(ctx, `
-		SELECT company_id, order_id, amount_minor
+		SELECT order_id, amount_minor
 		FROM b2b_credit_reservations
-		WHERE idempotency_key = $1`, req.IdempotencyKey,
-	).Scan(&existingCompany, &existingOrder, &existingAmount)
+		WHERE company_id = $1 AND idempotency_key = $2`, req.CompanyID, req.IdempotencyKey,
+	).Scan(&existingOrder, &existingAmount)
 	if err == nil {
-		if existingCompany != req.CompanyID || existingOrder != req.OrderID || existingAmount != req.OrderTotal {
-			return fmt.Errorf("%w: key=%s", ErrIdempotencyConflict, req.IdempotencyKey)
+		if existingOrder != req.OrderID || existingAmount != req.OrderTotal {
+			return fmt.Errorf("%w: company=%s key=%s", ErrIdempotencyConflict, req.CompanyID, req.IdempotencyKey)
 		}
 		return tx.Commit()
 	}
@@ -470,15 +475,16 @@ func (s *CreditService) ReserveForOrder(ctx context.Context, req CreditReservati
 		return fmt.Errorf("compute ar balance: %w", err)
 	}
 
+	// Invariant: invoicing/canceling MUST decrement credit_reserved_minor and move status RESERVED -> INVOICED/RELEASED atomically.
 	available := creditLimit - creditReserved - arBalance
 	if req.OrderTotal > available {
 		return fmt.Errorf("%w: need %d > available %d", ErrInsufficientCredit, req.OrderTotal, available)
 	}
 
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO b2b_credit_reservations (idempotency_key, company_id, order_id, actor_user_id, amount_minor)
-		VALUES ($1, $2, $3, $4, $5)`,
-		req.IdempotencyKey, req.CompanyID, req.OrderID, req.ActorUserID, req.OrderTotal,
+		INSERT INTO b2b_credit_reservations (company_id, idempotency_key, order_id, actor_user_id, amount_minor, status)
+		VALUES ($1, $2, $3, $4, $5, 'RESERVED')`,
+		req.CompanyID, req.IdempotencyKey, req.OrderID, req.ActorUserID, req.OrderTotal,
 	); err != nil {
 		return fmt.Errorf("insert reservation: %w", err)
 	}
@@ -497,7 +503,7 @@ func (s *CreditService) ReserveForOrder(ctx context.Context, req CreditReservati
 
 ### 4.3 Hybrid B2C/B2B Stock Protection & Base UOM Conservation
 
-To avoid double-counting reserved inventory and guarantee B2B bulk orders never drain retail stock, separate `B2CReserved`, `B2BReserved`, `B2CProtectedFloor`, and `SafetyStock`. Always guard against negative MOQ/step values and `int64` multiplication overflow before checking availability.
+To avoid double-counting reserved inventory and guarantee B2B bulk orders never drain retail stock, separate `B2CReserved`, `B2BReserved`, `B2CProtectedFloor`, and `SafetyStock`. Validate all snapshot fields as non-negative and guard both multiplication and addition against `int64` overflow before checking availability. Setting `OverrideMOQ` intentionally bypasses both `MinOrderUOMQty` and `StepUOMQty` so sales reps can approve single-unit sample or exception orders below case-pack increments.
 
 ```go
 package inventory
@@ -516,8 +522,9 @@ const (
 )
 
 var (
+	ErrInvalidSnapshot    = errors.New("stock snapshot values must be non-negative")
 	ErrInvalidQuantity    = errors.New("quantity, factor, moq, and step must be valid")
-	ErrQuantityOverflow   = errors.New("base unit conversion overflows int64")
+	ErrQuantityOverflow   = errors.New("base unit calculation overflows int64")
 	ErrMOQViolation       = errors.New("ordered quantity below minimum order quantity")
 	ErrStepQtyViolation   = errors.New("ordered quantity does not match step increment")
 	ErrInsufficientBuffer = errors.New("order violates hybrid channel safety stock invariant")
@@ -537,13 +544,24 @@ type AllocationRequest struct {
 	ConversionFactor int64 // e.g., 1 Case = 24 Base Units.
 	MinOrderUOMQty   int64
 	StepUOMQty       int64
-	OverrideMOQ      bool
+	OverrideMOQ      bool // Intentionally bypasses both MinOrderUOMQty and StepUOMQty for sample/exception orders.
+}
+
+func safeAddInt64(a, b int64) (int64, bool) {
+	if b > 0 && a > math.MaxInt64-b {
+		return 0, false
+	}
+	return a + b, true
 }
 
 func ValidateAndComputeBaseUnits(snap StockSnapshot, req AllocationRequest) (int64, error) {
+	if snap.PhysicalOnHand < 0 || snap.B2CReserved < 0 || snap.B2BReserved < 0 || snap.B2CProtectedFloor < 0 || snap.SafetyStock < 0 {
+		return 0, ErrInvalidSnapshot
+	}
 	if req.OrderedUOMQty <= 0 || req.ConversionFactor <= 0 || req.MinOrderUOMQty < 0 || req.StepUOMQty < 0 {
 		return 0, ErrInvalidQuantity
 	}
+	// OverrideMOQ intentionally skips both MOQ and StepUOMQty to allow single-unit samples below case-pack rules.
 	if !req.OverrideMOQ {
 		if req.OrderedUOMQty < req.MinOrderUOMQty {
 			return 0, fmt.Errorf("%w: got %d < moq %d", ErrMOQViolation, req.OrderedUOMQty, req.MinOrderUOMQty)
@@ -562,14 +580,33 @@ func ValidateAndComputeBaseUnits(snap StockSnapshot, req AllocationRequest) (int
 	case ChannelB2B:
 		// Protect whichever is larger: live B2C reservations or the committed B2C floor.
 		b2cClaim := max(snap.B2CReserved, snap.B2CProtectedFloor)
-		maxForB2B := snap.PhysicalOnHand - b2cClaim - snap.SafetyStock
-		if snap.B2BReserved+baseUnits > maxForB2B {
-			return 0, fmt.Errorf("%w: b2b_need=%d > b2b_cap=%d", ErrInsufficientBuffer, snap.B2BReserved+baseUnits, maxForB2B)
+		b2bNeed, ok := safeAddInt64(snap.B2BReserved, baseUnits)
+		if !ok {
+			return 0, ErrQuantityOverflow
+		}
+		reservedAndBuffer, ok := safeAddInt64(b2cClaim, snap.SafetyStock)
+		if !ok || reservedAndBuffer > snap.PhysicalOnHand {
+			return 0, fmt.Errorf("%w: b2b_need=%d > b2b_cap=0", ErrInsufficientBuffer, b2bNeed)
+		}
+		maxForB2B := snap.PhysicalOnHand - reservedAndBuffer
+		if b2bNeed > maxForB2B {
+			return 0, fmt.Errorf("%w: b2b_need=%d > b2b_cap=%d", ErrInsufficientBuffer, b2bNeed, maxForB2B)
 		}
 	case ChannelB2C:
+		reservedTotal, ok := safeAddInt64(snap.B2CReserved, snap.B2BReserved)
+		if !ok {
+			return 0, ErrQuantityOverflow
+		}
+		totalNeed, ok := safeAddInt64(reservedTotal, baseUnits)
+		if !ok {
+			return 0, ErrQuantityOverflow
+		}
+		if snap.SafetyStock > snap.PhysicalOnHand {
+			return 0, fmt.Errorf("%w: total_need=%d > cap=0", ErrInsufficientBuffer, totalNeed)
+		}
 		maxTotal := snap.PhysicalOnHand - snap.SafetyStock
-		if snap.B2CReserved+baseUnits+snap.B2BReserved > maxTotal {
-			return 0, fmt.Errorf("%w: total_need=%d > cap=%d", ErrInsufficientBuffer, snap.B2CReserved+baseUnits+snap.B2BReserved, maxTotal)
+		if totalNeed > maxTotal {
+			return 0, fmt.Errorf("%w: total_need=%d > cap=%d", ErrInsufficientBuffer, totalNeed, maxTotal)
 		}
 	default:
 		return 0, fmt.Errorf("unknown channel: %s", req.Channel)
@@ -588,6 +625,7 @@ func ValidateAndComputeBaseUnits(snap StockSnapshot, req AllocationRequest) (int
 | `ErrInsufficientCredit` | `422 Unprocessable` / `FAILED_PRECONDITION` | Suggest partial deposit or Finance limit review |
 | `ErrIdempotencyConflict` | `409 Conflict` / `ALREADY_EXISTS` | Alert caller bug; never overwrite original reservation |
 | `ErrInsufficientBuffer` | `409 Conflict` / `ABORTED` | Split shipment, backorder queue, or warehouse transfer |
+| `ErrInvalidSnapshot` | `500 Internal Server Error` / `INTERNAL` | Block allocation, alert inventory integrity anomaly, trigger stock reconciliation |
 
 ---
 
@@ -654,9 +692,9 @@ Start with a 1P closed portal on VietQR, isolate `company`, `quote`, and `billin
 
 *Regulatory note: This article provides engineering architecture guidance, not formal legal or tax advice. Production e-invoice templates, withholding classifications, and adjustment workflows must be reviewed and signed off by your Chief Accountant and qualified legal counsel.*
 
-- Vietnam Government — Decree 123/2020/ND-CP & Decree 70/2025/ND-CP (e-invoices & documentation, effective June 1, 2025): [KPMG Vietnam Tax Alert](https://kpmg.com/vn/en/home/insights/2025/04/tax-alert-decree-70-2025-amending-decree-123-2020.html) | [Vietnam Briefing](https://www.vietnam-briefing.com/news/vietnams-new-e-invoice-rules-decree-70-2025.html/)
-- Vietnam Ministry of Finance — Circular 32/2025/TT-BTC (effective June 1, 2025, e-commerce `"X"` invoices & third-party authorization): [Crowe Vietnam Legal Update](https://www.crowe.com/vn/insights/circular-32-2025-tt-btc-on-e-invoices)
-- Vietnam Government — Decree 117/2025/ND-CP (e-commerce platform tax withholding, effective July 1, 2025): [EY Vietnam Tax Alert](https://www.ey.com/en_vn/insights/tax/decree-117-2025-nd-cp-on-tax-management-for-e-commerce)
+- Vietnam Government — Decree 123/2020/ND-CP & Decree 70/2025/ND-CP (e-invoices & documentation, effective June 1, 2025): [Official Text (vanban.chinhphu.vn)](https://vanban.chinhphu.vn/?docid=213179&pageid=27160) | [KPMG Vietnam Tax Alert (PDF)](https://assets.kpmg.com/content/dam/kpmgsites/vn/pdf/2025/04/decree70-amending-decree-123-en.pdf) | [Vietnam Briefing](https://www.vietnam-briefing.com/news/decree-70-key-amendments-to-invoice-regulations-in-vietnam.html/)
+- Vietnam Ministry of Finance — Circular 32/2025/TT-BTC (effective June 1, 2025, e-commerce `"X"` invoices & third-party authorization): [Official Text (vanban.chinhphu.vn)](https://vanban.chinhphu.vn/?pageid=27160&docid=213855)
+- Vietnam Government — Decree 117/2025/ND-CP (e-commerce platform tax withholding, effective July 1, 2025): [Official Text (vanban.chinhphu.vn)](https://vanban.chinhphu.vn/?pageid=27160&docid=213883) | [EY Global Tax Alert](https://www.ey.com/en_gl/technical/tax-alerts/vietnam-promulgates-decree-on-tax-administration-for-business-activities-on-e-commerce-and-digital-platforms-of-households-and-individuals)
 - Council of the EU — VAT in the Digital Age (ViDA, adopted March 11, 2025): [European Commission Taxation](https://taxation-customs.ec.europa.eu/taxation/vat/vat-digital-age-vida_en)
 - OpenPeppol — Peppol BIS Billing 3.0 (EN 16931 specification): [OpenPeppol Docs](https://docs.peppol.eu/poacc/billing/3.0/)
 
@@ -669,7 +707,7 @@ B2B Direct (1P) scores 4.40/5.00 compared to 2.15/5.00 for 3P because inventory 
 {{< /faq >}}
 
 {{< faq "How do Decree 70/2025, Circular 32/2025, and Decree 117/2025 change B2B architecture in Vietnam?" >}}
-Decree 70/2025 abolishes simple cancellation for erroneous issued invoices, requiring immutable adjustment or replacement records. Circular 32/2025 introduces e-commerce invoice symbol "X" and removes affiliate restrictions on invoice authorization. Decree 117/2025 requires 3P platforms with payment functions to withhold VAT and PIT per transaction for individual and household business sellers (exempting corporate entities with enterprise tax IDs).
+Decree 70/2025 abolishes simple cancellation for erroneous issued invoices, requiring immutable adjustment or replacement records. Circular 32/2025 introduces e-commerce invoice symbol `"X"` and removes affiliate restrictions on invoice authorization. Decree 117/2025 requires 3P platforms with payment functions to withhold VAT and PIT per transaction for individual and household business sellers (exempting corporate entities with enterprise tax IDs).
 {{< /faq >}}
 
 {{< faq "How does Vietnam e-invoicing differ from EU ViDA and US sales tax workflows?" >}}

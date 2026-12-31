@@ -4,4 +4,6 @@
   <h3 id="{{ $question | anchorize }}" class="faq-question">{{ $question }}</h3>
   <div class="faq-answer" style="margin-top: 0.5rem;">{{ $answer }}</div>
 </div>
-{{- .Page.Store.Add "faqs" (slice (dict "question" $question "answer" ($answer | plainify))) -}}
+{{- $cleanQ := $question | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- $cleanA := $answer | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- .Page.Store.Add "faqs" (slice (dict "question" $cleanQ "answer" $cleanA)) -}}
