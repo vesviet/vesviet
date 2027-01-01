@@ -3,7 +3,7 @@ title: "GraphRAG vs Naive RAG: Enterprise Architecture Guide"
 slug: "graphrag-vs-naive-rag-enterprise-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-12-30T07:00:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -31,7 +31,7 @@ canonicalURL: "https://tanhdev.com/posts/graphrag-vs-naive-rag-enterprise-guide/
 
 Most RAG (Retrieval-Augmented Generation) implementations look the same: chunk documents, embed them into vectors, store them in a vector database, retrieve by cosine similarity, and inject the top-K chunks into the LLM context. This works for simple document Q&A. It fails systematically for enterprise knowledge bases where the answer to a question depends not on a single document chunk, but on the *relationships* between dozens of interconnected entities.
 
-GraphRAG (Graph-augmented RAG) addresses this failure by adding a knowledge graph layer to the retrieval pipeline. Instead of treating each document chunk as an independent unit, GraphRAG extracts entities and relationships from the corpus and builds a graph that represents how concepts connect — enabling retrieval strategies that span the full topology of the knowledge base, not just isolated similarity matches.
+GraphRAG (Graph-augmented RAG) addresses this failure by adding a knowledge graph layer to the retrieval pipeline. Instead of treating each document chunk as an independent unit, GraphRAG extracts entities and relationships from the corpus and builds a graph representing how concepts connect. This enables retrieval strategies that span the full topology of the knowledge base, not just isolated similarity matches.
 
 This post is a technical guide for enterprise architects evaluating or implementing GraphRAG: what it is, where it outperforms naive RAG, how to build the ingestion pipeline, and what security and operational concerns apply in a production enterprise deployment.
 
@@ -49,13 +49,13 @@ Naive RAG answers questions by finding document chunks whose *embedding vector* 
 
 It fails for enterprise knowledge bases in several predictable ways:
 
-**1. Multi-hop reasoning failures**: "What is the compliance status of Project X?" may require finding Project X's lead engineer, that engineer's department, the department's compliance officer, and that officer's last audit report — information scattered across four different documents with no lexical similarity to each other or to the query.
+**1. Multi-hop reasoning failures**: "What is the compliance status of Project X?" may require finding Project X's lead engineer, that engineer's department, the department's compliance officer, and that officer's last audit report. That information is scattered across four different documents with no lexical similarity to each other or to the query.
 
-**2. Global context questions**: "Which suppliers have had quality issues in the last 6 months?" requires aggregating information across hundreds of supplier records. Cosine similarity retrieval returns a few similar chunks — not a holistic answer from the full corpus.
+**2. Global context questions**: "Which suppliers have had quality issues in the last 6 months?" requires aggregating information across hundreds of supplier records. Cosine similarity retrieval returns a few similar chunks, not a complete answer from the full corpus.
 
 **3. Relationship-dependent answers**: "Is the regulatory approval for Drug A compatible with the manufacturing process used in Plant B?" requires understanding the relationship between two specific entities and traversing the graph of dependencies between them. No single document chunk contains this combined fact.
 
-**4. Vocabulary drift**: Technical documentation often uses different terminology in different sections (acronyms, version names, internal code names). Naive RAG embeds each chunk independently — similar concepts with different surface forms receive low similarity scores.
+**4. Vocabulary drift**: Technical documentation often uses different terminology in different sections (acronyms, version names, internal code names). Naive RAG embeds each chunk independently, so similar concepts with different surface forms receive low similarity scores.
 
 These failure modes are not bugs in the RAG implementation. They are fundamental limitations of treating documents as bags of independently retrievable chunks.
 
@@ -88,7 +88,7 @@ The knowledge graph enables **graph traversal retrieval**: starting from entitie
 
 Microsoft's original GraphRAG research introduced the concept of **graph communities**: clusters of densely connected entities in the knowledge graph that represent coherent topics. The Leiden algorithm (a community detection algorithm) partitions the graph into these clusters.
 
-For each community, GraphRAG pre-generates an LLM-produced **community summary** — a paragraph describing the entities and relationships within that cluster. These summaries are indexed separately and serve as the retrieval units for global questions (questions that require synthesizing information from the entire corpus rather than a specific entity chain).
+For each community, GraphRAG pre-generates an LLM-produced **community summary** describing the entities and relationships within that cluster. These summaries are indexed separately and serve as the retrieval units for global questions (questions that require synthesizing information from the entire corpus rather than a specific entity chain).
 
 This two-level retrieval approach:
 - **Local retrieval**: Traverse the graph from specific entity matches (for targeted questions)
@@ -176,7 +176,7 @@ def extract_relations(chunk_text: str, llm: OpenAI) -> list[dict]:
 
 ### Step 3: Entity Deduplication and Coreference Resolution
 
-The same real-world entity often appears under multiple surface forms across a large document corpus: "Supplier A," "SupplierA Corp," "Supplier A Ltd," and "SA" may all refer to the same entity. Without deduplication, the graph will have multiple disconnected nodes for the same entity — breaking graph traversal.
+The same real-world entity often appears under multiple surface forms across a large document corpus: "Supplier A," "SupplierA Corp," "Supplier A Ltd," and "SA" may all refer to the same entity. Without deduplication, the graph will have multiple disconnected nodes for the same entity, breaking graph traversal.
 
 Deduplication uses a combination of:
 - **String normalization**: lowercase, remove punctuation, normalize spacing
@@ -301,11 +301,11 @@ Full Leiden community detection is expensive (O(n log n) for n nodes). Rather th
 
 ## Enterprise Security: Access Control Lists (ACLs) and Data Poisoning Safeguards
 
-Enterprise knowledge bases contain sensitive information. A GraphRAG system must enforce access control at the retrieval layer — not just at the document storage layer.
+Enterprise knowledge bases contain sensitive information. A GraphRAG system must enforce access control at the retrieval layer, not just at the document storage layer.
 
 ### Entity-Level Access Control
 
-In enterprise deployments, different users have access to different subsets of entities. A Sales representative should be able to query customer contracts but not HR performance reviews. Standard vector database access control (row-level security) is insufficient for graph traversal — a graph query that starts from an authorized entity can traverse to unauthorized entities in a single hop.
+In enterprise deployments, different users have access to different subsets of entities. A Sales representative should be able to query customer contracts but not HR performance reviews. Standard vector database access control (row-level security) is insufficient for graph traversal, because a graph query starting from an authorized entity can traverse to unauthorized entities in a single hop.
 
 The solution is **entity-level ACL tagging** in the graph:
 
@@ -376,7 +376,7 @@ print(f"GraphRAG Context Recall: {results['context_recall']:.2f}")
 
 Incorporate evaluation thresholds directly into GitHub Actions or GitLab CI. If a knowledge graph schema change or chunking strategy update causes Faithfulness or Multi-hop Context Recall to drop below designated SLAs (e.g., < 0.88), the automated build fails, preventing regressions from hitting production.
 
-Automate evaluation with LLM-as-judge against a golden dataset. Track metrics across deployments in CI/CD — a regression in multi-hop faithfulness above a threshold should block deployment.
+Automate evaluation with LLM-as-judge against a golden dataset. Track metrics across deployments in CI/CD, where a regression in multi-hop faithfulness above a threshold blocks deployment.
 
 For the broader AI engineering decision framework (when to use RAG vs fine-tuning vs prompting), see [Fine-Tune vs Prompt-Engineer an LLM: Decision Guide](/posts/slm-fine-tune-vs-prompt-engineering/). For teams building autonomous AI agents that query GraphRAG systems at runtime, see [Production Agentic AI Swarm: OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/) for the multi-agent orchestration layer.
 
@@ -385,7 +385,7 @@ For the broader AI engineering decision framework (when to use RAG vs fine-tunin
 ## Frequently Asked Questions
 
 {{< faq q="What is the difference between GraphRAG and Naive RAG?" >}}
-Naive RAG retrieves document chunks by embedding similarity — each chunk is independent, and retrieval finds chunks most similar to the query. GraphRAG builds a knowledge graph of entities and relationships extracted from the corpus, enabling retrieval via graph traversal (finding entities connected to the query's seed entities) and community summary retrieval (synthesizing across clusters of related topics). GraphRAG is more expensive to build and maintain but handles multi-hop reasoning and global context questions that Naive RAG systematically fails on.
+Naive RAG retrieves document chunks by embedding similarity: each chunk is independent, and retrieval finds chunks most similar to the query. GraphRAG builds a knowledge graph of entities and relationships extracted from the corpus, enabling retrieval via graph traversal (finding entities connected to the query's seed entities) and community summary retrieval (synthesizing across clusters of related topics). GraphRAG is more expensive to build and maintain but handles multi-hop reasoning and global context questions that Naive RAG systematically fails on.
 {{< /faq >}}
 
 {{< faq q="When should I choose GraphRAG over vector databases?" >}}
@@ -400,7 +400,7 @@ Use a streaming CDC pipeline (Kafka Connect reading file system or S3 change eve
 Pair hybrid lexical/vector retrieval (BM25 + dense embeddings) for fast file-level lookup with a Neo4j or SQLite-backed entity graph for cross-module call chains, AST dependencies, and impact analysis. Keep ingestion deterministic via Git commit hooks and preserve strict ACL filtering before final context assembly.
 {{< /faq >}}
 
-**Related Reading:** For the complete enterprise AI data pipeline — beyond GraphRAG to multimodal ingestion, semantic caching, streaming CDC, and production Evals — see the [Enterprise AI Data Pipeline & GraphRAG Architecture series](/series/ai-data-engineering-pipeline/), including [Part 3A: Enterprise RAG Architecture & Codebase Vector Indexing](/series/ai-driven-playbook/part-3a-enterprise-rag-architecture/) and [Part 8: LLM Inference Optimization with vLLM](/series/ai-data-engineering-pipeline/part-8-inference-optimization-vllm/). For the frontend architecture that consumes these pipelines, see [Generative UI with MCP: Architecting AI-Native Frontends](/posts/generative-ui-with-mcp-ai-native-frontend/). And for the engineering context of AI-generated code that relies on RAG systems, see [What is Vibe Coding?](/posts/vibe-coding-and-ai-code-review-future/).
+**Related Reading:** For the complete enterprise AI data pipeline (covering multimodal ingestion, semantic caching, streaming CDC, and production Evals), see the [Enterprise AI Data Pipeline & GraphRAG Architecture series](/series/ai-data-engineering-pipeline/), including [Part 3A: Enterprise RAG Architecture & Codebase Vector Indexing](/series/ai-driven-playbook/part-3a-enterprise-rag-architecture/) and [Part 8: LLM Inference Optimization with vLLM](/series/ai-data-engineering-pipeline/part-8-inference-optimization-vllm/). For the frontend architecture that consumes these pipelines, see [Generative UI with MCP: Architecting AI-Native Frontends](/posts/generative-ui-with-mcp-ai-native-frontend/). And for the engineering context of AI-generated code that relies on RAG systems, see [What is Vibe Coding?](/posts/vibe-coding-and-ai-code-review-future/).
 
 {{< author-cta >}}
 

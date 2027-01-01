@@ -3,7 +3,7 @@ title: "Distributed Transactions in Go with Temporal Saga Pattern"
 slug: "temporal-saga-pattern-golang-distributed-transactions-guide"
 author: "Lê Tuấn Anh"
 date: "2026-07-23T08:00:00+07:00"
-lastmod: "2026-12-12T10:30:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 description: "Deep-dive architectural guide to implementing FinTech distributed transactions in Golang using Temporal Sagas, compensations, and event sourcing."
 ShowToc: true
@@ -36,7 +36,7 @@ Distributed transactions in Go microservices are commonly implemented using the 
 
 ---
 
-## Section 1: FinTech Distributed Transaction Mechanics: 2PC vs Saga & Dual-Entry Accounting Invariants
+## FinTech Distributed Transaction Mechanics: 2PC vs Saga & Dual-Entry Accounting Invariants
 
 In modern distributed financial systems, microservice architectures decompose monoliths into autonomous domains: Account Management, Fraud Detection, Core Ledger, Payment Gateway Integration, and Customer Notifications. While this decomposition provides organizational velocity and independent database scaling, it shatters the traditional ACID guarantees provided by single-instance relational databases.
 
@@ -52,14 +52,15 @@ For any monetary transfer of amount $M$ from Account $A$ to Account $B$, the sys
 
 If a system debits Account $A$ but fails to credit Account $B$ due to a network partition, database crash, or service deployment, the system loses money or creates unallocated funds out of thin air. In a monolithic database, a standard SQL transaction (`BEGIN TRANSACTION ... COMMIT`) handles this atomically via Write-Ahead Logging (WAL) and Multi-Version Concurrency Control (MVCC). In a microservice ecosystem, Account $A$ lives in PostgreSQL Cluster Alpha, while Account $B$ or the Ledger lives in PostgreSQL Cluster Beta. A single SQL transaction cannot span these network boundaries.
 
-```
-Monolithic Transaction (ACID):
-[ DB Transaction Start ] ---> [ Debit Account A ] ---> [ Credit Account B ] ---> [ Commit ] (Atomic)
+```mermaid
+flowchart LR
+    subgraph Mono ["Monolithic Transaction (ACID)"]
+        M1["DB Transaction Start"] --> M2["Debit Account A"] --> M3["Credit Account B"] --> M4["Commit (Atomic)"]
+    end
 
-Distributed Microservices (No Native ACID):
-[ Service A (DB Alpha) ] --(HTTP/gRPC)--> [ Service B (DB Beta) ]
-  └─ Account A Debited                      └─ Network Timeout / Service Crash!
-     (State Inconsistent: Account A debited, Account B NOT credited)
+    subgraph Dist ["Distributed Microservices (No Native ACID)"]
+        D1["Service A (DB Alpha): Account A Debited"] -->|"HTTP/gRPC Timeout or Crash"| D2["Service B (DB Beta): Account B NOT Credited"]
+    end
 ```
 
 ### Why Two-Phase Commit (2PC) Fails at Microservice Scale
@@ -68,18 +69,10 @@ Historically, enterprise systems attempted to solve distributed transactions usi
 1. **Prepare Phase**: The Transaction Coordinator asks all participant nodes to lock local database rows and vote whether they are ready to commit.
 2. **Commit Phase**: If all nodes vote `YES`, the coordinator commands all nodes to commit. If any node votes `NO` or times out, the coordinator commands all nodes to abort.
 
-```
-       +-------------------------------+
-       |    2PC Coordinator Node       |
-       +---------------+---------------+
-                       |
-        +--------------+--------------+
-        | (1. Prepare)                | (1. Prepare)
-        v                             v
-+-------+-------+             +-------+-------+
-|  Account DB   |             |   Ledger DB   |
-| (Row Locked)  |             | (Row Locked)  |
-+---------------+             +---------------+
+```mermaid
+flowchart TD
+    C["2PC Coordinator Node"] -->|"1. Prepare"| A["Account DB (Row Locked)"]
+    C -->|"1. Prepare"| L["Ledger DB (Row Locked)"]
 ```
 
 While 2PC provides strict ACID guarantees (specifically Isolation and Atomicity across databases), it introduces fatal operational bottlenecks in microservice architectures:
@@ -99,30 +92,20 @@ Sagas trade strict Isolation ($I$) for Availability ($A$) and Partition Toleranc
 
 Architecturally, Sagas can be implemented in two forms: **Choreography** or **Orchestration**.
 
-```
-Choreography (Event Soup):
-[ Account Service ] --(Publishes AccountDebited)--> [ Kafka / NATS ]
-                                                         |
-                                 +-----------------------+
-                                 v
-                         [ Ledger Service ] --(Publishes LedgerCredited)--> [ Kafka ]
-                                                                                |
-                                                                +---------------+
-                                                                v
-                                                       [ Notification Service ]
+```mermaid
+flowchart TD
+    subgraph Choreo ["Choreography (Event Soup)"]
+        CA["Account Service"] -->|"AccountDebited"| CB["Kafka / NATS"]
+        CB --> CL["Ledger Service"] -->|"LedgerCredited"| CK["Kafka"]
+        CK --> CN["Notification Service"]
+    end
 
-Orchestration (Temporal Engine):
-                           +------------------------+
-                           |  Temporal Orchestrator |
-                           |  (State Machine Log)   |
-                           +----+--------------+----+
-                                |              ^
-                   (Executes)   |              | (Returns Result)
-                                v              |
-                     +----------+--------------+----------+
-                     |                     |              |
-                     v                     v              v
-            [ Account Service ]    [ Ledger Service ]  [ Notification ]
+    subgraph Orch ["Orchestration (Temporal Engine)"]
+        TO["Temporal Orchestrator (State Machine Log)"]
+        TO <--> OA["Account Service"]
+        TO <--> OL["Ledger Service"]
+        TO <--> ON["Notification Service"]
+    end
 ```
 
 | Architectural Attribute | Choreographed Saga (Event-Driven Pub/Sub) | Orchestrated Saga (Temporal SDK in Go) |
@@ -137,7 +120,7 @@ In FinTech systems handling monetary movements, **Orchestrated Sagas via Tempora
 
 ---
 
-## Section 2: Architecture & Sequence Flows (Mermaid Sequence Diagrams)
+## Architecture & Sequence Flows
 
 The sequence diagrams below trace three scenarios: the happy-path transfer, a mid-flight failure triggering compensation, and a worker crash during a network partition.
 
@@ -254,7 +237,7 @@ sequenceDiagram
 
 ---
 
-## Section 3: Production-Ready Go Implementation with Temporal SDK
+## Production-Ready Go Implementation with Temporal SDK
 
 Building production-ready distributed sagas in Go needs strict workflow determinism, resilient activity retry policies, and database-level idempotency checks. The implementations below cover domain types, workflow orchestration, and idempotent activity handlers with PostgreSQL row-level locks.
 
@@ -557,6 +540,7 @@ import (
 	"time"
 
 	"go.temporal.io/sdk/activity"
+	"go.temporal.io/sdk/temporal"
 )
 
 type SagaActivities struct {
@@ -771,24 +755,15 @@ func (a *SagaActivities) PostLedgerEntry(ctx context.Context, req TransactionReq
 
 ---
 
-## Section 4: Deep Failure Analysis & Edge Cases
+## Failure Analysis & Edge Cases
 
 Distributed financial sagas hit a recurring set of edge cases in production: network split-brain, zombie activities from stalled heartbeats, database connection pool saturation, and non-deterministic workflow replay panics.
 
-```
-                  +-------------------------------------------------+
-                  |        Failure Scenarios in Distributed Sagas   |
-                  +------------------------+------------------------+
-                                           |
-        +----------------------------------+----------------------------------+
-        |                                  |                                  |
-        v                                  v                                  v
-+---------------+                  +---------------+                  +---------------+
-| Network       |                  | Zombie        |                  | DB Pool       |
-| Partitions    |                  | Activities    |                  | Exhaustion    |
-| Split-Brain   |                  | Heartbeats    |                  | Retries       |
-+---------------+                  +---------------+                  +---------------+
-```
+| Failure Scenario | Root Cause | Production Mitigation |
+| :--- | :--- | :--- |
+| **Network Partitions & Split-Brain** | Switch drop or cross-AZ outage after DB commit but before RPC reply | Temporal Raft state consistency plus deterministic SQL `idempotency_keys` |
+| **Zombie Activities** | Prolonged GC pause or OS freeze exceeding `HeartbeatTimeout` | Periodic `activity.RecordHeartbeat` and automatic task reassignment |
+| **DB Pool Exhaustion** | Concurrent retry bursts saturating `max_connections` | Bounded `sql.DB` pool limits plus exponential backoff with jitter |
 
 ### 1. Network Partitions & Split-Brain Scenarios
 
@@ -807,15 +782,15 @@ A **Zombie Activity** occurs when an activity worker node experiences a prolonge
 
 The diagram below illustrates the normal heartbeat flow compared to zombie worker task reassignment:
 
-```
-Normal Heartbeat Flow:
-Worker Node --(Ping every 2s)--> Temporal Cluster (Reset 5s Timer)
+```mermaid
+flowchart LR
+    subgraph Normal ["Normal Heartbeat Flow"]
+        W1["Worker Node"] -->|"Ping every 2s"| T1["Temporal Cluster (Reset 5s Timer)"]
+    end
 
-Frozen Worker (Zombie):
-Worker Node --(GC Freeze > 5s)--> [ X Heartbeat Missed! ] ---> Cluster Marks Node Dead
-                                                                  |
-                                                                  v
-                                                     Reassigns Task to Healthy Worker
+    subgraph Frozen ["Frozen Worker (Zombie)"]
+        W2["Worker Node"] -->|"GC Freeze > 5s (Heartbeat Missed)"| T2["Cluster Marks Node Dead"] --> W3["Reassigns Task to Healthy Worker"]
+    end
 ```
 
 ### 3. Database Connection Pool Exhaustion under Retry Bursts
@@ -885,9 +860,9 @@ Event-driven transaction recovery relies on Temporal's append-only Event History
 
 ---
 
-## Section 6: Conclusion & Architectural Summary
+## Architectural Summary & Production Checklist
 
-Implementing distributed transactions in Golang microservices requires moving away from the blocking, brittle mechanics of Two-Phase Commit toward resilient, eventual-consistency paradigms. The Temporal Saga Pattern provides an enterprise-grade foundation for orchestrating complex financial workflows with full fault tolerance and automated rollback capabilities.
+Implementing distributed transactions in Golang microservices requires moving away from the blocking, brittle mechanics of Two-Phase Commit toward resilient, eventual-consistency paradigms. The Temporal Saga Pattern provides a resilient foundation for orchestrating complex financial workflows with full fault tolerance and automated rollback capabilities.
 
 ### Architectural Matrix: 2PC vs Choreography vs Temporal Orchestration
 

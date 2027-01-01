@@ -1,9 +1,9 @@
 ---
 title: "Vitess vs GORM Sharding: MySQL Write Scaling in Go"
 slug: "mysql-horizontal-scaling"
-author: "Tuan Anh"
+author: "Lê Tuấn Anh"
 date: "2026-06-01T15:10:00+07:00"
-lastmod: "2026-12-30T07:00:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 canonicalURL: "https://tanhdev.com/posts/mysql-horizontal-scaling/"
@@ -109,7 +109,7 @@ In these domains, every single transaction must hit the Primary. Adding 50 read 
 
 ---
 
-## 3. Middleware-Level Sharding: Vitess Deep-Dive
+## 3. Middleware-Level Sharding: Vitess Architecture
 
 Originally engineered by YouTube in 2010 to scale MySQL to billions of global users, **Vitess** is a Cloud Native Computing Foundation (CNCF) graduated database clustering framework deployed by Slack, GitHub, Square, and Pinterest.
 
@@ -197,13 +197,13 @@ sequenceDiagram
     GORM-->>App: Hydrated Order Structs
 ```
 
-### Production Go 1.24 Implementation: GORM Sharding & Distributed IDs
+### Production Go 1.25+ Implementation: GORM Sharding & Distributed IDs
 
-Below is a complete, runnable Go 1.24 implementation demonstrating GORM Sharding with a custom Snowflake distributed ID generator, table creation automation, and scatter-gather parallel queries.
+Below is a complete, runnable Go 1.25+ implementation demonstrating GORM Sharding with a custom Snowflake distributed ID generator, table creation automation, and scatter-gather parallel queries.
 
 ```go
 // Package main demonstrates production-ready application-level MySQL sharding
-// using Go 1.24, GORM, and GORM Sharding plugin with Snowflake primary keys.
+// using Go 1.25+, GORM, and GORM Sharding plugin with Snowflake primary keys.
 package main
 
 import (
@@ -398,7 +398,7 @@ graph LR
     end
 ```
 
-### Comprehensive Technical Trade-off Matrix
+### Technical Trade-off Matrix
 
 | Engineering Metric | Vitess (Middleware Proxy) | GORM Sharding (App-Level) | TiDB (Distributed SQL) |
 | :--- | :--- | :--- | :--- |
@@ -492,29 +492,37 @@ graph TD
 
 ## Frequently Asked Questions
 
-{{< faq q="What is MySQL horizontal scaling and how does write sharding work?" >}}
+{{< faq question="What is MySQL horizontal scaling and how does write sharding work?" >}}
 MySQL horizontal scaling distributes data rows across multiple independent database instances to overcome single-node write IOPS and CPU constraints. Unlike read replicas that mirror data from a single writer, write sharding partitions tables based on a designated sharding key (such as `user_id`), allowing concurrent write transactions to execute in parallel across separate physical database master instances.
 {{< /faq >}}
 
-{{< faq q="When should an engineering team select Vitess over GORM application-level sharding?" >}}
+{{< faq question="When should an engineering team select Vitess over GORM application-level sharding?" >}}
 Teams should choose Vitess when managing large polyglot microservice ecosystems (combining Go, Java, Python, and Node) that require transparent query routing, automated connection pooling, and zero-downtime dynamic resharding managed by Kubernetes. Conversely, GORM Sharding is ideal for Go-native single-service architectures where operating Vitess's complex control plane (VTGate, VTTablet, etcd) is cost-prohibitive.
 {{< /faq >}}
 
-{{< faq q="What happens if a database query omits the designated sharding key in GORM Sharding?" >}}
+{{< faq question="What happens if a database query omits the designated sharding key in GORM Sharding?" >}}
 Omitting the sharding key in GORM Sharding causes the middleware to return an `ErrMissingShardingKey` error. If permissive fallback behavior is configured, the middleware executes a scatter-gather operation across all shards, issuing dozens of simultaneous queries and merging results in application memory, which can exhaust database connection pools and cause severe latency spikes.
 {{< /faq >}}
 
-{{< faq q="How does Vitess handle cross-shard distributed transactions?" >}}
+{{< faq question="How does Vitess handle cross-shard distributed transactions?" >}}
 Vitess supports cross-shard transactions using an optimized Two-Phase Commit (2PC) protocol managed by the VTGate proxy. However, because 2PC incurs high latency penalties and row lock contention across network boundaries, high-scale architectures generally structure their schemas to co-locate related records using shared VIndex keys, or manage cross-shard consistency asynchronously via Saga and Transactional Outbox patterns.
 {{< /faq >}}
 
-{{< faq q="Why should teams consider TiDB instead of traditional MySQL sharding?" >}}
+{{< faq question="Why should teams consider TiDB instead of traditional MySQL sharding?" >}}
 TiDB eliminates the architectural complexity of manually managing shards, proxies, and resharding migrations. Built on top of the Raft consensus protocol and a distributed Key-Value storage engine (TiKV), TiDB natively presents itself as a standard MySQL 8.0 database while automatically splitting, balancing, and distributing data ranges across storage nodes with full ACID transactional support.
+{{< /faq >}}
+
+{{< faq question="At what write throughput threshold should a Go team adopt horizontal sharding?" >}}
+Adopt horizontal sharding when sustained write traffic exceeds 10,000 to 12,000 TPS on a tuned MySQL primary and vertical upgrades no longer relieve InnoDB buffer pool latch contention or disk fsync bottlenecks.
+{{< /faq >}}
+
+{{< faq question="Why is Twitter Snowflake preferred over UUIDv4 for sharded MySQL tables?" >}}
+Snowflake IDs are 64-bit, time-ordered integers that append sequentially to InnoDB B+Tree clustered indexes, avoiding random page splits and reducing index fragmentation by up to 60% compared with random UUIDv4 keys.
 {{< /faq >}}
 
 ---
 
-## Conclusion & Architectural Summary
+## Choosing the Right Scaling Path
 
 Scaling MySQL write capacity requires recognizing when single-node physical limits have been reached and adopting the appropriate architectural pattern for your organization's scale:
 
@@ -522,22 +530,6 @@ Scaling MySQL write capacity requires recognizing when single-node physical limi
 2. **10k–50k TPS (Go Microservices)**: Deploy application-level **GORM Sharding** using 64-bit Snowflake primary keys, strict key enforcement, and asynchronous Saga orchestrations.
 3. **50k+ TPS (Enterprise Polyglot Ecosystems)**: Invest in **Vitess** to achieve transparent horizontal scale with zero-downtime VReplication resharding.
 4. **Greenfield Distributed Systems**: Evaluate **TiDB** or **CockroachDB** to eliminate the operational tax of sharding entirely through distributed SQL.
-
----
-
-## FAQ: Enterprise Engineering Decisions
-
-### At what write throughput threshold should a Go team adopt horizontal sharding?
-
-When sustained write transactions exceed 10,000-12,000 TPS on a tuned MySQL instance and vertical hardware upgrades fail to alleviate InnoDB buffer pool mutex contention and disk fsync bottlenecks.
-
-### What are the trade-offs between Vitess and GORM Sharding?
-
-Vitess supports complex cross-shard SQL, live resharding (VReplication), and multi-language services, but requires significant operational Kubernetes infrastructure. GORM Sharding runs directly in the Go application with zero proxy overhead, but requires manual resharding and strict queries pinned to the sharding key.
-
-### Why is Twitter Snowflake preferred over UUIDv4 for sharded relational databases?
-
-Snowflake IDs are 64-bit, chronological integers that insert sequentially into InnoDB B+Tree clustered indexes, avoiding random page splits and cutting index fragmentation by up to 60%.
 
 
 ---

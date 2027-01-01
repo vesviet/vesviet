@@ -3,7 +3,7 @@ title: "GraphHopper Distance Matrix API: OSRM & Maps Benchmarks"
 slug: "graphhopper-distance-matrix-production-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-11T20:00:00+07:00"
-lastmod: "2026-12-12T10:30:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 description: "Self-host GraphHopper Distance Matrix API vs OSRM, Valhalla & Google Maps: 100x100 benchmarks, H3 Redis caching, and 99.7% routing cost savings."
@@ -74,7 +74,7 @@ The leading choices for route distance matrix computation are **GraphHopper** (s
 
 ## OSRM vs GraphHopper: Which Should You Choose?
 
-Both engines are free, self-hostable, and use OpenStreetMap data. The decision comes down to **speed vs. flexibility** — and the actual performance delta is smaller than most engineers expect.
+Both engines are free, self-hostable, and use OpenStreetMap data. The decision comes down to **speed vs. flexibility**, and the actual performance delta is smaller than most engineers expect.
 
 ### Benchmark: 100×100 Distance Matrix (10,000 pairs)
 
@@ -84,31 +84,31 @@ Benchmark compares execution times for calculating a 100x100 matrix across OSRM,
 |--------|:---:|:---:|:---:|------|
 | **OSRM** | 4ms | 14ms | **21ms** | Fastest, but rigid profiles (Lua only) |
 | **GraphHopper** | 8ms | 28ms | **52ms** | 2.5× slower, but Custom Models at runtime |
-| **Google Maps** | 300ms | 1,200ms | **2,500ms+** | **$510/day** — 50× slower and 50× more expensive |
+| **Google Maps** | 300ms | 1,200ms | **2,500ms+** | **$510/day** (50× slower and 50× more expensive) |
 
 *Tested on DigitalOcean 4-vCPU/8GB droplet, Vietnam OSM data.*
 
-> **The 2.5× gap largely disappears with H3 Redis caching** (see the caching section below). After warm-up, cached GraphHopper responses return in 1–3ms — indistinguishable from OSRM.
+> **The 2.5× gap largely disappears with H3 Redis caching** (see the caching section below). After warm-up, cached GraphHopper responses return in 1–3ms, indistinguishable from OSRM.
 
 ### Choose OSRM when:
 
 - ✅ You have **one vehicle type** (only cars, or only trucks) with a static routing profile
-- ✅ You need **maximum raw throughput** — millions of pairs per hour, no caching
+- ✅ You need **maximum raw throughput** (millions of pairs per hour, no caching)
 - ✅ Your team is comfortable with **Docker + Lua** for profile changes
 - ✅ You will never need to change routing rules without a full graph rebuild
 - ✅ You are optimizing a **ride-hailing dispatch** system where every millisecond counts (see [Uber DISCO dispatch architecture](/series/ride-hailing-realtime-architecture/part-4-dispatch-matching-engine/))
 
 ### Choose GraphHopper when:
 
-- ✅ You have a **multi-vehicle fleet** — motorcycles filtering lanes, trucks avoiding weight-restricted roads, cyclists on bike paths — all needing different rules
-- ✅ You need **runtime Custom Models** — change toll preferences, road restrictions, or vehicle weights without restarting and rebuilding the graph
+- ✅ You have a **multi-vehicle fleet**: motorcycles filtering lanes, trucks avoiding weight-restricted roads, and cyclists on bike paths, all needing different rules
+- ✅ You need **runtime Custom Models**: change toll preferences, road restrictions, or vehicle weights without restarting and rebuilding the graph
 - ✅ Your backend is **Java-based** and you want embedded mode (no HTTP overhead)
 - ✅ You are building an **e-commerce order allocation** system where flexibility across SKU types and vehicle classes matters more than the 2.5× raw speed delta (see [E-commerce Order Allocation Series](/series/ecommerce-order-allocation/))
 - ✅ You want a **single engine** that can also handle H3 geospatial caching, Valhalla-style turn restrictions, and matrix + route in one deployment
 
 ### Verdict for most production systems
 
-If you are replacing Google Maps Distance Matrix API for a logistics or e-commerce routing use case with mixed vehicle types: **start with GraphHopper**. Add H3 Redis caching (documented below) and you will match OSRM's effective latency while keeping full routing flexibility. Switch to OSRM only if profiling shows the matrix API is your actual bottleneck — which is rare below 500 requests/second.
+If you are replacing Google Maps Distance Matrix API for a logistics or e-commerce routing use case with mixed vehicle types: **start with GraphHopper**. Add H3 Redis caching (documented below) and you will match OSRM's effective latency while keeping full routing flexibility. Switch to OSRM only if profiling shows the matrix API is your actual bottleneck, which is rare below 500 requests/second.
 
 ---
 
@@ -116,7 +116,7 @@ If you are replacing Google Maps Distance Matrix API for a logistics or e-commer
 
 Deploying GraphHopper in production using containerized infrastructure provides an isolated environment for initial graph ingestion and low-latency testing. By mounting local OpenStreetMap protocolbuffer archives into official Docker containers, platform engineers rapidly bootstrap microservice endpoints capable of computing distance and travel-time matrices for fleet routing and dispatch optimization systems.
 
-### Step 1: Start the GraphHopper Server
+### Starting the GraphHopper Server
 
 GraphHopper needs an OpenStreetMap `.osm.pbf` file as its map source. Geofabrik provides free regional extracts.
 
@@ -139,7 +139,7 @@ docker logs -f graphhopper
 
 Wait for the log line: `Started server at HTTP 0.0.0.0:8989`
 
-### Step 2: Call the Matrix API
+### Calling the Matrix API
 
 Send a JSON POST request to the local `/matrix` endpoint to compute distances and travel times between multiple coordinate points.
 
@@ -301,7 +301,7 @@ curl -X POST http://localhost:8989/matrix \
   -d '{"points": [...], "profile": "foot", ...}'
 ```
 
-### Custom Models — Runtime Rule Changes
+### Custom Models: Runtime Rule Changes
 
 Custom Models let you modify routing behavior without restarting the server. This is essential for logistics platforms with mixed fleets.
 
@@ -352,7 +352,7 @@ Custom Models also enable vehicle-specific routing constraints such as completel
 }
 ```
 
-> **Real-world use case:** A logistics company managing both motorcycles (fast last-mile) and 10-ton trucks (restricted roads) can call the same GraphHopper instance with different Custom Models per vehicle type — no infrastructure change needed.
+> **Real-world use case:** A logistics company managing both motorcycles (fast last-mile) and 10-ton trucks (restricted roads) can call the same GraphHopper instance with different Custom Models per vehicle type with no infrastructure change needed.
 
 ---
 
@@ -618,7 +618,7 @@ Based on a 100-point (100×100 = 10,000 pairs) test on a DigitalOcean 4-vCPU/8GB
 **Interpretation:**
 - OSRM is 2.5x faster than GraphHopper at raw matrix computation
 - GraphHopper is necessary when you need Custom Models (runtime vehicle rules)
-- Google Maps is 50x more expensive and 50x slower — justified only for real-time traffic ETA, not static delivery routing
+- Google Maps is 50x more expensive and 50x slower, justified only for real-time traffic ETA, not static delivery routing
 
 ---
 
@@ -645,7 +645,7 @@ GraphHopper loads the entire road graph into RAM. Sizing depends on the OSM cove
 
 ## Frequently Asked Questions
 
-Addressing common architectural, operational, and financial questions regarding GraphHopper distance matrix deployment helps engineering teams evaluate self-hosting trade-offs against commercial alternatives. The following answers clarify memory sizing, licensing terms, runtime custom model flexibility, and integration patterns for building enterprise-grade vehicle routing and fleet dispatch microservices.
+Addressing common architectural, operational, and financial questions regarding GraphHopper distance matrix deployment helps engineering teams evaluate self-hosting trade-offs against commercial alternatives. The following answers clarify memory sizing, licensing terms, runtime custom model flexibility, and integration patterns for building high-throughput vehicle routing and fleet dispatch microservices.
 
 {{< faq q="What is GraphHopper distance matrix?" >}}
 GraphHopper distance matrix is the `/matrix` endpoint of the GraphHopper open-source routing engine. It takes N latitude/longitude points and returns an N×N matrix of travel times (seconds) and distances (meters) using real road data from OpenStreetMap. It is free when self-hosted via Docker, and it processes a 100×100 matrix (10,000 pairs) in approximately 50ms on a standard 4-vCPU server.
@@ -679,9 +679,9 @@ GraphHopper loads the road graph into memory for fast queries. Sizing depends on
 
 ## Internal Links & Next Steps
 
-Related routing, self-hosting, and last-mile allocation deep dives:
+Related routing, self-hosting, and last-mile allocation guides:
 
-- **Geospatial & Routing Masterclass:** Explore our 8-part pillar guide on [Geospatial & Routing Engine Architecture](/series/routing-geospatial-architecture/) covering Contraction Hierarchies, H3 indexing, and Kubernetes deployment.
+- **Geospatial & Routing Series:** Explore our 8-part series on [Geospatial & Routing Engine Architecture](/series/routing-geospatial-architecture/) covering Contraction Hierarchies, H3 indexing, and Kubernetes deployment.
 - **Fleet Routing Solver (CVRP/VRPTW):** Learn how this distance matrix directly feeds a high-scale combinatorial solver in [CVRP & VRPTW Fleet Optimization: Go ALNS Routing Engine](/posts/cvrp-vrptw-alns-fleet-optimization-golang-architecture/).
 - **Engine Comparison:** Compare memory footprints and performance trade-offs in [OSRM vs GraphHopper Architecture Comparison](/posts/osrm-vs-graphhopper-architecture-comparison/).
 - **Kubernetes Production Deployment:** Scale GraphHopper on container clusters using OSM PBF volumes in [Self-Hosting GraphHopper on Kubernetes with OSM Data](/posts/graphhopper-kubernetes-self-hosting-osm/).
@@ -693,6 +693,6 @@ Related routing, self-hosting, and last-mile allocation deep dives:
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
-- [Backend](/categories/backend/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/): every in-depth article I have published on this topic.
+- [Backend](/categories/backend/): every in-depth article I have published on this topic.

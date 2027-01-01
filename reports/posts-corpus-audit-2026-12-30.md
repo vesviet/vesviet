@@ -45,45 +45,45 @@ Comprehensive automated evaluation of all 70 published standalone posts in `vesv
 |:---:|:---|:---|:---|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---|:---|:---:|
 | 1 | `agentic-ecommerce-search-golang-vector-databases.md` | Twin Present | 2026-05-10 / 2026-12-30 | 21.41 | 2804 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 2 | `ai-native-frontend-architecture-predictions-2028.md` | Twin Present | 2026-05-16 / 2027-01-01 | 22.29 | 2886 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
-| 3 | `alipay-double-11-architecture-tps.md` | Twin Present | 2026-06-01 / 2026-09-06 | 21.36 | 2745 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 3 | `alipay-double-11-architecture-tps.md` | Twin Present | 2026-06-01 / 2027-01-01 | 21.33 | 2744 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 4 | `architecting-21-service-ecommerce-golang-ddd.md` | Twin Present | 2026-04-12 / 2026-12-03 | 36.61 | 4637 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
 | 5 | `architecting-an-autonomous-hybrid-ai-content-pipeline.md` | Twin Present | 2026-05-18 / 2027-01-01 | 21.54 | 2949 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 6 | `architecting-enterprise-agent-skills-pack-a2a-context-engineering.md` | Twin Present | 2026-10-31 / 2027-01-01 | 45.87 | 5858 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (4) | Fresh (2026) | 2027 SOTA |
 | 7 | `argo-cd-updates-2026.md` | Twin Present | 2026-05-18 / 2027-01-01 | 23.16 | 3120 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
-| 8 | `aws-eks-vs-ecs-comparison.md` | Twin Present | 2026-06-26 / 2026-12-12 | 33.84 | 4724 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
+| 8 | `aws-eks-vs-ecs-comparison.md` | Twin Present | 2026-06-26 / 2027-01-01 | 33.75 | 4742 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 9 | `aws-mysql-8-eol-magento-2-4-8-upgrade-architecture.md` | Twin Present | 2026-08-12 / 2026-10-01 | 26.71 | 3431 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 10 | `b2b-ecommerce-operating-models-vietnam-vs-global.md` | Twin Present | 2026-12-30 / 2026-12-31 | 42.38 | 5571 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (4) | Fresh (2026) | 2027 SOTA |
-| 11 | `banking-microservices-architecture.md` | Twin Present | 2026-06-01 / 2026-07-18 | 25.53 | 3155 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
-| 12 | `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` | Twin Present | 2026-08-13 / 2026-12-30 | 28.21 | 3692 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
-| 13 | `black-october-2026-ai-accelerated-vulnerabilities.md` | Twin Present | 2026-11-01 / 2026-12-25 | 23.58 | 3400 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
-| 14 | `blueprint-ecommerce-microservices-architecture-diagram.md` | Twin Present | 2026-04-12 / 2026-12-12 | 28.73 | 3624 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
-| 15 | `building-custom-golang-vector-database-engine-hnsw.md` | Twin Present | 2026-07-23 / 2027-01-01 | 49.75 | 6981 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 11 | `banking-microservices-architecture.md` | Twin Present | 2026-06-01 / 2027-01-01 | 24.92 | 3072 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 12 | `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` | Twin Present | 2026-08-13 / 2027-01-01 | 28.38 | 3691 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 13 | `black-october-2026-ai-accelerated-vulnerabilities.md` | Twin Present | 2026-11-01 / 2027-01-01 | 23.35 | 3379 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
+| 14 | `blueprint-ecommerce-microservices-architecture-diagram.md` | Twin Present | 2026-04-12 / 2027-01-01 | 28.68 | 3624 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
+| 15 | `building-custom-golang-vector-database-engine-hnsw.md` | Twin Present | 2026-07-23 / 2027-01-01 | 49.73 | 6979 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 16 | `building-custom-kubernetes-operators-ebpf-golang-cilium.md` | Twin Present | 2026-08-06 / 2027-01-01 | 46.14 | 5380 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 17 | `building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs.md` | Twin Present | 2026-07-23 / 2026-12-30 | 28.11 | 3710 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 18 | `cloudflare-d1-durable-objects-realtime-cart.md` | Twin Present | 2026-06-01 / 2026-07-21 | 33.14 | 4004 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
 | 19 | `cloudflare-zero-devops-ecommerce.md` | Twin Present | 2026-06-17 / 2027-01-01 | 23.88 | 3019 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 20 | `composable-banking-architecture.md` | Twin Present | 2026-06-10 / 2026-11-29 | 35.61 | 4600 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
-| 21 | `cvrp-vrptw-alns-fleet-optimization-golang-architecture.md` | Twin Present | 2026-08-15 / 2026-08-15 | 26.76 | 3427 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
+| 21 | `cvrp-vrptw-alns-fleet-optimization-golang-architecture.md` | Twin Present | 2026-08-15 / 2027-01-01 | 26.79 | 3431 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 22 | `dapr-state-store-consistency-tradeoffs.md` | Twin Present | 2026-05-22 / 2026-12-30 | 24.83 | 3496 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 23 | `dapr-workflow-saga-orchestration-guide.md` | Twin Present | 2026-06-01 / 2026-12-30 | 28.52 | 3372 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 24 | `database-impact-on-programming-languages.md` | Twin Present | 2026-05-25 / 2027-01-01 | 23.2 | 3167 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 25 | `deconstructing-microfinance-core-banking-architecture.md` | Twin Present | 2026-05-28 / 2027-01-01 | 25.72 | 3305 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 26 | `deploying-astro-on-cloudflare-full-stack-edge-architecture.md` | Twin Present | 2026-04-24 / 2027-01-01 | 28.15 | 3878 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
-| 27 | `deploying-autonomous-ai-swarm-openclaw-litellm.md` | Twin Present | 2026-05-30 / 2026-12-30 | 31.5 | 4015 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
-| 28 | `generative-ui-with-mcp-ai-native-frontend.md` | Twin Present | 2026-06-01 / 2026-09-06 | 23.9 | 2831 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (4) | Fresh (2026) | 2027 SOTA |
+| 27 | `deploying-autonomous-ai-swarm-openclaw-litellm.md` | Twin Present | 2026-05-30 / 2027-01-01 | 30.91 | 3935 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
+| 28 | `generative-ui-with-mcp-ai-native-frontend.md` | Twin Present | 2026-06-01 / 2027-01-01 | 23.74 | 2805 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (4) | Fresh (2026) | 2027 SOTA |
 | 29 | `gitops-at-scale-kubernetes-argocd-microservices.md` | Twin Present | 2026-04-12 / 2027-01-01 | 22.35 | 2729 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
 | 30 | `go-126-green-tea-gc-cgo-performance-guide.md` | Twin Present | 2026-06-12 / 2026-12-30 | 22.33 | 3256 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 31 | `go-mcp-server-development-production-guide.md` | Twin Present | 2026-07-15 / 2026-12-30 | 22.45 | 2932 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 32 | `go-microservices-distributed-tracing-architecture.md` | Twin Present | 2026-06-08 / 2027-01-01 | 21.95 | 2692 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Go <1.24 | 2027 SOTA |
-| 33 | `go-microservices.md` | Twin Present | 2026-06-12 / 2026-08-23 | 54.65 | 7227 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (4) | Fresh (2026) | 2027 SOTA |
-| 34 | `go-pprof-kubernetes-remote-profiling.md` | Twin Present | 2026-06-01 / 2026-07-21 | 29.69 | 4160 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
-| 35 | `golang-goroutine-pool-errgroup-worker.md` | Twin Present | 2026-06-01 / 2026-07-21 | 24.34 | 3187 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Go <1.24 | 2027 SOTA |
+| 33 | `go-microservices.md` | Twin Present | 2026-06-12 / 2027-01-01 | 54.44 | 7232 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (4) | Fresh (2026) | 2027 SOTA |
+| 34 | `go-pprof-kubernetes-remote-profiling.md` | Twin Present | 2026-06-01 / 2027-01-01 | 29.73 | 4180 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 35 | `golang-goroutine-pool-errgroup-worker.md` | Twin Present | 2026-06-01 / 2027-01-01 | 24.21 | 3183 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Go <1.24 | 2027 SOTA |
 | 36 | `golang-grpc-microservices-production-guide.md` | Twin Present | 2026-06-11 / 2026-12-30 | 33.52 | 3948 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
-| 37 | `golang-pprof-profiling-memory-cpu-tutorial.md` | Twin Present | 2026-06-02 / 2026-12-30 | 27.94 | 3642 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
+| 37 | `golang-pprof-profiling-memory-cpu-tutorial.md` | Twin Present | 2026-06-02 / 2027-01-01 | 27.32 | 3542 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 38 | `goroutine-leak-detection-production-golang.md` | Twin Present | 2026-05-26 / 2026-12-30 | 27.34 | 3706 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Go <1.24 | 2027 SOTA |
-| 39 | `graphhopper-distance-matrix-production-guide.md` | Twin Present | 2026-06-11 / 2026-12-12 | 31.98 | 4061 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
+| 39 | `graphhopper-distance-matrix-production-guide.md` | Twin Present | 2026-06-11 / 2027-01-01 | 31.92 | 4057 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 40 | `graphhopper-kubernetes-self-hosting-osm.md` | Twin Present | 2026-06-01 / 2027-01-01 | 23.23 | 2991 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
-| 41 | `graphrag-vs-naive-rag-enterprise-guide.md` | Twin Present | 2026-06-01 / 2026-12-30 | 23.0 | 2968 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 41 | `graphrag-vs-naive-rag-enterprise-guide.md` | Twin Present | 2026-06-01 / 2027-01-01 | 22.96 | 2967 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 42 | `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md` | Twin Present | 2026-07-17 / 2026-12-30 | 26.24 | 3765 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 43 | `high-throughput-local-llm-infrastructure-vllm-golang-gateway.md` | Twin Present | 2026-08-06 / 2026-12-30 | 29.44 | 3898 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 44 | `kubernetes-in-place-pod-resizing-guide.md` | Twin Present | 2026-06-12 / 2027-01-01 | 22.7 | 2825 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
@@ -93,12 +93,12 @@ Comprehensive automated evaluation of all 70 published standalone posts in `vesv
 | 48 | `microservices-delusion-why-golang-modular-monolith-is-the-destination.md` | Twin Present | 2026-08-13 / 2026-12-30 | 24.81 | 3083 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 49 | `modern-golang-123-124-high-performance-zero-alloc-gc-tuning.md` | Twin Present | 2026-08-06 / 2026-12-30 | 30.29 | 4187 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Go <1.24 | 2027 SOTA |
 | 50 | `multi-region-geo-distributed-api-routing.md` | Twin Present | 2026-07-17 / 2027-01-01 | 20.79 | 2724 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
-| 51 | `mysql-horizontal-scaling.md` | Twin Present | 2026-06-01 / 2026-12-30 | 29.8 | 3882 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 51 | `mysql-horizontal-scaling.md` | Twin Present | 2026-06-01 / 2027-01-01 | 29.5 | 3840 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 52 | `mysql-scalability-guide.md` | Twin Present | 2026-06-10 / 2027-01-01 | 29.63 | 3986 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 53 | `mysql-scaling-sharding-tidb-architecture.md` | Twin Present | 2026-05-26 / 2026-12-12 | 27.87 | 3804 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 54 | `order-fulfillment-algorithm-warehouse-last-mile.md` | Twin Present | 2026-06-01 / 2027-01-01 | 21.83 | 2688 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
-| 55 | `osrm-shared-memory-kubernetes-live-traffic.md` | Twin Present | 2026-05-15 / 2026-07-23 | 22.35 | 3239 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
-| 56 | `osrm-vs-graphhopper-architecture-comparison.md` | Twin Present | 2026-07-17 / 2026-12-16 | 29.57 | 3796 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (5) | Fresh (2026) | 2027 SOTA |
+| 55 | `osrm-shared-memory-kubernetes-live-traffic.md` | Twin Present | 2026-05-15 / 2027-01-01 | 22.35 | 3240 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 56 | `osrm-vs-graphhopper-architecture-comparison.md` | Twin Present | 2026-07-17 / 2027-01-01 | 28.47 | 3804 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (5) | Fresh (2026) | 2027 SOTA |
 | 57 | `paypay-architecture-scaling.md` | Twin Present | 2026-06-01 / 2027-01-01 | 22.49 | 2907 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
 | 58 | `production-ai-apis-oauth-versioning-meta-predictions.md` | Twin Present | 2026-05-18 / 2027-01-01 | 20.89 | 2864 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 59 | `production-ai-observability-opentelemetry-golang-llm-tracing.md` | Twin Present | 2026-08-06 / 2026-12-30 | 28.38 | 3251 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
@@ -108,10 +108,10 @@ Comprehensive automated evaluation of all 70 published standalone posts in `vesv
 | 63 | `shopee-flash-sale-architecture.md` | Twin Present | 2026-06-01 / 2026-09-06 | 21.87 | 2950 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 64 | `slm-fine-tune-vs-prompt-engineering.md` | Twin Present | 2026-06-01 / 2026-12-30 | 20.68 | 2749 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (3) | Fresh (2026) | 2027 SOTA |
 | 65 | `surge-pricing-optimization-architecture.md` | Twin Present | 2026-05-12 / 2027-01-01 | 21.78 | 3022 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
-| 66 | `temporal-saga-pattern-golang-distributed-transactions-guide.md` | Twin Present | 2026-07-23 / 2026-12-12 | 46.31 | 5204 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
+| 66 | `temporal-saga-pattern-golang-distributed-transactions-guide.md` | Twin Present | 2026-07-23 / 2027-01-01 | 44.73 | 5281 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (1) | Fresh (2026) | 2027 SOTA |
 | 67 | `the-future-of-laravel-development-in-ai-era.md` | Twin Present | 2026-05-16 / 2027-01-01 | 21.73 | 2906 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
-| 68 | `urban-canyon-gps-multipath-map-matching-architecture.md` | Twin Present | 2026-08-12 / 2026-12-30 | 29.76 | 4051 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
-| 69 | `vibe-coding-and-ai-code-review-future.md` | Twin Present | 2026-05-31 / 2027-01-01 | 21.36 | 2764 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 68 | `urban-canyon-gps-multipath-map-matching-architecture.md` | Twin Present | 2026-08-12 / 2027-01-01 | 29.99 | 4057 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
+| 69 | `vibe-coding-and-ai-code-review-future.md` | Twin Present | 2026-05-31 / 2027-01-01 | 21.37 | 2766 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (2) | Fresh (2026) | 2027 SOTA |
 | 70 | `zero-trust-service-mesh-security-spiffe-spire-istio-golang.md` | Twin Present | 2026-07-23 / 2027-01-01 | 34.06 | 4604 | PASS | PASS | PASS | PASS | PASS | PASS | PASS | Anchor Pillar (5) | Fresh (2026) | 2027 SOTA |
 
 ---
@@ -120,14 +120,14 @@ Comprehensive automated evaluation of all 70 published standalone posts in `vesv
 
 | # | Anchor Pillar Hub Path | Topical Domain & Focus | `vesviet` Metrics (Disk) | `learn` Metrics (Disk) | Certification Status |
 | :---: | :--- | :--- | :---: | :---: | :---: |
-| 1 | `posts/go-microservices.md` | Go & Microservices Architecture Hub | 54.65 KB / 7,227w | 70.21 KB / 10,040w | 7/7 Twin SOTA |
+| 1 | `posts/go-microservices.md` | Go & Microservices Architecture Hub | 54.44 KB / 7,232w | 68.03 KB / 9,802w | 7/7 Twin SOTA |
 | 2 | `posts/architecting-21-service-ecommerce-golang-ddd.md` | System Design & E-Commerce Hub | 36.61 KB / 4,637w | 22.42 KB / 2,891w | 7/7 Twin SOTA |
-| 3 | `posts/aws-eks-vs-ecs-comparison.md` | Cloud Native & Container Infrastructure Hub | 33.84 KB / 4,724w | 21.54 KB / 3,017w | 7/7 Twin SOTA |
-| 4 | `posts/banking-microservices-architecture.md` | FinTech & Core Banking Systems Hub | 25.53 KB / 3,155w | 32.21 KB / 4,461w | 7/7 Twin SOTA |
+| 3 | `posts/aws-eks-vs-ecs-comparison.md` | Cloud Native & Container Infrastructure Hub | 33.75 KB / 4,742w | 21.52 KB / 3,015w | 7/7 Twin SOTA |
+| 4 | `posts/banking-microservices-architecture.md` | FinTech & Core Banking Systems Hub | 24.92 KB / 3,072w | 32.14 KB / 4,451w | 7/7 Twin SOTA |
 | 5 | `posts/cloudflare-d1-durable-objects-realtime-cart.md` | Edge Serverless & Cloudflare Hub | 33.14 KB / 4,004w | 35.77 KB / 4,783w | 7/7 Twin SOTA |
 | 6 | `posts/deploying-astro-on-cloudflare-full-stack-edge-architecture.md` | AI Frontend & Edge Full-Stack Hub | 28.15 KB / 3,878w | 34.91 KB / 5,126w | 7/7 Twin SOTA |
-| 7 | `posts/generative-ui-with-mcp-ai-native-frontend.md` | Generative UI & MCP Architecture Hub | 23.90 KB / 2,831w | 34.84 KB / 4,526w | 7/7 Twin SOTA |
-| 8 | `posts/alipay-double-11-architecture-tps.md` | Distributed Systems & High Concurrency Hub | 21.36 KB / 2,745w | 37.74 KB / 5,820w | 7/7 Twin SOTA |
+| 7 | `posts/generative-ui-with-mcp-ai-native-frontend.md` | Generative UI & MCP Architecture Hub | 23.74 KB / 2,805w | 32.17 KB / 4,109w | 7/7 Twin SOTA |
+| 8 | `posts/alipay-double-11-architecture-tps.md` | Distributed Systems & High Concurrency Hub | 21.33 KB / 2,744w | 36.93 KB / 5,703w | 7/7 Twin SOTA |
 | 9 | `reading-map.md` | Sitewide Curated Learning Directory (Root Hub) | 29.90 KB / 3,895w | 38.06 KB / 5,684w | Root Hub Certified |
 | 10 | `hire.md` | Commercial Consulting Intake Portal (Root Hub) | 10.47 KB / 1,327w | 9.35 KB / 1,328w | Root Hub Certified |
 
@@ -210,45 +210,45 @@ Live strict 7-gate scan across all 226 chapters in both repositories (excluding 
 | :---: | :--- | :---: | :---: | :---: |
 | 1 | `agentic-ecommerce-search-golang-vector-databases.md` | 21.41 KB / 2,804w | 21.49 KB / 2,949w | 7/7 Twin SOTA |
 | 2 | `ai-native-frontend-architecture-predictions-2028.md` | 22.29 KB / 2,886w | 22.44 KB / 3,080w | 7/7 Twin SOTA |
-| 3 | `alipay-double-11-architecture-tps.md` | 21.36 KB / 2,745w | 37.74 KB / 5,820w | 7/7 Twin SOTA |
+| 3 | `alipay-double-11-architecture-tps.md` | 21.33 KB / 2,744w | 36.93 KB / 5,703w | 7/7 Twin SOTA |
 | 4 | `architecting-21-service-ecommerce-golang-ddd.md` | 36.61 KB / 4,637w | 22.42 KB / 2,891w | 7/7 Twin SOTA |
 | 5 | `architecting-an-autonomous-hybrid-ai-content-pipeline.md` | 21.54 KB / 2,949w | 24.16 KB / 3,367w | 7/7 Twin SOTA |
 | 6 | `architecting-enterprise-agent-skills-pack-a2a-context-engineering.md` | 45.87 KB / 5,858w | 56.75 KB / 8,404w | 7/7 Twin SOTA |
 | 7 | `argo-cd-updates-2026.md` | 23.16 KB / 3,120w | 21.40 KB / 3,021w | 7/7 Twin SOTA |
-| 8 | `aws-eks-vs-ecs-comparison.md` | 33.84 KB / 4,724w | 21.54 KB / 3,017w | 7/7 Twin SOTA |
+| 8 | `aws-eks-vs-ecs-comparison.md` | 33.75 KB / 4,742w | 21.52 KB / 3,015w | 7/7 Twin SOTA |
 | 9 | `aws-mysql-8-eol-magento-2-4-8-upgrade-architecture.md` | 26.71 KB / 3,431w | 24.42 KB / 3,528w | 7/7 Twin SOTA |
 | 10 | `b2b-ecommerce-operating-models-vietnam-vs-global.md` | 42.38 KB / 5,571w | 43.86 KB / 6,296w | 7/7 Twin SOTA |
-| 11 | `banking-microservices-architecture.md` | 25.53 KB / 3,155w | 32.21 KB / 4,461w | 7/7 Twin SOTA |
-| 12 | `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` | 28.21 KB / 3,692w | 26.76 KB / 3,743w | 7/7 Twin SOTA |
-| 13 | `black-october-2026-ai-accelerated-vulnerabilities.md` | 23.58 KB / 3,400w | 27.44 KB / 4,289w | 7/7 Twin SOTA |
-| 14 | `blueprint-ecommerce-microservices-architecture-diagram.md` | 28.73 KB / 3,624w | 38.01 KB / 5,314w | 7/7 Twin SOTA |
-| 15 | `building-custom-golang-vector-database-engine-hnsw.md` | 49.75 KB / 6,981w | 47.74 KB / 7,070w | 7/7 Twin SOTA |
+| 11 | `banking-microservices-architecture.md` | 24.92 KB / 3,072w | 32.14 KB / 4,451w | 7/7 Twin SOTA |
+| 12 | `beyond-quick-commerce-15-second-customer-intelligence-architecture.md` | 28.38 KB / 3,691w | 25.67 KB / 3,571w | 7/7 Twin SOTA |
+| 13 | `black-october-2026-ai-accelerated-vulnerabilities.md` | 23.35 KB / 3,379w | 27.29 KB / 4,299w | 7/7 Twin SOTA |
+| 14 | `blueprint-ecommerce-microservices-architecture-diagram.md` | 28.68 KB / 3,624w | 36.21 KB / 5,078w | 7/7 Twin SOTA |
+| 15 | `building-custom-golang-vector-database-engine-hnsw.md` | 49.73 KB / 6,979w | 47.72 KB / 7,068w | 7/7 Twin SOTA |
 | 16 | `building-custom-kubernetes-operators-ebpf-golang-cilium.md` | 46.14 KB / 5,380w | 52.69 KB / 6,839w | 7/7 Twin SOTA |
 | 17 | `building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs.md` | 28.11 KB / 3,710w | 30.75 KB / 4,393w | 7/7 Twin SOTA |
 | 18 | `cloudflare-d1-durable-objects-realtime-cart.md` | 33.14 KB / 4,004w | 35.77 KB / 4,783w | 7/7 Twin SOTA |
 | 19 | `cloudflare-zero-devops-ecommerce.md` | 23.88 KB / 3,019w | 29.89 KB / 3,891w | 7/7 Twin SOTA |
 | 20 | `composable-banking-architecture.md` | 35.61 KB / 4,600w | 47.00 KB / 6,706w | 7/7 Twin SOTA |
-| 21 | `cvrp-vrptw-alns-fleet-optimization-golang-architecture.md` | 26.76 KB / 3,427w | 27.83 KB / 3,894w | 7/7 Twin SOTA |
+| 21 | `cvrp-vrptw-alns-fleet-optimization-golang-architecture.md` | 26.79 KB / 3,431w | 27.36 KB / 3,836w | 7/7 Twin SOTA |
 | 22 | `dapr-state-store-consistency-tradeoffs.md` | 24.83 KB / 3,496w | 21.46 KB / 3,027w | 7/7 Twin SOTA |
 | 23 | `dapr-workflow-saga-orchestration-guide.md` | 28.52 KB / 3,372w | 31.16 KB / 4,000w | 7/7 Twin SOTA |
 | 24 | `database-impact-on-programming-languages.md` | 23.20 KB / 3,167w | 21.86 KB / 3,147w | 7/7 Twin SOTA |
 | 25 | `deconstructing-microfinance-core-banking-architecture.md` | 25.72 KB / 3,305w | 23.15 KB / 3,306w | 7/7 Twin SOTA |
 | 26 | `deploying-astro-on-cloudflare-full-stack-edge-architecture.md` | 28.15 KB / 3,878w | 34.91 KB / 5,126w | 7/7 Twin SOTA |
-| 27 | `deploying-autonomous-ai-swarm-openclaw-litellm.md` | 31.50 KB / 4,015w | 25.51 KB / 3,528w | 7/7 Twin SOTA |
-| 28 | `generative-ui-with-mcp-ai-native-frontend.md` | 23.90 KB / 2,831w | 34.84 KB / 4,526w | 7/7 Twin SOTA |
+| 27 | `deploying-autonomous-ai-swarm-openclaw-litellm.md` | 30.91 KB / 3,935w | 24.17 KB / 3,304w | 7/7 Twin SOTA |
+| 28 | `generative-ui-with-mcp-ai-native-frontend.md` | 23.74 KB / 2,805w | 32.17 KB / 4,109w | 7/7 Twin SOTA |
 | 29 | `gitops-at-scale-kubernetes-argocd-microservices.md` | 22.35 KB / 2,729w | 23.83 KB / 3,213w | 7/7 Twin SOTA |
 | 30 | `go-126-green-tea-gc-cgo-performance-guide.md` | 22.33 KB / 3,256w | 22.67 KB / 3,493w | 7/7 Twin SOTA |
 | 31 | `go-mcp-server-development-production-guide.md` | 22.45 KB / 2,932w | 22.26 KB / 3,085w | 7/7 Twin SOTA |
-| 32 | `go-microservices-distributed-tracing-architecture.md` | 21.95 KB / 2,692w | 24.65 KB / 3,222w | 7/7 Twin SOTA |
-| 33 | `go-microservices.md` | 54.65 KB / 7,227w | 70.21 KB / 10,040w | 7/7 Twin SOTA |
-| 34 | `go-pprof-kubernetes-remote-profiling.md` | 29.69 KB / 4,160w | 34.94 KB / 5,169w | 7/7 Twin SOTA |
-| 35 | `golang-goroutine-pool-errgroup-worker.md` | 24.34 KB / 3,187w | 27.33 KB / 3,848w | 7/7 Twin SOTA |
+| 32 | `go-microservices-distributed-tracing-architecture.md` | 21.95 KB / 2,692w | 24.61 KB / 3,217w | 7/7 Twin SOTA |
+| 33 | `go-microservices.md` | 54.44 KB / 7,232w | 68.03 KB / 9,802w | 7/7 Twin SOTA |
+| 34 | `go-pprof-kubernetes-remote-profiling.md` | 29.73 KB / 4,180w | 28.66 KB / 4,179w | 7/7 Twin SOTA |
+| 35 | `golang-goroutine-pool-errgroup-worker.md` | 24.21 KB / 3,183w | 27.31 KB / 3,845w | 7/7 Twin SOTA |
 | 36 | `golang-grpc-microservices-production-guide.md` | 33.52 KB / 3,948w | 35.39 KB / 4,449w | 7/7 Twin SOTA |
-| 37 | `golang-pprof-profiling-memory-cpu-tutorial.md` | 27.94 KB / 3,642w | 24.13 KB / 3,455w | 7/7 Twin SOTA |
+| 37 | `golang-pprof-profiling-memory-cpu-tutorial.md` | 27.32 KB / 3,542w | 22.99 KB / 3,318w | 7/7 Twin SOTA |
 | 38 | `goroutine-leak-detection-production-golang.md` | 27.34 KB / 3,706w | 34.59 KB / 5,013w | 7/7 Twin SOTA |
-| 39 | `graphhopper-distance-matrix-production-guide.md` | 31.98 KB / 4,061w | 37.99 KB / 5,284w | 7/7 Twin SOTA |
+| 39 | `graphhopper-distance-matrix-production-guide.md` | 31.92 KB / 4,057w | 37.95 KB / 5,279w | 7/7 Twin SOTA |
 | 40 | `graphhopper-kubernetes-self-hosting-osm.md` | 23.23 KB / 2,991w | 26.60 KB / 3,485w | 7/7 Twin SOTA |
-| 41 | `graphrag-vs-naive-rag-enterprise-guide.md` | 23.00 KB / 2,968w | 30.38 KB / 4,397w | 7/7 Twin SOTA |
+| 41 | `graphrag-vs-naive-rag-enterprise-guide.md` | 22.96 KB / 2,967w | 28.04 KB / 4,143w | 7/7 Twin SOTA |
 | 42 | `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md` | 26.24 KB / 3,765w | 32.81 KB / 5,058w | 7/7 Twin SOTA |
 | 43 | `high-throughput-local-llm-infrastructure-vllm-golang-gateway.md` | 29.44 KB / 3,898w | 30.82 KB / 4,274w | 7/7 Twin SOTA |
 | 44 | `kubernetes-in-place-pod-resizing-guide.md` | 22.70 KB / 2,825w | 22.99 KB / 3,155w | 7/7 Twin SOTA |
@@ -258,25 +258,25 @@ Live strict 7-gate scan across all 226 chapters in both repositories (excluding 
 | 48 | `microservices-delusion-why-golang-modular-monolith-is-the-destination.md` | 24.81 KB / 3,083w | 21.67 KB / 2,937w | 7/7 Twin SOTA |
 | 49 | `modern-golang-123-124-high-performance-zero-alloc-gc-tuning.md` | 30.29 KB / 4,187w | 38.63 KB / 5,876w | 7/7 Twin SOTA |
 | 50 | `multi-region-geo-distributed-api-routing.md` | 20.79 KB / 2,724w | 23.47 KB / 3,225w | 7/7 Twin SOTA |
-| 51 | `mysql-horizontal-scaling.md` | 29.80 KB / 3,882w | 29.20 KB / 4,222w | 7/7 Twin SOTA |
+| 51 | `mysql-horizontal-scaling.md` | 29.50 KB / 3,840w | 28.31 KB / 4,071w | 7/7 Twin SOTA |
 | 52 | `mysql-scalability-guide.md` | 29.63 KB / 3,986w | 22.66 KB / 3,279w | 7/7 Twin SOTA |
 | 53 | `mysql-scaling-sharding-tidb-architecture.md` | 27.87 KB / 3,804w | 28.09 KB / 4,139w | 7/7 Twin SOTA |
 | 54 | `order-fulfillment-algorithm-warehouse-last-mile.md` | 21.83 KB / 2,688w | 22.74 KB / 3,363w | 7/7 Twin SOTA |
-| 55 | `osrm-shared-memory-kubernetes-live-traffic.md` | 22.35 KB / 3,239w | 25.97 KB / 3,637w | 7/7 Twin SOTA |
-| 56 | `osrm-vs-graphhopper-architecture-comparison.md` | 29.57 KB / 3,796w | 34.42 KB / 4,881w | 7/7 Twin SOTA |
-| 57 | `paypay-architecture-scaling.md` | 22.49 KB / 2,907w | 26.25 KB / 3,777w | 7/7 Twin SOTA |
-| 58 | `production-ai-apis-oauth-versioning-meta-predictions.md` | 20.89 KB / 2,864w | 25.33 KB / 3,710w | 7/7 Twin SOTA |
+| 55 | `osrm-shared-memory-kubernetes-live-traffic.md` | 22.35 KB / 3,240w | 25.28 KB / 3,547w | 7/7 Twin SOTA |
+| 56 | `osrm-vs-graphhopper-architecture-comparison.md` | 28.47 KB / 3,804w | 34.01 KB / 4,862w | 7/7 Twin SOTA |
+| 57 | `paypay-architecture-scaling.md` | 22.49 KB / 2,907w | 26.24 KB / 3,776w | 7/7 Twin SOTA |
+| 58 | `production-ai-apis-oauth-versioning-meta-predictions.md` | 20.89 KB / 2,864w | 25.31 KB / 3,708w | 7/7 Twin SOTA |
 | 59 | `production-ai-observability-opentelemetry-golang-llm-tracing.md` | 28.38 KB / 3,251w | 29.12 KB / 3,529w | 7/7 Twin SOTA |
 | 60 | `real-time-inventory-ecommerce-architecture.md` | 24.97 KB / 3,404w | 22.49 KB / 3,142w | 7/7 Twin SOTA |
 | 61 | `real-time-ride-hailing-architecture.md` | 22.12 KB / 2,982w | 20.95 KB / 3,082w | 7/7 Twin SOTA |
 | 62 | `serverless-ecommerce-cloudflare-d1.md` | 24.36 KB / 3,229w | 21.59 KB / 2,867w | 7/7 Twin SOTA |
 | 63 | `shopee-flash-sale-architecture.md` | 21.87 KB / 2,950w | 21.89 KB / 3,122w | 7/7 Twin SOTA |
 | 64 | `slm-fine-tune-vs-prompt-engineering.md` | 20.68 KB / 2,749w | 20.87 KB / 2,942w | 7/7 Twin SOTA |
-| 65 | `surge-pricing-optimization-architecture.md` | 21.78 KB / 3,022w | 22.97 KB / 3,441w | 7/7 Twin SOTA |
-| 66 | `temporal-saga-pattern-golang-distributed-transactions-guide.md` | 46.31 KB / 5,204w | 51.06 KB / 6,485w | 7/7 Twin SOTA |
+| 65 | `surge-pricing-optimization-architecture.md` | 21.78 KB / 3,022w | 22.96 KB / 3,440w | 7/7 Twin SOTA |
+| 66 | `temporal-saga-pattern-golang-distributed-transactions-guide.md` | 44.73 KB / 5,281w | 49.47 KB / 6,562w | 7/7 Twin SOTA |
 | 67 | `the-future-of-laravel-development-in-ai-era.md` | 21.73 KB / 2,906w | 20.61 KB / 2,740w | 7/7 Twin SOTA |
-| 68 | `urban-canyon-gps-multipath-map-matching-architecture.md` | 29.76 KB / 4,051w | 29.10 KB / 4,209w | 7/7 Twin SOTA |
-| 69 | `vibe-coding-and-ai-code-review-future.md` | 21.36 KB / 2,764w | 21.98 KB / 3,240w | 7/7 Twin SOTA |
+| 68 | `urban-canyon-gps-multipath-map-matching-architecture.md` | 29.99 KB / 4,057w | 27.57 KB / 3,981w | 7/7 Twin SOTA |
+| 69 | `vibe-coding-and-ai-code-review-future.md` | 21.37 KB / 2,766w | 21.98 KB / 3,240w | 7/7 Twin SOTA |
 | 70 | `zero-trust-service-mesh-security-spiffe-spire-istio-golang.md` | 34.06 KB / 4,604w | 39.38 KB / 5,839w | 7/7 Twin SOTA |
 
 *Total Twin-Certified Standalone Posts:* **70/70 (100.0%)**. Remaining un-certified posts: **0**.

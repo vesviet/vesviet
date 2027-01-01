@@ -3,7 +3,7 @@ title: "Ecommerce Microservices Architecture Diagram (21 Go)"
 slug: "blueprint-ecommerce-microservices-architecture-diagram"
 author: "Lê Tuấn Anh"
 date: "2026-04-12T08:30:00+07:00"
-lastmod: "2026-12-12T10:30:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 tags: ["Architecture", "Microservices", "Golang", "API Gateway", "DDD", "Dapr", "Kubernetes"]
@@ -20,7 +20,7 @@ canonicalURL: "https://tanhdev.com/posts/blueprint-ecommerce-microservices-archi
 
 ## E-Commerce Architecture Patterns: Monolith vs Microservices
 
-> **Answer-first:** An ecommerce microservices architecture diagram structures enterprise retail platforms into 6 bounded domains—Commerce Flow, Product & Content, Logistics, Post-Purchase, Identity & Access, and Platform Operations—powering 21 Go microservices. Orchestrated via gRPC contracts and Dapr Pub/Sub event meshes, this design delivers sub-50ms P99 latency, isolates database-per-service failures, and automates rollbacks via distributed Saga workflows.
+> **Answer-first:** An ecommerce microservices architecture diagram structures enterprise retail platforms into 6 bounded domains (Commerce Flow, Product & Content, Logistics, Post-Purchase, Identity & Access, and Platform Operations) powering 21 Go microservices. Orchestrated via gRPC contracts and Dapr Pub/Sub event meshes, this design delivers sub-50ms P99 latency, isolates database-per-service failures, and automates rollbacks via distributed Saga workflows.
 
 > **Prerequisite:** Familiarity with Domain-Driven Design (DDD), gRPC service contracts, Dapr event mesh Pub/Sub, and distributed Saga patterns in Go.
 
@@ -38,7 +38,7 @@ canonicalURL: "https://tanhdev.com/posts/blueprint-ecommerce-microservices-archi
 - Practical latency and memory metrics comparing an Envoy-based API Gateway to a custom Go reverse proxy under 100k concurrent connections.
 - How to tune circuit breaker thresholds (`go-resiliency/breaker`) to prevent premature service isolation during temporary network jitters.
 
-When transitioning from a monolithic platform to a distributed microservice setup, the hardest question isn't "How do we write the code?" — it's "How do these moving parts talk to each other safely, and why is each boundary drawn exactly where it is?"
+When transitioning from a monolithic platform to a distributed microservice setup, the hardest question isn't "How do we write the code?", it's "How do these moving parts talk to each other safely, and why is each boundary drawn exactly where it is?"
 
 This post is the primary architectural anchor for our composable commerce series. It presents the complete 21-service system blueprint and domain boundaries. For a practical step-by-step decoupling guide, see our sister article on [Composable E-Commerce Migration](/series/magento-migration-vietnam/ecommerce-architecture-composable-migration/).
 
@@ -50,7 +50,7 @@ The 6 domains and their 21 services:
 
 | Domain | Services | Owns |
 | :--- | :--- | :--- |
-| **Commerce Flow** | Checkout, Order, Payment | The money path — highest criticality |
+| **Commerce Flow** | Checkout, Order, Payment | The money path (highest criticality) |
 | **Product & Content** | Catalog, Pricing, Promotion, Search | Read-heavy, sub-50ms latency |
 | **Logistics** | Warehouse, Fulfillment, Shipping | Physical world integration |
 | **Post-Purchase** | Returns, Loyalty | Customer retention after delivery |
@@ -166,16 +166,16 @@ graph TD
 
 Production traffic splits into three execution paths: synchronous HTTP/gRPC for low-latency reads, Saga-orchestrated transactions for checkout writes, and asynchronous event streams for post-purchase fulfillment.
 
-### Flow 1 — The Gateway Shield (Read Path)
+### Flow 1: The Gateway Shield (Read Path)
 
 All external traffic enters through the **API Gateway**. The Gateway enforces:
-- **JWT validation** — offloaded from downstream services; every request is authenticated at the edge
-- **Rate limiting** — IP-based and user-based, protecting against scraping and checkout abuse
-- **Circuit breaking** — if the Catalog service is degraded, the Gateway fails fast rather than stacking requests
+- **JWT validation:** offloaded from downstream services; every request is authenticated at the edge
+- **Rate limiting:** IP-based and user-based, protecting against scraping and checkout abuse
+- **Circuit breaking:** if the Catalog service is degraded, the Gateway fails fast rather than stacking requests
 
 Read-heavy operations (product listing, search, user profile) resolve here with sub-50ms latency because the Search service maintains a pre-indexed Elasticsearch CQRS read model, updated in near real-time via events from Catalog and Pricing.
 
-### Flow 2 — The Checkout Saga (Write Path)
+### Flow 2: The Checkout Saga (Write Path)
 
 The Checkout Saga coordinates gRPC reservations with Warehouse, Payment, and Order services. In 2026, raw Pub/Sub choreographies are heavily replaced by **Dapr Workflows** (a centralized Orchestrator) to guarantee fault-tolerant Distributed Transactions and automated rollbacks before publishing asynchronous events:
 
@@ -207,9 +207,9 @@ sequenceDiagram
 
 Failure handling uses **Compensating Transactions**: if the Payment service declines the card after stock is reserved, the Checkout service triggers `checkout.failed`. The Warehouse service listens for this event and releases the reserved stock. No long-lived database transactions, no connection pool exhaustion under load.
 
-For the complete implementation — including the Optimistic Concurrency Control SQL for inventory race conditions and the idempotency key pattern — see [Architecting a 21-Service E-commerce Ecosystem with Golang & DDD](/posts/architecting-21-service-ecommerce-golang-ddd/).
+For the complete implementation, including the Optimistic Concurrency Control SQL for inventory race conditions and the idempotency key pattern, see [Architecting a 21-Service E-commerce Ecosystem with Golang & DDD](/posts/architecting-21-service-ecommerce-golang-ddd/).
 
-### Flow 3 — The Async Event Mesh (Post-Checkout)
+### Flow 3: The Async Event Mesh (Post-Checkout)
 
 Once `order.paid` fires into the Dapr event mesh, synchronous execution terminates from the customer's perspective. Downstream services run in parallel:
 
@@ -219,11 +219,11 @@ Once `order.paid` fires into the Dapr event mesh, synchronous execution terminat
 - **Customer** updates LTV and purchase history
 - **Notification** fires the order confirmation email/SMS
 
-A failure in any of these services (Notification is unreachable, Analytics is slow) does not affect the customer's checkout experience or the order record. Isolation is enforced at the infrastructure level — each service owns its own database.
+A failure in any of these services (Notification is unreachable, Analytics is slow) does not affect the customer's checkout experience or the order record. Isolation is enforced at the infrastructure level, because each service owns its own database.
 
 For the Dapr event naming conventions, Dead Letter Queue patterns, and idempotency design, see [Mastering Event-Driven Architecture with Dapr Pub/Sub](/posts/mastering-event-driven-architecture-dapr/).
 
-### Flow 4 — Distributed Tracing & Observability (OpenTelemetry)
+### Flow 4: Distributed Tracing & Observability (OpenTelemetry)
 
 Operating 21 microservices is impossible without 100% visibility. Instead of manually injecting tracing code into every Go service, the system relies on the **Dapr Sidecar** to automatically export W3C Trace Contexts via **OpenTelemetry (OTel)**. Every gRPC call, Pub/Sub event, and database query is automatically traced and exported to Prometheus and Jaeger, ensuring you can identify latency bottlenecks across the mesh without modifying business logic.
 
@@ -243,7 +243,7 @@ flowchart LR
     ES -- "sub-50ms reads" --> GW["API Gateway"]
 ```
 
-When the Catalog team updates a product, they write to their own Postgres database and publish `catalog.product.updated`. The Search Worker receives the event and rebuilds the Elasticsearch document for that SKU — merging current price from the Pricing service and current stock from the Warehouse service into a single flat document.
+When the Catalog team updates a product, they write to their own Postgres database and publish `catalog.product.updated`. The Search Worker receives the event and rebuilds the Elasticsearch document for that SKU, merging current price from the Pricing service and current stock from the Warehouse service into a single flat document.
 
 No cron jobs. No full reindex. No stale data windows. Catalog, Pricing, and Warehouse each own their domain data; Search owns the read projection.
 
@@ -508,20 +508,20 @@ func main() {
 
 ## The Deployment Layer
 
-The full 21-service platform is deployed via GitOps using ArgoCD with Kustomize overlays. No engineer touches the production cluster directly — all changes flow through Git, and ArgoCD enforces drift prevention via `selfHeal: true` on all production Applications.
+The full 21-service platform is deployed via GitOps using ArgoCD with Kustomize overlays. No engineer touches the production cluster directly; all changes flow through Git, and ArgoCD enforces drift prevention via `selfHeal: true` on all production Applications.
 
-For the complete GitOps setup — including the App-of-Apps pattern, Kustomize base/overlay structure, and the `git revert` rollback playbook — see [GitOps at Scale: Orchestrating 21 Microservices with Kubernetes & ArgoCD](/posts/gitops-at-scale-kubernetes-argocd-microservices/).
+For the complete GitOps setup, including the App-of-Apps pattern, Kustomize base/overlay structure, and the `git revert` rollback playbook, see [GitOps at Scale: Orchestrating 21 Microservices with Kubernetes & ArgoCD](/posts/gitops-at-scale-kubernetes-argocd-microservices/).
 
 ## Why Not a Distributed Monolith?
 
 The most common failure mode when teams adopt microservices is building a **Distributed Monolith**: services that are deployed separately but remain tightly coupled through synchronous HTTP chains, shared databases, or shared deployment pipelines.
 
 The architecture above avoids this through three hard rules:
-1. **No cross-domain database access** — ever. If the Order service needs product data, it either holds a denormalized copy or calls the Catalog service's gRPC API.
-2. **No synchronous calls in the async event path** — once an event enters the Dapr mesh, it is processed independently. Event consumers do not call back into the producer.
-3. **No shared deployment pipelines** — each service has its own ArgoCD Application, its own container registry path, and its own release cycle. A bug in the Loyalty service cannot block a Checkout release.
+1. **No cross-domain database access:** never allowed. If the Order service needs product data, it either holds a denormalized copy or calls the Catalog service's gRPC API.
+2. **No synchronous calls in the async event path:** once an event enters the Dapr mesh, it is processed independently. Event consumers do not call back into the producer.
+3. **No shared deployment pipelines:** each service has its own ArgoCD Application, its own container registry path, and its own release cycle. A bug in the Loyalty service cannot block a Checkout release.
 
-For the full argument on when this complexity is justified — and when it isn't — see [Why You Should Migrate from Magento to Microservices (And When You Shouldn't)](/series/magento-migration-vietnam/why-migrate-magento-to-microservices/).
+For the full argument on when this complexity is justified, and when it is not, see [Why You Should Migrate from Magento to Microservices (And When You Shouldn't)](/series/magento-migration-vietnam/why-migrate-magento-to-microservices/).
 
 ## Series Navigation
 
@@ -529,7 +529,7 @@ For the full argument on when this complexity is justified — and when it isn't
 | :--- | :--- |
 | **This post** | Full system blueprint, domain boundaries, traffic flows |
 | [Service Details by Domain](/series/magento-migration-vietnam/deconstructing-ecommerce-service-details-domain/) | Each service's responsibilities and ownership |
-| [Golang DDD Deep-Dive](/posts/architecting-21-service-ecommerce-golang-ddd/) | Kratos clean arch, Saga implementation, OCC, idempotency |
+| [Golang DDD Implementation](/posts/architecting-21-service-ecommerce-golang-ddd/) | Kratos clean arch, Saga implementation, OCC, idempotency |
 | [Event-Driven with Dapr](/posts/mastering-event-driven-architecture-dapr/) | Naming conventions, Saga pattern, DLQ design |
 | [GitOps with ArgoCD](/posts/gitops-at-scale-kubernetes-argocd-microservices/) | App-of-Apps, Kustomize overlays, rollback playbook |
 | [Magento to Microservices: Why](/series/magento-migration-vietnam/why-migrate-magento-to-microservices/) | Decision framework: when to migrate, when not to |
@@ -556,7 +556,7 @@ We implement the Circuit Breaker and bulkhead patterns at the service boundary. 
 {{< /faq >}}
 
 {{< faq q="How do you handle distributed checkout transactions across multiple microservices without shared SQL transactions?" >}}
-We implement the Saga Pattern. While raw pub/sub choreography was common, the 2026 standard leverages **Dapr Workflows** for centralized orchestration. The Checkout Workflow coordinates the Order, Warehouse, and Payment services, processing local database transactions independently and executing compensating activities automatically if any step fails.
+We implement the Saga Pattern. While raw pub/sub choreography was common, this architecture uses **Dapr Workflows** for centralized orchestration. The Checkout Workflow coordinates the Order, Warehouse, and Payment services, processing local database transactions independently and executing compensating activities automatically if any step fails.
 {{< /faq >}}
 
 {{< faq q="What are the 6 bounded domains in an e-commerce microservices architecture?" >}}
@@ -577,4 +577,4 @@ Decomposition is justified when: (1) team size exceeds 20 engineers creating dep
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): every in-depth article I have published on this topic.

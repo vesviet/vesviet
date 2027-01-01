@@ -3,7 +3,7 @@ title: "AWS EKS vs ECS: Real Costs & Decision Matrix"
 slug: "aws-eks-vs-ecs-comparison"
 author: "Lê Tuấn Anh"
 date: "2026-06-26T21:00:00+07:00"
-lastmod: "2026-12-12T10:30:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 tags: ["AWS", "Kubernetes", "DevOps", "Go", "Microservices"]
@@ -18,7 +18,7 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/aws-eks-vs-ecs-comparison/"
 ---
 
-> **Answer-First:** Choosing between AWS ECS and EKS depends on operational scale and ecosystem requirements. ECS eliminates control plane fees ($0/month) and management toil, making it ideal for standard web microservices. EKS justifies its $72/month control plane fee and operational complexity when workloads require Karpenter sub-45s node autoscaling, CNCF GitOps operators (ArgoCD), and multi-cloud portability.
+> **Answer-first:** Choosing between AWS ECS and EKS depends on operational scale and ecosystem requirements. ECS eliminates control plane fees ($0/month) and management toil, making it ideal for standard web microservices. EKS justifies its $72/month control plane fee and operational complexity when workloads require Karpenter sub-45s node autoscaling, CNCF GitOps operators (ArgoCD), and multi-cloud portability.
 
 > **Prerequisite:** Readers should possess working knowledge of Docker containerization, AWS cloud networking (VPC subnets, route tables, security groups), and basic container orchestration concepts (task definitions, pod specs, autoscaling).
 
@@ -32,7 +32,7 @@ I've run both in production. At Vigo Retail, I led the migration to Go microserv
 
 ---
 
-## 1. TL;DR — Quick Decision Table
+## 1. TL;DR: Quick Decision Table
 
 | Decision Factor | Choose ECS | Choose EKS |
 |-----------------|-----------|-----------|
@@ -52,15 +52,15 @@ I've run both in production. At Vigo Retail, I led the migration to Go microserv
 
 ## 2. What Are ECS and EKS? Core Architecture
 
-### 2.1 Amazon ECS — AWS-Native Container Orchestration
+### 2.1 Amazon ECS: AWS-Native Container Orchestration
 
 ECS launched in 2014 before Kubernetes existed. AWS designed it to be opinionated and simple.
 
 The core primitives are straightforward:
 
-- **Task Definition** — your "recipe": container images, CPU, memory, env vars, IAM role, network mode
-- **Service** — runs N copies of a Task, integrates with ALB, handles rolling updates
-- **Cluster** — the logical boundary; maps to a VPC + EC2/Fargate capacity
+- **Task Definition:** your "recipe" covering container images, CPU, memory, env vars, IAM role, and network mode
+- **Service:** runs N copies of a Task, integrates with ALB, and handles rolling updates
+- **Cluster:** the logical boundary that maps to a VPC plus EC2/Fargate capacity
 
 There is no control plane fee. AWS manages the orchestration layer completely. You pay only for what you run.
 
@@ -84,9 +84,9 @@ graph TD
 
 **Key constraint most people miss:** ECS Task Definitions have a **hard limit of 10 containers per task**. If you run sidecar-heavy patterns (app + Dapr + Envoy + log agent + metrics agent), you can hit this fast.
 
-### 2.2 Amazon EKS — Managed Kubernetes on AWS
+### 2.2 Amazon EKS: Managed Kubernetes on AWS
 
-EKS gives you a fully-managed Kubernetes control plane (API server, etcd, scheduler, controllers) — you manage the worker nodes (or use Fargate/Auto Mode).
+EKS gives you a fully managed Kubernetes control plane (API server, etcd, scheduler, controllers), while you manage the worker nodes (or use Fargate/Auto Mode).
 
 EKS architecture:
 
@@ -140,7 +140,7 @@ This is the only hard-dollar advantage ECS has over EKS at the control plane lev
 
 **Source:** [aws.amazon.com/eks/pricing](https://aws.amazon.com/eks/pricing/), [aws.amazon.com/ecs/pricing](https://aws.amazon.com/ecs/pricing/)
 
-**The Extended Support trap:** EKS Extended Support ($0.60/hr) kicks in when you run a Kubernetes version more than 14 months past its upstream release. This has been in effect since April 2024. Teams that don't maintain a K8s upgrade cadence silently hit this 6× price jump. At 3 clusters, that's **$15,768/year in control plane fees alone** — before compute.
+**The Extended Support trap:** EKS Extended Support ($0.60/hr) kicks in when you run a Kubernetes version more than 14 months past its upstream release. This has been in effect since April 2024. Teams that don't maintain a K8s upgrade cadence silently hit this 6× price jump. At 3 clusters, that's **$15,768/year in control plane fees alone**, before compute.
 
 ### 3.2 Compute Costs: EC2 vs Fargate
 
@@ -152,12 +152,12 @@ Both ECS and EKS run on identical compute. EC2 pricing and Fargate pricing are t
 
 **Source:** [aws.amazon.com/fargate/pricing](https://aws.amazon.com/fargate/pricing/)
 
-**Fargate limitation (ECS-specific):** ECS Fargate forces you into predefined CPU/memory combinations (0.25, 0.5, 1, 2, 4, 8, 16, 32 vCPU — fixed list). You cannot request 1.5 vCPU. This can force over-provisioning by one step.
+**Fargate limitation (ECS-specific):** ECS Fargate forces you into predefined CPU/memory combinations (0.25, 0.5, 1, 2, 4, 8, 16, 32 vCPU, fixed list). You cannot request 1.5 vCPU. This can force over-provisioning by one step.
 
 **Cost optimization options (both ECS and EKS):**
 - **Compute Savings Plans:** Up to 66% off EC2 and Fargate compute. Control plane fee is NOT covered. ([aws.amazon.com/savingsplans](https://aws.amazon.com/savingsplans/pricing/))
 - **Spot Instances:** ECS Spot via capacity providers; EKS Spot via Karpenter (intelligent multi-pool selection)
-- **Graviton ARM:** ~20% lower base cost, up to 40% better price-performance. ECS: set `cpuArchitecture: ARM64` in Task Definition. EKS: Karpenter auto-selects Graviton. Go compiles to ARM with zero code changes — `GOARCH=arm64 GOOS=linux go build`.
+- **Graviton ARM:** ~20% lower base cost, up to 40% better price-performance. ECS: set `cpuArchitecture: ARM64` in Task Definition. EKS: Karpenter auto-selects Graviton. Go compiles to ARM with zero code changes: `GOARCH=arm64 GOOS=linux go build`.
 - **Fargate Spot + Graviton:** Up to **76% savings** vs x86 on-demand pricing
 
 ### 3.2.1 Firsthand Production Benchmark: High-Throughput E-Commerce Cost & Sizing Matrix
@@ -187,7 +187,7 @@ These costs hit both ECS and EKS, but EKS can compound them:
 | **NAT Gateway** | ~$0.045–0.048/GB data processed. High-traffic clusters with cross-AZ traffic generate significant NAT costs. |
 | **ALB** | ECS: ALB integrates natively. EKS: requires AWS Load Balancer Controller add-on (Helm chart). |
 | **CloudWatch metrics** | EKS OTel Container Insights enriches metrics with 150+ Kubernetes labels → high cardinality → bill shock. ECS Enhanced Container Insights: ~$0.47/metric/month. |
-| **Engineering headcount** | EKS: 0.5–2 FTE platform ops. ECS: ~0.1 FTE. [INFERENCE — industry estimate] |
+| **Engineering headcount** | EKS: 0.5–2 FTE platform ops. ECS: ~0.1 FTE. [INFERENCE: industry estimate] |
 | **K8s version upgrades** | EKS: mandatory every ~14 months to avoid Extended Support fee. ECS: zero effort. |
 
 ### 3.4 Real Cluster Cost Example (10 Services, ap-southeast-1)
@@ -213,10 +213,10 @@ This is where EKS (with Karpenter) beats ECS significantly for bursty workloads:
 
 | Autoscaler | Node provisioning time | Architecture |
 |-----------|----------------------|--------------|
-| **Karpenter (EKS)** | **~45–60 seconds** | Direct EC2 Fleet API — no ASG |
+| **Karpenter (EKS)** | **~45–60 seconds** | Direct EC2 Fleet API (no ASG) |
 | ECS Capacity Provider (EC2) | ~3–5 minutes | Standard EC2 Auto Scaling Group |
 | ECS Fargate | ~30–90 seconds | Task-level cold start |
-| Cluster Autoscaler (EKS) | ~3–5 minutes | ASG-based — legacy |
+| Cluster Autoscaler (EKS) | ~3–5 minutes | ASG-based (legacy) |
 
 **Why this matters under flash-sale bursts:** At Vigo Retail, traffic spikes during promotions hit peak volume within minutes. A 3-minute node provisioning delay translates directly to queued requests, degraded p99 latency, and potential 5xx errors. Karpenter's 45-second provisioning kept us within SLA during every burst event.
 
@@ -228,19 +228,19 @@ This is where EKS (with Karpenter) beats ECS significantly for bursty workloads:
 | Event-driven (queue depth) | ❌ No equivalent | ✅ **KEDA** (SQS, Kafka, Redis, 70+ scalers) |
 | Scale to zero | ✅ Task count = 0 | ✅ KEDA `minReplicaCount: 0` |
 
-**KEDA is an EKS superpower for background workers.** Go SQS consumers scale to zero during off-hours and back up when queue depth rises — without building custom CloudWatch metric pipelines.
+**KEDA is an EKS superpower for background workers.** Go SQS consumers scale to zero during off-hours and back up when queue depth rises without custom CloudWatch metric pipelines.
 
 ### 4.2 Networking: VPC CNI vs ECS awsvpc
 
 Both ECS (`awsvpc` mode) and EKS (VPC CNI) assign real VPC IP addresses directly to containers. No NAT, no overlay. Latency is identical to EC2 instance networking.
 
-**EKS VPC CNI Prefix Delegation advantage at scale:** Allocates `/28` IPv4 blocks (16 IPs) per ENI attachment. Dramatically reduces EC2 API calls during pod scale-out — critical for large clusters scaling rapidly under Karpenter.
+**EKS VPC CNI Prefix Delegation advantage at scale:** Allocates `/28` IPv4 blocks (16 IPs) per ENI attachment. This dramatically reduces EC2 API calls during pod scale-out, which is critical for large clusters scaling rapidly under Karpenter.
 
 **ECS bridge mode:** Technically available but deprecated for production. Adds NAT overhead. Use `awsvpc` exclusively.
 
 ---
 
-## 5. Use Cases — When to Choose ECS, When to Choose EKS
+## 5. Use Cases: When to Choose ECS vs EKS
 
 ### 5.1 Startup (Speed & Simplicity) → ECS Fargate
 
@@ -254,9 +254,9 @@ ECS Fargate is the fastest path from code to production on AWS.
 - You have 1–3 backend engineers
 
 **Real ECS Fargate setup timeline:**
-1. Define Task Definition (Terraform `aws_ecs_task_definition`) — 30 minutes
-2. Create ECS Service with ALB target group — 20 minutes
-3. Configure Application Auto Scaling — 15 minutes
+1. Define Task Definition (Terraform `aws_ecs_task_definition`): 30 minutes
+2. Create ECS Service with ALB target group: 20 minutes
+3. Configure Application Auto Scaling: 15 minutes
 4. **Total: ~65 minutes to production**
 
 Compare to EKS: cluster creation + VPC CNI config + ALB Controller (Helm) + CoreDNS tuning + IRSA/Pod Identity + Karpenter NodePool + ArgoCD install. Realistically **4–8 hours** for a production-ready cluster.
@@ -268,28 +268,28 @@ Compare to EKS: cluster creation + VPC CNI config + ALB Controller (Helm) + Core
 EKS is the right choice when your organization needs the Kubernetes ecosystem.
 
 **EKS wins when:**
-- You need **ArgoCD for GitOps** — ArgoCD is Kubernetes-only. It cannot deploy to ECS.
-- You run **Dapr** — on ECS, Dapr requires manual sidecar injection in every Task Definition. On EKS, the Dapr operator handles this automatically across all 21 services.
-- You need **KEDA** for event-driven scaling — no ECS equivalent exists
-- You need **multi-tenancy at scale** — EKS supports Namespace + RBAC + NetworkPolicy isolation; ECS has no namespace concept
+- You need **ArgoCD for GitOps**: ArgoCD is Kubernetes-only and cannot deploy to ECS.
+- You run **Dapr**: on ECS, Dapr requires manual sidecar injection in every Task Definition. On EKS, the Dapr operator handles this automatically across all 21 services.
+- You need **KEDA** for event-driven scaling (no ECS equivalent exists)
+- You need **multi-tenancy at scale**: EKS supports Namespace + RBAC + NetworkPolicy isolation, while ECS has no namespace concept
 - You need multi-cloud or workload portability
 
-According to the [CNCF 2024 Annual Survey](https://www.cncf.io/reports/cncf-annual-survey-2024/), **93% of organizations** are using, evaluating, or piloting Kubernetes. **92% of the container orchestration market** runs on Kubernetes. Choosing ECS in 2025 is a deliberate, informed trade-off — not a lack of awareness.
+According to the [CNCF 2024 Annual Survey](https://www.cncf.io/reports/cncf-annual-survey-2024/), **93% of organizations** are using, evaluating, or piloting Kubernetes. **92% of the container orchestration market** runs on Kubernetes. Choosing ECS in 2025 is a deliberate, informed trade-off, not a lack of awareness.
 
-### 5.3 Go Microservices on EKS — Firsthand Production Experience
+### 5.3 Go Microservices on EKS: Firsthand Production Experience
 
 At Vigo Retail, I led the architecture for Go microservices on EKS in `ap-southeast-1`. The system handled an e-commerce backend for a Korean conglomerate's Vietnam operations, scaling smoothly across **millions of requests/month**.
 
 **Stack:**
 - 21 Go services (order management, inventory, loyalty, payment, notifications, and more)
-- EKS on EC2 (m6i + m6g Graviton2 nodes — mixed architecture)
+- EKS on EC2 (m6i + m6g Graviton2 mixed architecture)
 - ArgoCD with App-of-Apps pattern (see [GitOps at Scale](/posts/gitops-at-scale-kubernetes-argocd-microservices/))
 - Dapr for pub/sub, state store, service invocation
 - Karpenter for node autoscaling
 - AWS Load Balancer Controller (ALB for external, NLB for internal gRPC)
 - ADOT + AWS X-Ray for distributed tracing
 
-**Lesson 1 — Graviton Spot for stateless Go services**
+**Lesson 1: Graviton Spot for stateless Go services**
 
 We ran all stateless Go services on Graviton Spot instances. Pure-Go binaries compile to ARM64 without code changes:
 
@@ -302,15 +302,15 @@ RUN GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /app ./cmd/server
 
 Result: **~35% compute cost reduction** on burst capacity.
 
-**Lesson 2 — Internal gRPC: NLB passthrough, not ALB**
+**Lesson 2: Internal gRPC uses NLB passthrough, not ALB**
 
 Go gRPC clients do client-side load balancing. Behind ALB, without explicitly setting `grpc.WithDefaultServiceConfig("round_robin")`, all traffic can funnel to one backend pod. We switched internal service-to-service communication to NLB passthrough + CoreDNS-based discovery. ALB handles only external-facing endpoints.
 
-**Lesson 3 — Dapr auto-injection saved 21 manual task definitions**
+**Lesson 3: Dapr auto-injection saved 21 manual task definitions**
 
 With 21 services, Dapr's Kubernetes operator auto-injects the sidecar. On ECS, every Dapr version bump requires updating 21 Task Definitions manually. On EKS: update the Dapr Helm chart once. Done.
 
-**Lesson 4 — Karpenter consolidation for overnight cost savings**
+**Lesson 4: Karpenter consolidation for overnight cost savings**
 
 ```yaml
 apiVersion: karpenter.sh/v1
@@ -338,8 +338,8 @@ Karpenter's consolidation engine killed underutilized nodes automatically. At of
 
 More common than people admit. Typical pattern:
 
-- **ECS:** Internal tooling, simple CRUD services, batch jobs — teams without K8s expertise
-- **EKS:** Core product microservices, services needing ArgoCD/Dapr/KEDA — platform team-owned
+- **ECS:** Internal tooling, simple CRUD services, and batch jobs for teams without K8s expertise
+- **EKS:** Core product microservices and services needing ArgoCD/Dapr/KEDA, owned by the platform team
 
 Both clusters share the same VPC. They communicate via VPC peering or PrivateLink. The technical barrier is low; the organizational complexity of maintaining two paradigms is the real cost.
 
@@ -349,21 +349,21 @@ Both clusters share the same VPC. They communicate via VPC peering or PrivateLin
 
 ### What EKS Auto Mode Automates
 
-- **Compute:** Node provisioning via managed Karpenter — just submit your pods, nodes appear automatically
+- **Compute:** Node provisioning via managed Karpenter. Just submit your pods and nodes appear automatically.
 - **Operating system:** Bottlerocket OS, patched and updated by AWS
-- **Core add-ons:** VPC CNI, CoreDNS, kube-proxy, AWS Load Balancer Controller, EBS CSI driver — all managed
+- **Core add-ons:** VPC CNI, CoreDNS, kube-proxy, AWS Load Balancer Controller, and EBS CSI driver are all managed
 
 ### What EKS Auto Mode Does NOT Do
 
 - You still write Kubernetes manifests (Deployments, Services, Ingress)
 - You still manage RBAC, NetworkPolicies, namespaces, resource quotas
 - You still configure application-level Helm charts (ArgoCD, Dapr, KEDA, Prometheus)
-- You cannot use custom AMIs — Bottlerocket only
+- You cannot use custom AMIs (Bottlerocket only)
 - Added per-instance management fee on top of standard EC2 pricing
 
 ### My Take
 
-If you're starting a new EKS cluster today, enable Auto Mode from day one. Don't fight Karpenter NodePool configuration if AWS will manage it for you. Auto Mode makes EKS significantly more accessible for teams without dedicated platform engineers — but it's not "ECS simplicity." It's "EKS with the hardest part removed."
+If you're starting a new EKS cluster today, enable Auto Mode from day one. Don't fight Karpenter NodePool configuration if AWS will manage it for you. Auto Mode makes EKS significantly more accessible for teams without dedicated platform engineers, though it's not "ECS simplicity." It's "EKS with the hardest part removed."
 
 ---
 
@@ -381,7 +381,7 @@ If you're starting a new EKS cluster today, enable Auto Mode from day one. Don't
 **What you manage:**
 - Task Definitions (version-controlled in Terraform/CDK)
 - Service scaling policies
-- IAM Task Roles (simple — attach role to task definition)
+- IAM Task Roles (simple: attach role to task definition)
 - EC2 Auto Scaling (if using EC2 launch type)
 
 ### 7.2 EKS: Platform Team Investment
@@ -395,7 +395,7 @@ If you're starting a new EKS cluster today, enable Auto Mode from day one. Don't
 | RBAC, NetworkPolicy, namespace structure | Your team | Your team |
 | Cost optimization (Karpenter tuning) | Your team | AWS ✅ (managed Karpenter) |
 
-**The K8s version upgrade treadmill:** EKS versions have a ~14-month window before Extended Support pricing applies. At Vigo Retail, we ran quarterly upgrade sprints — staging cluster upgrade first, then production with blue/green cluster swap. Budget **2–3 engineer-days per cluster per upgrade cycle**.
+**The K8s version upgrade treadmill:** EKS versions have a ~14-month window before Extended Support pricing applies. At Vigo Retail, we ran quarterly upgrade sprints: staging cluster upgrade first, then production with blue/green cluster swap. Budget **2–3 engineer-days per cluster per upgrade cycle**.
 
 ### 7.3 GitOps on EKS with ArgoCD
 
@@ -420,13 +420,13 @@ graph LR
 
 No engineer runs `kubectl apply` in production. No cluster credentials in CI. Rollback = `git revert` → ArgoCD auto-applies within 3 minutes.
 
-This GitOps pattern is not available for ECS. ECS teams use CodeDeploy (blue/green, linear, canary — all AWS-managed and solid) or GitHub Actions + `ecspresso`. Both work well; neither is GitOps in the Kubernetes sense.
+This GitOps pattern is not available for ECS. ECS teams use CodeDeploy (blue/green, linear, canary, all AWS-managed and solid) or GitHub Actions + `ecspresso`. Both work well; neither is GitOps in the Kubernetes sense.
 
 ---
 
 ## 8. Ecosystem & Tooling
 
-The tooling ecosystem surrounding your container orchestrator determines how teams manage deployments, telemetry, and service discovery. Amazon ECS integrates natively with AWS management services, whereas Amazon EKS unlocks the extensive CNCF open-source ecosystem, enabling advanced GitOps workflows, automated canary rollouts, and standardized sidecar injection patterns.
+The tooling ecosystem surrounding your container orchestrator determines how teams manage deployments, telemetry, and service discovery. Amazon ECS integrates natively with AWS management services, whereas Amazon EKS opens up the extensive CNCF open-source ecosystem, enabling advanced GitOps workflows, automated canary rollouts, and standardized sidecar injection patterns.
 
 ### 8.1 ECS: AWS Native Tools
 
@@ -464,7 +464,7 @@ The tooling ecosystem surrounding your container orchestrator determines how tea
 | Blue/Green | ✅ Native (CodeDeploy) | ✅ Argo Rollouts |
 | Canary + metric-based auto-rollback | ⚠️ CodeDeploy alarms | ✅ Argo Rollouts + Prometheus SLO |
 
-Argo Rollouts is the 2025 standard for EKS progressive delivery. It replaces `Deployment` with a `Rollout` CRD, integrates natively with ArgoCD, and auto-rolls back if your Prometheus error rate exceeds the configured threshold — all declared in git.
+Argo Rollouts is the 2025 standard for EKS progressive delivery. It replaces `Deployment` with a `Rollout` CRD, integrates natively with ArgoCD, and auto-rolls back if your Prometheus error rate exceeds the configured threshold, all declared in git.
 
 ---
 
@@ -481,7 +481,7 @@ Securing containerized applications on AWS requires enforcing granular workload 
 | Network policy (pod-level) | ❌ VPC Security Groups per task only | ✅ K8s NetworkPolicy (Calico, VPC CNI) |
 | Zero-trust workload isolation | Service Group-level | Pod-label-level |
 
-**IRSA scaling trap:** Legacy IRSA requires a unique OIDC provider per EKS cluster. AWS accounts have a 100 OIDC provider limit. Teams running many clusters hit this wall. EKS Pod Identity (EKS 1.24+) is cluster-agnostic — the same IAM role works across all clusters without trust policy updates.
+**IRSA scaling trap:** Legacy IRSA requires a unique OIDC provider per EKS cluster. AWS accounts have a 100 OIDC provider limit. Teams running many clusters hit this wall. EKS Pod Identity (EKS 1.24+) is cluster-agnostic: the same IAM role works across all clusters without trust policy updates.
 
 ---
 
@@ -497,7 +497,7 @@ Architecting container platforms for multi-cloud readiness or hybrid deployment 
 | Multi-cloud management | ❌ | ✅ Any K8s-compatible tool |
 | Tooling portability | AWS-specific | Any CNCF tool |
 
-**EKS Hybrid Nodes** (GA since re:Invent December 2024): AWS-managed control plane in the cloud + on-premises worker nodes. The Hybrid Nodes gateway (GA April 2026) automates pod-to-pod routing between cloud and on-prem — eliminating manual BGP/routing configuration. For organizations with on-premises requirements, this is now the preferred path over EKS Anywhere.
+**EKS Hybrid Nodes** (GA since re:Invent December 2024): AWS-managed control plane in the cloud + on-premises worker nodes. The Hybrid Nodes gateway (GA April 2026) automates pod-to-pod routing between cloud and on-prem, eliminating manual BGP/routing configuration. For organizations with on-premises requirements, this is now the preferred path over EKS Anywhere.
 
 ---
 
@@ -541,11 +541,11 @@ EKS Auto Mode automates node provisioning via managed Karpenter, OS security pat
 {{< /faq >}}
 
 {{< faq q="What is the real cost difference between ECS Fargate and EKS Fargate?" >}}
-The underlying compute pricing is identical ($0.04048 per vCPU-hour and $0.004445 per GB-hour in us-east-1). However, ECS Fargate has zero control plane fees, while EKS Fargate incurs a baseline $73/month ($876/year) control plane charge per cluster. Furthermore, EKS clusters falling into Extended Support cost $438/month (~$5,256/year) per cluster.
+The underlying compute pricing is identical ($0.04048 per vCPU-hour and $0.004445 per GB-hour in us-east-1). However, ECS Fargate has zero control plane fees, while EKS Fargate incurs a baseline $73/month ($876/year) control plane charge per cluster. In addition, EKS clusters falling into Extended Support cost $438/month (~$5,256/year) per cluster.
 {{< /faq >}}
 
 {{< faq q="Can you use ArgoCD GitOps pipelines with AWS ECS?" >}}
-No. ArgoCD is strictly built for Kubernetes—it reconciles declarative Kubernetes Custom Resource Definitions (CRDs) against Git repositories. ECS does not expose a Kubernetes API. Teams deploying to ECS using GitOps-style workflows must rely on tools like GitHub Actions + ecspresso, AWS CodePipeline, or Terraform.
+No. ArgoCD is strictly built for Kubernetes; it reconciles declarative Kubernetes Custom Resource Definitions (CRDs) against Git repositories. ECS does not expose a Kubernetes API. Teams deploying to ECS using GitOps-style workflows must rely on tools like GitHub Actions + ecspresso, AWS CodePipeline, or Terraform.
 {{< /faq >}}
 
 {{< faq q="How does Karpenter on EKS reduce cloud compute spend compared to ECS Auto Scaling?" >}}
@@ -560,11 +560,11 @@ Choosing between Amazon ECS and Amazon EKS ultimately depends on alignment with 
 
 The EKS vs ECS decision comes down to two questions: **What ecosystem tools does your team need?** and **How much Kubernetes complexity can your team absorb?**
 
-If you don't need ArgoCD, Dapr, KEDA, or Kubernetes Network Policies — and you're committed to the AWS ecosystem — ECS is the honest, pragmatic choice. It's not the "lesser" option. It's a deliberate trade-off that keeps ops overhead minimal and your team focused on product delivery.
+If you don't need ArgoCD, Dapr, KEDA, or Kubernetes Network Policies, and you're committed to the AWS ecosystem, ECS is the honest, pragmatic choice. It's not the "lesser" option. It's a deliberate trade-off that keeps ops overhead minimal and your team focused on product delivery.
 
-If you're building a platform that needs GitOps, event-driven autoscaling, pod-level network isolation, or multi-cloud portability — EKS is the right foundation. EKS Auto Mode has significantly lowered the operational bar in 2025. But Kubernetes expertise remains the non-negotiable entry ticket.
+If you're building a platform that needs GitOps, event-driven autoscaling, pod-level network isolation, or multi-cloud portability, EKS is the right foundation. EKS Auto Mode has significantly lowered the operational bar in 2025. But Kubernetes expertise remains the non-negotiable entry ticket.
 
-At Vigo Retail, EKS was the right call. The CNCF ecosystem — ArgoCD + Dapr + Karpenter — gave us capabilities that ECS cannot match. But I've watched teams choose EKS because "everyone's doing Kubernetes" and then spend 3 months fighting the platform instead of shipping features.
+At Vigo Retail, EKS was the right call. The CNCF ecosystem (ArgoCD + Dapr + Karpenter) gave us capabilities that ECS cannot match. But I've watched teams choose EKS because "everyone's doing Kubernetes" and then spend 3 months fighting the platform instead of shipping features.
 
 **Pick the tool that matches your team, not the trend.**
 
@@ -574,9 +574,9 @@ At Vigo Retail, EKS was the right call. The CNCF ecosystem — ArgoCD + Dapr + K
 
 ---
 
-**From the Tech Radar:** The [May 13, 2026 Tech Radar](/radar/2026-05/) covered AgentOps meeting Kubernetes — Signadot's initiative to run AI agent testing inside live Kubernetes sandboxes. Update for December 2026: read [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/) evaluating hardware micro-VM isolation across both EKS and ECS alongside IAM for Agents and Aurora PostgreSQL `17+` Branching, and check [Kubernetes 1.38 GA, DRA & Cilium 1.19 Upgrade Guide](/radar/2026-12/radar-2026-12-11-kubernetes-1-38-rc1-ga-dra-cilium-1-19/) before rolling cluster upgrades.
+**From the Tech Radar:** The [May 13, 2026 Tech Radar](/radar/2026-05/) covered AgentOps meeting Kubernetes and Signadot's initiative to run AI agent testing inside live Kubernetes sandboxes. Update for December 2026: read [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/) evaluating hardware micro-VM isolation across both EKS and ECS alongside IAM for Agents and Aurora PostgreSQL `17+` Branching, and check [Kubernetes 1.38 GA, DRA & Cilium 1.19 Upgrade Guide](/radar/2026-12/radar-2026-12-11-kubernetes-1-38-rc1-ga-dra-cilium-1-19/) before rolling cluster upgrades.
 
 ## Explore by Category
 
-- [DevOps](/categories/devops/) — every in-depth article I have published on this topic.
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
+- [DevOps](/categories/devops/): every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/): every in-depth article I have published on this topic.

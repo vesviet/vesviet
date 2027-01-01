@@ -3,7 +3,7 @@ title: "Generative UI with MCP: Architecting AI-Native Frontends"
 slug: "generative-ui-with-mcp-ai-native-frontend"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-09-06T15:45:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 categories: ["AI", "Architecture"]
@@ -63,7 +63,7 @@ Conversational web applications have rapidly evolved across three distinct archi
 | **Gen 2: Raw Tool Call Payloads** | Structured JSON embedded in text stream | Custom ad-hoc client parsers | ⚠️ Limited; requires brittle client regex matching | Medium; untyped JSON execution |
 | **Gen 3: Generative UI via MCP** | Typed JSON-RPC component descriptors | Dynamic Component Registry with React 19 RSC | ✅ Fully interactive; bidirectional agent feedback | High; requires strict Zod schema validation & sandboxing |
 
-In Gen 3 Generative UI, the AI model does not attempt to generate raw HTML, CSS, or JavaScript directly—an anti-pattern that creates massive XSS vulnerabilities and inconsistent design system layouts. Instead, the model acts as an **Interface Orchestrator**: it invokes standardized MCP tool contracts that map directly to pre-compiled, accessible, and style-compliant React components maintained within the application's frontend repository.
+In Gen 3 Generative UI, the AI model does not attempt to generate raw HTML, CSS, or JavaScript directly, an anti-pattern that creates massive XSS vulnerabilities and inconsistent design system layouts. Instead, the model acts as an **Interface Orchestrator**: it invokes standardized MCP tool contracts that map directly to pre-compiled, accessible, and style-compliant React components maintained within the application's frontend repository.
 
 ---
 
@@ -420,7 +420,7 @@ export const componentRegistry = new ComponentRegistry();
 
 ## 6. Bidirectional State Feedback Loop
 
-Generative UI is not a static display—it is an interactive control surface. When a user clicks an action inside a rendered card (e.g. clicking "Request Expedited Shipping"), that user intent must loop back into the LLM agent's context window.
+Generative UI is not a static display; it is an interactive control surface. When a user clicks an action inside a rendered card (e.g. clicking "Request Expedited Shipping"), that user intent must loop back into the LLM agent's context window.
 
 ```mermaid
 sequenceDiagram
@@ -536,23 +536,23 @@ The table below contrasts traditional Server-Side HTML generation against MCP Ge
 
 ## Frequently Asked Questions
 
-{{< faq q="What is Generative UI and how does it differ from traditional AI chat?" >}}
-Traditional AI chat returns unstructured text or basic Markdown. Generative UI empowers AI models to orchestrate interactive, pre-compiled frontend components (charts, forms, interactive cards) by streaming structured component specifications over protocols like MCP, allowing users to take direct actions within the chat interface.
+{{< faq question="What is Generative UI and how does it differ from traditional AI chat?" >}}
+Traditional AI chat returns unstructured text or basic Markdown. Generative UI lets AI models orchestrate interactive, pre-compiled frontend components (charts, forms, interactive cards) by streaming structured component specifications over protocols like MCP, allowing users to take direct actions within the chat interface.
 {{< /faq >}}
 
-{{< faq q="How does Model Context Protocol (MCP) enable Generative UI?" >}}
+{{< faq question="How does Model Context Protocol (MCP) enable Generative UI?" >}}
 MCP provides an open standard for AI agents to discover UI component schemas via `tools/list` and invoke them via `tools/call`. This decouples the AI model from proprietary UI integrations, allowing any compliant LLM to drive native frontend components across platforms.
 {{< /faq >}}
 
-{{< faq q="How do you secure Generative UI against prompt injection and XSS attacks?" >}}
+{{< faq question="How do you secure Generative UI against prompt injection and XSS attacks?" >}}
 Generative UI prevents XSS by never allowing the LLM to generate raw HTML or executable scripts. The model only emits typed JSON arguments, which are validated at runtime by Zod schemas before being passed to pre-compiled design system components. For untrusted visual widgets, strict iframe sandboxing and Content Security Policies are enforced.
 {{< /faq >}}
 
-{{< faq q="How do client interactions propagate back to the AI agent?" >}}
+{{< faq question="How do client interactions propagate back to the AI agent?" >}}
 Interactive components dispatch action events back to the agent gateway via Server-Sent Events or WebSockets. The gateway injects the action payload into the conversation history as a synthetic turn, allowing the LLM to reason over the user's action and update the application state reactively.
 {{< /faq >}}
 
-{{< faq q="What is the latency impact of streaming Generative UI components?" >}}
+{{< faq question="What is the latency impact of streaming Generative UI components?" >}}
 Because MCP tools stream compact JSON descriptors (typically 1–2 KB) rather than massive HTML blobs, Time to First Component (TTFC) is reduced from ~1,850ms to under 150ms. React 19 concurrent features allow the client to hydrate and render components without blocking the main browser thread.
 {{< /faq >}}
 
@@ -560,22 +560,22 @@ Because MCP tools stream compact JSON descriptors (typically 1–2 KB) rather th
 
 ## Related Reading
 
-- [Go Microservices Production Architecture](/posts/go-microservices/) — foundational microservices design patterns connecting backend services with AI agents.
-- [Complete Architecture Reading Map](/reading-map/) — explore the 10 Sitewide Anchor Pillar Hubs and technical roadmaps.
-- [AI-Native Frontend in 2028: 10 Architecture Predictions](/posts/ai-native-frontend-architecture-predictions-2028/) — exploring autonomous design systems and real-time edge composition.
-- [Build Production Go MCP Servers](/posts/go-mcp-server-development-production-guide/) — deep dive into implementing MCP protocols with concurrency in Go.
-- [MCP Gateway Tutorial: Production Go Routing & SSE Multiplexing](/series/mcp-engineering-in-production/part-4-gateway/) — centralized JSON-RPC tool routing, OAuth 2.1, and Redis rate limiting for multi-agent frontends.
-- [Production AI APIs: OAuth 2.1 & Rate Limiting](/posts/production-ai-apis-oauth-versioning-meta-predictions/) — protecting AI agent gateways against traffic abuse.
-- [Deploy Astro on Cloudflare Pages: Full-Stack Edge Guide](/posts/deploying-astro-on-cloudflare-full-stack-edge-architecture/) — running low-latency streaming frontends at the edge.
-- [Agentic Memory: Episodic, Semantic & Temporal Guide](/radar/2026-11/radar-2026-11-01-agentic-memory-architecture/) — capping multi-turn memory replay at 15–20% of the context window via hybrid vector-graph stores.
-- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/) — eliminating sticky-session drops during rolling deployments and enforcing OWASP AST10 gates.
-- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/) — preventing cross-request KV-cache leakage in multi-tenant LLM inference pools.
-- [Tech Radar: PG19 GA, KV-Cache Hardening & AAIF](/radar/2026-11/radar-2026-11-19-weekly-digest-kv-cache-a2a-go-hardening/) — enforcing SGLang/vLLM version floors and AAIF agent interoperability standards.
-- [EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/) — enforcing Article 50 UI disclosures, C2PA provenance verification, `OWASP AST10`, and Cloudflare `/.well-known/search`.
+- [Go Microservices Production Architecture](/posts/go-microservices/): foundational microservices design patterns connecting backend services with AI agents.
+- [Complete Architecture Reading Map](/reading-map/): browse the core system design guides and technical roadmaps.
+- [AI-Native Frontend in 2028: 10 Architecture Predictions](/posts/ai-native-frontend-architecture-predictions-2028/): autonomous design systems and real-time edge composition.
+- [Build Production Go MCP Servers](/posts/go-mcp-server-development-production-guide/): implementing MCP protocols with concurrency in Go.
+- [MCP Gateway Tutorial: Production Go Routing & SSE Multiplexing](/series/mcp-engineering-in-production/part-4-gateway/): centralized JSON-RPC tool routing, OAuth 2.1, and Redis rate limiting for multi-agent frontends.
+- [Production AI APIs: OAuth 2.1 & Rate Limiting](/posts/production-ai-apis-oauth-versioning-meta-predictions/): protecting AI agent gateways against traffic abuse.
+- [Deploy Astro on Cloudflare Pages: Full-Stack Edge Guide](/posts/deploying-astro-on-cloudflare-full-stack-edge-architecture/): running low-latency streaming frontends at the edge.
+- [Agentic Memory: Episodic, Semantic & Temporal Guide](/radar/2026-11/radar-2026-11-01-agentic-memory-architecture/): capping multi-turn memory replay at 15–20% of the context window via hybrid vector-graph stores.
+- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/): eliminating sticky-session drops during rolling deployments and enforcing OWASP AST10 gates.
+- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/): preventing cross-request KV-cache leakage in multi-tenant LLM inference pools.
+- [Tech Radar: PG19 GA, KV-Cache Hardening & AAIF](/radar/2026-11/radar-2026-11-19-weekly-digest-kv-cache-a2a-go-hardening/): enforcing SGLang/vLLM version floors and AAIF agent interoperability standards.
+- [EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/): enforcing Article 50 UI disclosures, C2PA provenance verification, `OWASP AST10`, and Cloudflare `/.well-known/search`.
 
 {{< author-cta >}}
 
 ## Explore by Category
 
-- [AI](/categories/ai/) — every in-depth article I have published on this topic.
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
+- [AI](/categories/ai/)
+- [Architecture](/categories/architecture/)

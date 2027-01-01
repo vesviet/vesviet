@@ -3,7 +3,7 @@ title: "Golang Goroutine Pool Patterns: errgroup & Worker Pools"
 slug: "golang-goroutine-pool-errgroup-worker"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-07-21T22:04:45+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 categories: ["Engineering", "Golang"]
@@ -29,9 +29,9 @@ canonicalURL: "https://tanhdev.com/posts/golang-goroutine-pool-errgroup-worker/"
 
 Every Go engineer eventually writes the same mistake: a loop that launches goroutines unconditionally. In a demo with 10 items, this works beautifully. In production with 50,000 incoming webhook events, it spawns 50,000 goroutines simultaneously, exhausts memory, and triggers the OOM killer. Kubernetes restarts the pod. The on-call engineer gets paged at 3 AM.
 
-The solution is not to avoid goroutines — Go's concurrency model is one of its greatest strengths. The solution is to use the correct pattern for the workload: worker pools, bounded semaphores, and backpressure mechanisms that keep concurrency within sustainable bounds regardless of input volume.
+The solution is not to avoid goroutines; Go's concurrency model is one of its greatest strengths. The solution is to use the correct pattern for the workload: worker pools, bounded semaphores, and backpressure mechanisms that keep concurrency within sustainable bounds regardless of input volume.
 
-This post covers four production-grade **golang goroutine pool** patterns with complete code, benchmarks, and use-case guidance. It is the proactive counterpart to [Goroutine Leak Detection and Fix in Production Go Services](/posts/goroutine-leak-detection-production-golang/) — that post detects and fixes leaks; this one prevents them architecturally. For the foundational CPU and heap profiling workflow that helps you measure pool performance, see [Go pprof Tutorial: CPU & Memory Profiling in Production](/posts/golang-pprof-profiling-memory-cpu-tutorial/).
+This post covers four **golang goroutine pool** patterns with complete code, benchmarks, and use-case guidance. It is the proactive counterpart to [Goroutine Leak Detection and Fix in Production Go Services](/posts/goroutine-leak-detection-production-golang/), which detects and fixes leaks; this one prevents them architecturally. For the foundational CPU and heap profiling workflow that helps you measure pool performance, see [Go pprof Tutorial: CPU & Memory Profiling in Production](/posts/golang-pprof-profiling-memory-cpu-tutorial/).
 
 ---
 
@@ -51,15 +51,15 @@ flowchart TD
     end
 ```
 
-**At 50,000 simultaneous goroutines, baseline stack memory is 100MB — but stacks are the least problem. Each goroutine pins heap references the GC cannot collect, triggering a death spiral: GC runs more frequently, consuming CPU that should be doing useful work, slowing goroutine completion, increasing peak goroutine count. Kubernetes terminates with exit code 137.**
+**At 50,000 simultaneous goroutines, baseline stack memory is 100MB, but stacks are the least problem. Each goroutine pins heap references the GC cannot collect, triggering a death spiral: GC runs more frequently, consuming CPU that should be doing useful work, slowing goroutine completion, increasing peak goroutine count. Kubernetes terminates with exit code 137.**
 
-A goroutine starts with a 2KB stack that grows dynamically. At 50,000 simultaneous goroutines, the baseline stack memory alone is 100MB. But stacks are the least of the problem — each goroutine may hold references to heap-allocated data (request bodies, database rows, response buffers), all of which the GC cannot collect while the goroutine is alive.
+A goroutine starts with a 2KB stack that grows dynamically. At 50,000 simultaneous goroutines, the baseline stack memory alone is 100MB. Stacks are the least of the problem, though: each goroutine may hold references to heap-allocated data (request bodies, database rows, response buffers), all of which the GC cannot collect while the goroutine is alive.
 
 The failure modes are:
 
 **1. OOM exit code 137**: Kubernetes terminates the pod when the container's memory limit is breached. All in-flight work is lost. No graceful drain.
 
-**2. GC death spiral**: The garbage collector runs more frequently as heap usage grows. At extreme goroutine counts, GC work itself consumes CPU cycles that should be doing useful work, reducing throughput — which causes goroutines to complete more slowly — which increases peak goroutine count — which triggers more GC. A positive feedback loop that collapses the service.
+**2. GC death spiral**: The garbage collector runs more frequently as heap usage grows. At extreme goroutine counts, GC work itself consumes CPU cycles that should be doing useful work, reducing throughput. Goroutines complete more slowly, which increases peak goroutine count and triggers more GC, forming a positive feedback loop that collapses the service.
 
 **3. Downstream cascade**: Unbounded goroutines issue unbounded database queries, gRPC calls, and HTTP requests to downstream services. Your service's goroutine explosion becomes a DDoS against your own infrastructure.
 
@@ -67,7 +67,7 @@ The correct approach is to decide, upfront, the maximum concurrency your system 
 
 ---
 
-## Pattern 1: `errgroup` — The Idiomatic Go Worker Pool
+## Pattern 1: `errgroup`, the Idiomatic Go Worker Pool
 
 ### Basic `errgroup` Pattern
 
@@ -79,7 +79,6 @@ package main
 import (
     "context"
     "fmt"
-    "log/slog"
 
     "golang.org/x/sync/errgroup"
 )
@@ -105,7 +104,7 @@ func processJobs(ctx context.Context, jobs []Job) error {
     }
 
     // Wait blocks until all goroutines complete or any returns an error.
-    // On first error, gCtx is canceled — well-behaved goroutines should
+    // On first error, gCtx is canceled; well-behaved goroutines should
     // check gCtx.Done() and return early.
     if err := g.Wait(); err != nil {
         return fmt.Errorf("job processing failed: %w", err)
@@ -127,7 +126,7 @@ func processJobsBounded(ctx context.Context, jobs []Job, concurrency int) error 
         job := job
         // g.Go blocks if concurrency limit is reached, then unblocks when
         // a slot becomes available. This provides implicit backpressure
-        // on the producer — the loop itself slows down.
+        // on the producer: the loop itself slows down.
         g.Go(func() error {
             return processJob(gCtx, job)
         })
@@ -140,10 +139,10 @@ func processJobsBounded(ctx context.Context, jobs []Job, concurrency int) error 
 **When to use `errgroup` with `SetLimit`:**
 - Processing a finite, known list of items (batch jobs, fan-out API calls)
 - All-or-nothing semantics: if one job fails, cancel remaining jobs
-- The producer (the `for` loop) is local to the same function — blocking the producer is acceptable
+- The producer (the `for` loop) is local to the same function, so blocking the producer is acceptable
 
 **When `errgroup` is NOT sufficient:**
-- Continuous streaming input (Kafka consumer, WebSocket messages) — blocking the consumer loop stalls message processing
+- Continuous streaming input (Kafka consumer, WebSocket messages), where blocking the consumer loop stalls message processing
 - You need to reject work when the pool is full (instead of blocking the producer)
 - You need different error semantics (log-and-continue, not all-or-nothing)
 
@@ -151,7 +150,7 @@ func processJobsBounded(ctx context.Context, jobs []Job, concurrency int) error 
 
 ## Pattern 2: Semaphore-Based Concurrency Limiting with `golang.org/x/sync`
 
-**A `semaphore.Weighted` from `golang.org/x/sync` separates concurrency control from goroutine lifecycle: `Acquire(ctx, 1)` blocks until a slot is available (respecting context cancellation), then you launch the goroutine; `Release(1)` in defer returns the slot. Unlike `errgroup.SetLimit`, semaphores support weighted acquisition — a heavy job acquires weight 5, a light job acquires 1.**
+**A `semaphore.Weighted` from `golang.org/x/sync` separates concurrency control from goroutine lifecycle: `Acquire(ctx, 1)` blocks until a slot is available (respecting context cancellation), then you launch the goroutine; `Release(1)` in defer returns the slot. Unlike `errgroup.SetLimit`, semaphores support weighted acquisition: a heavy job acquires weight 5, a light job acquires 1.**
 
 A **semaphore** is a counting mutex: `Acquire` blocks until a slot is available, `Release` returns a slot. Unlike `errgroup.SetLimit`, a semaphore separates the concurrency control from the goroutine lifecycle management, giving you more flexibility.
 
@@ -172,7 +171,7 @@ func NewProcessor(maxConcurrency int64) *Processor {
 // It acquires a semaphore slot (blocking if at capacity) before
 // launching the goroutine, then releases the slot when done.
 func (p *Processor) ProcessAsync(ctx context.Context, job Job) error {
-    // Acquire a slot. Respects ctx cancellation — returns error if ctx is done.
+    // Acquire a slot. Respects ctx cancellation and returns an error if ctx is done.
     if err := p.sem.Acquire(ctx, 1); err != nil {
         return fmt.Errorf("context canceled while waiting for worker slot: %w", err)
     }
@@ -194,7 +193,7 @@ func (p *Processor) ProcessAsync(ctx context.Context, job Job) error {
 // WaitAll waits for all in-flight goroutines to complete.
 // Call this during graceful shutdown.
 func (p *Processor) WaitAll(ctx context.Context) error {
-    // Acquire all N slots — only possible when all goroutines have released
+    // Acquire all N slots: only possible when all goroutines have released
     return p.sem.Acquire(ctx, int64(p.sem.TryAcquire(0)))
 }
 ```
@@ -203,9 +202,9 @@ func (p *Processor) WaitAll(ctx context.Context) error {
 
 ---
 
-## Pattern 3: Bounded Channel Worker Pool — Full Control of Queue Depth
+## Pattern 3: Bounded Channel Worker Pool (Full Control of Queue Depth)
 
-**Pre-start N goroutines consuming from a buffered channel: `numWorkers` controls parallelism, `queueDepth` controls how much work queues before the producer blocks. Crucially, these are separate knobs — 20 workers with a 1,000-deep queue drains a Kafka burst without spawning 1,000 goroutines. Use `close(jobs)` + `wg.Wait()` for clean SIGTERM drain.**
+**Pre-start N goroutines consuming from a buffered channel: `numWorkers` controls parallelism, `queueDepth` controls how much work queues before the producer blocks. These are separate knobs: 20 workers with a 1,000-deep queue drains a Kafka burst without spawning 1,000 goroutines. Use `close(jobs)` + `wg.Wait()` for clean SIGTERM drain.**
 
 For streaming workloads (Kafka consumers, background processing queues), the most resilient pattern is a pre-started worker pool consuming from a bounded channel:
 
@@ -219,7 +218,7 @@ import (
 )
 
 type WorkerPool[T any] struct {
-    numWorkers int    // fixed parallelism — distinct from channel capacity
+    numWorkers int    // fixed parallelism, distinct from channel capacity
     jobs       chan T
     wg         sync.WaitGroup
     process    func(ctx context.Context, job T) error
@@ -258,7 +257,7 @@ func (p *WorkerPool[T]) Start(ctx context.Context) {
                 select {
                 case job, ok := <-p.jobs:
                     if !ok {
-                        return // Channel closed — drain and exit
+                        return // Channel closed: drain and exit
                     }
                     if err := p.process(ctx, job); err != nil {
                         slog.Error("worker error", "error", err)
@@ -289,7 +288,7 @@ func (p *WorkerPool[T]) SubmitOrDrop(job T) bool {
     case p.jobs <- job:
         return true
     default:
-        return false // Queue full — drop the job
+        return false // Queue full: drop the job
     }
 }
 
@@ -321,7 +320,7 @@ func main() {
         job := Job{ID: msg.Offset, Data: string(msg.Value)}
         
         if err := pool.Submit(ctx, job); err != nil {
-            // Context canceled — graceful shutdown initiated
+            // Context canceled: graceful shutdown initiated
             break
         }
         kafkaConsumer.Commit(msg)
@@ -336,7 +335,7 @@ func main() {
 
 ## Backpressure: How to Reject Work Gracefully When the Pool Is Full
 
-**Three backpressure strategies for Go worker pools: (1) block the producer — `Submit` waits until a slot opens, natural for batch jobs; (2) drop and log — `SubmitOrDrop` returns false and increments a `worker_pool_jobs_dropped_total` Prometheus counter; (3) reject at the API layer — HTTP 429 or gRPC `ResourceExhausted` when queue depth exceeds 80% capacity threshold.**
+**Three backpressure strategies for Go worker pools: (1) block the producer (`Submit` waits until a slot opens, natural for batch jobs); (2) drop and log (`SubmitOrDrop` returns false and increments a `worker_pool_jobs_dropped_total` Prometheus counter); (3) reject at the API layer with HTTP 429 or gRPC `ResourceExhausted` when queue depth exceeds 80% capacity threshold.**
 
 **Backpressure** is the mechanism by which a saturated consumer signals its producers to slow down or stop. In Go microservices, proper backpressure prevents queue buildup from propagating OOM errors downstream.
 
@@ -373,7 +372,7 @@ func BackpressureMiddleware(pool *workerpool.WorkerPool[Job], threshold float64)
 
 ## Graceful Shutdown: Draining the Worker Pool on SIGTERM
 
-**On SIGTERM, drain in three steps: (1) `srv.Shutdown(shutCtx)` stops accepting new HTTP requests; (2) `close(jobs)` signals workers to drain the queue and exit; (3) `pool.Drain()` — which calls `wg.Wait()` — blocks until all in-flight jobs complete. Set Kubernetes `terminationGracePeriodSeconds` to at least your worst-case job processing time.**
+**On SIGTERM, drain in three steps: (1) `srv.Shutdown(shutCtx)` stops accepting new HTTP requests; (2) `close(jobs)` signals workers to drain the queue and exit; (3) `pool.Drain()` calls `wg.Wait()`, blocking until all in-flight jobs complete. Set Kubernetes `terminationGracePeriodSeconds` to at least your worst-case job processing time.**
 
 Kubernetes sends SIGTERM before terminating a pod. Your worker pool must stop accepting new work and drain all in-flight jobs before the process exits.
 
@@ -398,7 +397,7 @@ func main() {
 
     // Block until SIGTERM
     <-ctx.Done()
-    slog.Info("SIGTERM received — beginning graceful shutdown")
+    slog.Info("SIGTERM received, beginning graceful shutdown")
 
     // 1. Stop the HTTP server (no new requests accepted)
     shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -409,7 +408,7 @@ func main() {
 
     // 2. Drain the worker pool (wait for in-flight jobs to complete)
     pool.Drain()
-    slog.Info("worker pool drained — clean exit")
+    slog.Info("worker pool drained, clean exit")
 }
 ```
 
@@ -424,7 +423,7 @@ spec:
 
 ## Tracing Goroutine Pools with pprof Labels
 
-**When a service runs multiple worker pools, pprof flame graphs show all goroutines merged. Use `pprof.Do(ctx, pprof.Labels("pool", p.name, "worker_id", id), ...)` to attach key-value metadata to every pprof sample from that goroutine. In the flame graph, samples become `pool=order-processor worker_id=3` — instantly disambiguating which pool is consuming CPU.**
+**When a service runs multiple worker pools, pprof flame graphs show all goroutines merged. Use `pprof.Do(ctx, pprof.Labels("pool", p.name, "worker_id", id), ...)` to attach key-value metadata to every pprof sample from that goroutine. In the flame graph, samples become `pool=order-processor worker_id=3`, instantly disambiguating which pool is consuming CPU.**
 
 When profiling a service with multiple goroutine pools, pprof flame graphs are difficult to read without context on *which pool* each goroutine belongs to. Use `pprof.Labels` to attach custom metadata:
 

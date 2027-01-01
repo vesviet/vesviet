@@ -3,7 +3,7 @@ title: "Alipay Double 11: 544,000 TPS Architecture Explained"
 slug: "alipay-double-11-architecture-tps"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-09-06T15:45:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -167,9 +167,9 @@ graph TD
 
 To survive metropolitan disasters (earthquakes, power grid failures) with **RPO = 0 (Zero Data Loss)** and **RTO < 30 seconds**, OceanBase deploys across five datacenters in three geographically separate cities:
 
-- **Hangzhou (Primary)**: DC1 (Leader) + DC2 (Follower) — 2 Replicas
-- **Shanghai (Secondary)**: DC3 (Follower) + DC4 (Follower) — 2 Replicas
-- **Shenzhen (Arbitration / Quorum)**: DC5 (Follower) — 1 Replica
+- **Hangzhou (Primary)**: DC1 (Leader) + DC2 (Follower), 2 Replicas
+- **Shanghai (Secondary)**: DC3 (Follower) + DC4 (Follower), 2 Replicas
+- **Shenzhen (Arbitration / Quorum)**: DC5 (Follower), 1 Replica
 
 A transaction is committed as soon as **3 of the 5 nodes** confirm receipt of the Paxos redo log. Because Hangzhou and Shanghai have low network latency (< 2ms), transactions achieve consensus and commit in sub-millisecond times without waiting for the distant Shenzhen node.
 
@@ -230,7 +230,6 @@ import (
 	"database/sql"
 	"fmt"
 	"hash/fnv"
-	"sync"
 	"time"
 )
 
@@ -412,12 +411,12 @@ RocketMQ uses a two-phase transactional message protocol. It writes a half-messa
 
 ## Related Reading
 
-- [PayPay Architecture: Scaling to 70M Users & 100k Peak TPS](/posts/paypay-architecture-scaling/) — comparing TiDB and Kafka solutions for high-concurrency payment processing.
-- [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/) — double-entry ledgers and idempotent financial APIs.
-- [Replace MySQL Sharding with TiDB: Architecture Guide](/posts/mysql-scaling-sharding-tidb-architecture/) — migrating distributed database clusters.
-- [Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/) — absorbing massive edge traffic surges.
-- [PayPay Campaign Architecture: 10B Yen Surge & Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/) — edge virtual waiting rooms and Redis Lua atomic budget guards.
-- [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/) — kernel-bypass ingress routing ahead of payment clusters.
+- [PayPay Architecture: Scaling to 70M Users & 100k Peak TPS](/posts/paypay-architecture-scaling/): comparing TiDB and Kafka solutions for high-concurrency payment processing.
+- [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/): double-entry ledgers and idempotent financial APIs.
+- [Replace MySQL Sharding with TiDB: Architecture Guide](/posts/mysql-scaling-sharding-tidb-architecture/): migrating distributed database clusters.
+- [Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/): absorbing massive edge traffic surges.
+- [PayPay Campaign Architecture: 10B Yen Surge & Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/): edge virtual waiting rooms and Redis Lua atomic budget guards.
+- [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/): kernel-bypass ingress routing ahead of payment clusters.
 
 *Author background & platform architecture experience: [Lê Tuấn Anh](/about/).*
 

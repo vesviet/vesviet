@@ -4,7 +4,7 @@ slug: "osrm-shared-memory-kubernetes-live-traffic"
 description: "Optimize OSRM on Kubernetes with POSIX shared memory. Learn how osrm-datastore enables zero-downtime live traffic updates and sub-2ms routing performance."
 author: "Lê Tuấn Anh"
 date: "2026-05-15T15:00:00+07:00"
-lastmod: "2026-07-23T10:00:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
@@ -18,7 +18,7 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/osrm-shared-memory-kubernetes-live-traffic/"
 ---
 
-> **Answer-First:** Operating OSRM on Kubernetes with live traffic updates uses POSIX shared memory (`/dev/shm`), atomic memory pointer swapping via `osrm-datastore`, and Multi-Level Dijkstra (MLD) cell customization without restarting routing pods. Sharing a single 15GB graph across 10+ worker pods cuts node RAM usage by 85%+ while delivering sub-2ms P99 matrix latencies and zero-downtime speed updates.
+> **Answer-first:** Operating OSRM on Kubernetes with live traffic updates uses POSIX shared memory (`/dev/shm`), atomic memory pointer swapping via `osrm-datastore`, and Multi-Level Dijkstra (MLD) cell customization without restarting routing pods. Sharing a single 15GB graph across 10+ worker pods cuts node RAM usage by 85%+ while delivering sub-2ms P99 matrix latencies and zero-downtime speed updates.
 
 > **Prerequisite:** Readers should possess working knowledge of Linux shared memory architecture (POSIX shm_open, mmap, tmpfs volumes), Kubernetes IPC namespace configuration (emptyDir memory medium, shareProcessNamespace), and OSRM routing algorithms (Contraction Hierarchies, Multi-Level Dijkstra).
 
@@ -144,7 +144,7 @@ When provisioning your Kubernetes clusters (EKS/GKE) via Terraform, you must ens
 
 ## Monitoring, Prometheus Metrics, and Memory Troubleshooting
 
-Maintaining high availability for shared-memory OSRM clusters on Kubernetes demands comprehensive telemetry and continuous kernel resource monitoring. System administrators must track POSIX shared memory allocations, optimize Linux sysctl parameters, and configure real-time Prometheus alerts to prevent orphaned memory segments from causing pod out-of-memory kills or node instability in high-throughput 2026 production environments.
+Maintaining high availability for shared-memory OSRM clusters on Kubernetes demands detailed telemetry and continuous kernel resource monitoring. System administrators must track POSIX shared memory allocations, optimize Linux sysctl parameters, and configure real-time Prometheus alerts to prevent orphaned memory segments from causing pod out-of-memory kills or node instability in high-throughput 2026 production environments.
 
 Pay close attention to Linux Sysctl configurations on your Worker Nodes. You may need to use a privileged DaemonSet or initContainer to tune these at boot:
 -   `kernel.shmmax`: Increase the maximum size of a single shared memory segment. It must be strictly larger than your largest `.osrm` file size.
@@ -158,7 +158,7 @@ If the `emptyDir` hits its `sizeLimit`, Kubernetes will ruthlessly trigger an **
 
 ## Operational Summary & Production Recommendations
 
-By leveraging OSRM Shared Memory and Multi-Level Dijkstra, you can achieve a highly scalable, zero-downtime routing infrastructure on Kubernetes that effectively handles live traffic updates without wasting exorbitant amounts of memory. This design significantly lowers cloud infrastructure costs while maintaining sub-millisecond query latency. Always ensure proper monitoring of IPC memory segments to prevent catastrophic out-of-memory errors in production environments.
+By using OSRM Shared Memory and Multi-Level Dijkstra, you can achieve a highly scalable, zero-downtime routing infrastructure on Kubernetes that effectively handles live traffic updates without wasting exorbitant amounts of memory. This design significantly lowers cloud infrastructure costs while maintaining sub-millisecond query latency. Always ensure proper monitoring of IPC memory segments to prevent catastrophic out-of-memory errors in production environments.
 
 ```mermaid
 flowchart TD
@@ -201,7 +201,7 @@ sequenceDiagram
 
 ## Shared-Memory Trade-offs & Production Considerations
 
-Adopting shared-memory OSRM architectures trades traditional container isolation for exceptional query performance and drastic memory savings. Engineering teams must carefully weigh the operational benefits of sub-second pod startups against increased node coupling, temporary double-memory spikes during atomic pointer swaps, and elevated blast radiuses during host kernel failure events across 2026 cloud infrastructure.
+Adopting shared-memory OSRM architectures trades traditional container isolation for exceptional query performance and drastic memory savings. Engineering teams must carefully weigh the operational benefits of sub-second pod startups against increased node coupling, temporary double-memory spikes during atomic pointer swaps, and larger blast radiuses during host kernel failure events across 2026 cloud infrastructure.
 
 1. **Startup speed vs. node coupling**: Mapping into a pre-loaded `/dev/shm` segment drops Pod startup from ~10 minutes to under a second, but with `hostIPC: true` your routing Pods are now coupled to a specific node's memory state. If the node dies, every replica sharing that segment dies with it — so run the segment-owning `osrm-datastore` as a per-node DaemonSet and treat node failure, not Pod failure, as your recovery unit.
 2. **Memory savings vs. OOM blast radius**: Sharing one 15 GB map across 10 Pods saves ~135 GB of node RAM, but it also means a single oversized segment or an orphaned segment (from an unclean pointer swap) can OOM-kill the whole node, not just one Pod. Set `sizeLimit` on the tmpfs, size `kernel.shmmax` strictly above your largest `.osrm` file, and alert on `node_memory_Shmem_bytes` growth to catch orphan segments early.
@@ -228,7 +228,7 @@ OSRM provides faster pure matrix query performance (sub-2ms) via C++ Contraction
 - **Routing Engine Architecture Showdown:** Compare algorithmic trade-offs in [OSRM vs GraphHopper Architecture Comparison](/posts/osrm-vs-graphhopper-architecture-comparison/).
 - **Distance Matrix Production Guide:** Self-host and cache distance calculations in [GraphHopper Distance Matrix: Self-Hosted Routing & API Guide](/posts/graphhopper-distance-matrix-production-guide/).
 - **Fleet Optimization Solver:** Feed high-speed distance matrices into Go in [CVRP & VRPTW Fleet Optimization: Go ALNS Routing Engine](/posts/cvrp-vrptw-alns-fleet-optimization-golang-architecture/).
-- **Pillar Hub:** Masterclass in [Geospatial & Routing Engine Architecture](/series/routing-geospatial-architecture/).
+- **Architecture Series:** [Geospatial & Routing Engine Architecture](/series/routing-geospatial-architecture/) (8-part series).
 - **JVM Alternative:** Explore JVM off-heap memory management in [GraphHopper Kubernetes Self-Hosting Guide](/posts/graphhopper-kubernetes-self-hosting-osm/).
 - **Order Fulfillment:** See how distance queries drive allocation in [Order Fulfillment & Warehouse Last-Mile Routing](/posts/order-fulfillment-algorithm-warehouse-last-mile/).
 - **Pod Resizing:** Fine-tune resources dynamically in [Kubernetes In-Place Pod Resizing Guide](/posts/kubernetes-in-place-pod-resizing-guide/).

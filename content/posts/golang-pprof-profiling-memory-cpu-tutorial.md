@@ -1,9 +1,9 @@
 ---
 title: "Go pprof CPU & Memory Profiling: The Production Guide"
 slug: "golang-pprof-profiling-memory-cpu-tutorial"
-author: "Tuan Anh"
+author: "Lê Tuấn Anh"
 date: "2026-06-02T08:00:00+07:00"
-lastmod: "2026-12-30T07:00:00+07:00"
+lastmod: "2027-01-01T13:30:00+07:00"
 draft: false
 mermaid: true
 description: "Master Go pprof in production: CPU flame graphs, heap memory escape analysis, mutex contention, continuous Pyroscope profiling, and runtime internals."
@@ -39,7 +39,7 @@ The Go standard library ships with one of the most sophisticated, low-overhead p
 
 However, running `pprof` safely on a production cluster processing tens of thousands of requests per second is fundamentally different from profiling a test on a developer's workstation. Misconfiguring profile rates, exposing debug endpoints on public HTTP routers, or failing to differentiate between memory retention (`inuse_space`) and allocation churn (`alloc_space`) leads to degraded performance or catastrophic security disclosures.
 
-This guide provides a comprehensive, production-hardened engineering tutorial for Go profiling. We examine the low-level mechanics of the Go runtime profiler, build a secure, isolated diagnostic listener in Go 1.24, perform heap escape analysis, interpret CPU flame graphs, diagnose mutex contention, and deploy continuous profiling at scale.
+This guide provides a practical, production-hardened engineering tutorial for Go profiling. We examine the low-level mechanics of the Go runtime profiler, build a secure, isolated diagnostic listener in Go 1.25+, perform heap escape analysis, interpret CPU flame graphs, diagnose mutex contention, and deploy continuous profiling at scale.
 
 ---
 
@@ -64,7 +64,7 @@ flowchart TD
         Signal["Kernel sends SIGPROF Signal (100Hz)"]
     end
 
-    subgraph Go_Runtime ["Go 1.24 Runtime Engine"]
+    subgraph Go_Runtime ["Go 1.25+ Runtime Engine"]
         MHandler["Runtime Signal Handler (sighandler)"]
         Unwind["Stack Unwinder (walks active Goroutine PC)"]
         HashBucket["pprof Profile Hash Table (PC Stack Hash Buckets)"]
@@ -465,49 +465,37 @@ graph TD
 
 ## Frequently Asked Questions
 
-{{< faq q="What is the performance overhead of Go pprof in a live production environment?" >}}
+{{< faq question="What is the performance overhead of Go pprof in a live production environment?" >}}
 Heap profiling is continuously active in the Go runtime using statistical sampling (defaulting to 1 sample per 512KB allocated via `runtime.MemProfileRate`), adding less than 1% CPU overhead. CPU profiling samples thread execution stacks at 100Hz via OS `SIGPROF` signals only when requested, typically incurring 1% to 2.5% overhead during an active 30-second capture. Mutex and block profiling should be sampled selectively (e.g., setting `SetMutexProfileFraction(100)` for 1% sampling) to prevent noticeable latency degradation.
 {{< /faq >}}
 
-{{< faq q="When should an engineer use go tool trace instead of pprof?" >}}
+{{< faq question="When should an engineer use go tool trace instead of pprof?" >}}
 Use `pprof` when you have high CPU utilization and need to find which functions are consuming processing cycles, or when diagnosing memory leaks. Use the Execution Tracer (`go tool trace`) when your service exhibits high latency despite low CPU utilization, as it records granular runtime scheduler events, goroutine preemptions, network wait states, and Garbage Collector Stop-the-World pauses.
 {{< /faq >}}
 
-{{< faq q="How do you profile mutex lock contention in Go without degrading throughput?" >}}
+{{< faq question="How do you profile mutex lock contention in Go without degrading throughput?" >}}
 To profile mutex contention safely, configure probabilistic sampling using `runtime.SetMutexProfileFraction(100)` (which samples 1 out of every 100 contention events) rather than sampling every single lock event (fraction = 1). Once enabled, inspect the data via `go tool pprof http://localhost:6060/debug/pprof/mutex` to identify the call sites causing the highest cumulative lock wait time.
 {{< /faq >}}
 
-{{< faq q="What is the difference between alloc_space and inuse_space in memory profiles?" >}}
+{{< faq question="What is the difference between alloc_space and inuse_space in memory profiles?" >}}
 `inuse_space` measures the volume of memory currently retained by the program and not yet collected by the Garbage Collector, making it the primary metric for diagnosing memory leaks and Kubernetes OOMKilled events. Conversely, `alloc_space` measures the cumulative volume of all memory allocated over the lifetime of the process, including short-lived objects, making it ideal for identifying high allocation churn that drives excessive Garbage Collection CPU overhead.
 {{< /faq >}}
 
-{{< faq q="Why is exposing pprof handlers on http.DefaultServeMux dangerous in production?" >}}
-Exposing `pprof` handlers on `http.DefaultServeMux` makes sensitive debugging endpoints publicly accessible if the default router is exposed to the internet. Attackers can view runtime stack traces, inspect environmental arguments via `/debug/pprof/cmdline`, and trigger denial-of-service conditions by launching CPU-intensive 60-second profiling runs concurrently. Always bind `pprof` to an isolated internal port or loopback interface.
+{{< faq question="Why is exposing pprof handlers on http.DefaultServeMux dangerous in production?" >}}
+Exposing `pprof` handlers on `http.DefaultServeMux` makes sensitive debugging endpoints publicly accessible if the default router is exposed to the internet. Attackers can view runtime stack traces, inspect environmental arguments via `/debug/pprof/cmdline`, and trigger denial-of-service conditions by launching CPU-intensive 60-second profiling runs concurrently. Always bind `pprof` to an isolated internal port (such as `127.0.0.1:6060`) protected by Kubernetes NetworkPolicies or mTLS.
+{{< /faq >}}
+
+{{< faq question="What causes goroutine leaks and how are they captured in pprof?" >}}
+Goroutine leaks occur when goroutines block indefinitely on unbuffered channels, uncancelled contexts, or unreleased mutex locks. They appear in `http://localhost:6060/debug/pprof/goroutine?debug=1` as a monotonically growing goroutine count sharing identical stack traces.
 {{< /faq >}}
 
 ---
 
-## Conclusion & Next Steps
+## Operational Takeaways
 
 High performance in Go is not a matter of luck or blind guesswork; it is the direct outcome of disciplined profiling and empirical measurement.
 
 By establishing an **isolated internal diagnostic listener**, mastering the distinction between **retained memory (`inuse_space`)** and **allocation churn (`alloc_space`)**, analyzing **flame graphs and mutex contention**, and adopting **continuous profiling with Pyroscope**, engineering teams can confidently diagnose and resolve any production performance degradation at scale.
-
----
-
-## FAQ: Enterprise Engineering Decisions
-
-### How can I safely enable pprof in a production Kubernetes deployment without security risks?
-
-Never import `_ net/http/pprof` with the default HTTP mux. Instead, start a dedicated, internal HTTP server on an unexposed port (e.g., localhost:6060 or internal VPC mesh) and protect it with mutual TLS or Kubernetes NetworkPolicies.
-
-### What is the crucial difference between inuse_space and alloc_space in Go memory profiles?
-
-`inuse_space` measures memory currently held by live objects on the heap (used to detect memory leaks that cause OOM kills). `alloc_space` measures cumulative memory allocated since startup, including objects collected by GC (used to identify allocation churn that causes GC CPU overhead).
-
-### What causes goroutine leaks and how are they captured in pprof?
-
-Goroutine leaks occur when goroutines block indefinitely on unbuffered channels, uncancelled contexts, or unreleased mutex locks. They appear in `http://localhost:6060/debug/pprof/goroutine?debug=1` as an monotonically growing goroutine count with shared stack traces.
 
 
 ---
