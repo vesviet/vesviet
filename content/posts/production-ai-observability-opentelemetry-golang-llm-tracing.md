@@ -1,9 +1,9 @@
 ---
 title: "Production AI Observability: Go LLM Tracing with OTel"
 slug: "production-ai-observability-opentelemetry-golang-llm-tracing"
-author: "Tuấn Anh"
+author: "Lê Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 description: "Build low-overhead LLM tracing in Go with OpenTelemetry: stream TTFT/TPOT metrics, token cost attribution, and GenAI semantic conventions."

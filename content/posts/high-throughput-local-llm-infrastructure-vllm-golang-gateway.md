@@ -1,9 +1,9 @@
 ---
 title: "High-Throughput Local LLM Gateway: Go & vLLM Blueprint"
 slug: "high-throughput-local-llm-infrastructure-vllm-golang-gateway"
-author: "Tuấn Anh"
+author: "Lê Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 description: "Architect a high-throughput distributed Go API Gateway for vLLM clusters with PagedAttention, Prefill-Decode disaggregation, and GPU VRAM sizing formulas."

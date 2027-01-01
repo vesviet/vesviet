@@ -2,7 +2,7 @@
 title: "High-throughput Go Framework Benchmarks: Gin, Fiber, Kratos"
 description: "Performance benchmark comparing Go web frameworks: Gin, Fiber, and Kratos. Evaluating TPS, latency, allocs, and Garbage Collection (GC) tuning."
 date: "2026-07-17T09:14:00+07:00"
-lastmod: "2026-12-30T18:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 slug: "high-throughput-go-framework-benchmarks-gin-fiber-kratos"
 canonicalURL: "https://tanhdev.com/posts/high-throughput-go-framework-benchmarks-gin-fiber-kratos/"
 ShowToc: true
@@ -26,7 +26,7 @@ cover:
 
 We set up our benchmark tests on standard AWS hardware using a `c6i.2xlarge` instance (8 vCPUs, 16 GiB RAM) running Ubuntu 22.04 LTS. Both the testing client and the server running the Go application were placed in the same VPC to minimize any margin of error caused by physical network latency.
 
-In this testing scenario, each framework will process a GET request directed to the `/ping` endpoint. This endpoint does not merely return a static JSON response; it is forced to execute a middleware to extract (or generate) a Request ID from the HTTP Header (`X-Request-ID`), attach that information to the processing context, and execute a simulated query against a PostgreSQL database via a [database connection](/series/high-concurrency-systems/golang-database-connection-pool-optimization/) retrieved from an optimized connection pool. Utilizing a simulated database query allows us to accurately measure the framework's asynchronous interaction capabilities during an I/O block, while also evaluating its resource deallocation mechanisms and its ability to propagate Context Cancelation signals down the stack.
+In this testing scenario, each framework processes a GET request directed to the `/ping` endpoint. Rather than returning a static JSON response, the handler runs middleware to extract (or generate) a Request ID from the HTTP Header (`X-Request-ID`), attaches that value to the processing context, and executes a simulated query against a PostgreSQL database via a [database connection](/series/high-concurrency-systems/golang-database-connection-pool-optimization/) retrieved from an optimized connection pool. The simulated database query measures asynchronous handling during I/O blocking alongside resource cleanup and context cancellation propagation down the stack. Utilizing a simulated database query allows us to accurately measure the framework's asynchronous interaction capabilities during an I/O block, while also evaluating its resource deallocation mechanisms and its ability to propagate Context Cancelation signals down the stack.
 
 We configured a Database Connection Pool optimized for high load with the following specific parameters:
 - `SetMaxOpenConns(50)`: Limits the maximum number of concurrent connections to 50 to avoid exhausting the DB Server's connection ports under high load.
@@ -349,7 +349,7 @@ Starting from version Go 1.19, Go introduced a breakthrough memory configuration
 
 ## Final Verdict: Which Framework for Production?
 
-Choosing a framework for a Production environment is not merely about finding the one with the highest benchmark score. It is a balancing act between technical performance, system stability, development velocity, and long-term codebase maintainability for the engineering team. The diagram below illustrates the decision flow for framework selection:
+Choosing a framework for production requires balancing more than peak benchmark throughput: you also weigh runtime stability, development velocity, and long-term codebase maintainability for the engineering team. The diagram below illustrates the decision flow for framework selection:
 
 ```mermaid
 graph TD

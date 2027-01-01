@@ -3,7 +3,7 @@ title: "Build Production Go MCP Servers: Architecture & Transport Guide"
 slug: "go-mcp-server-development-production-guide"
 author: "Lê Tuấn Anh"
 date: "2026-07-15T13:28:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -15,7 +15,7 @@ tags:
   - "Go SDK"
   - "Microservices"
   - "JSON-RPC"
-description: "Engineering guide to building, securing, and scaling Model Context Protocol (MCP) servers in Go with stdio safety, idempotent tools, and Stateless HTTP 2026-07-28."
+description: "Engineering guide to building, securing, and scaling MCP servers in Go with official go-sdk, stdio safety, idempotent tools, and Stateless HTTP 2026-07-28."
 ShowToc: true
 TocOpen: true
 cover:
@@ -286,6 +286,7 @@ handles Go loggers, but CGo modules or third-party SDKs can still write directly
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"syscall"
@@ -298,13 +299,27 @@ func redirectStdoutToStderr() (int, error) {
 	}
 	r, w, err := os.Pipe()
 	if err != nil {
+		_ = syscall.Close(origStdout)
 		return -1, err
 	}
 	if err := syscall.Dup2(int(w.Fd()), 1); err != nil {
+		_ = r.Close()
+		_ = w.Close()
+		_ = syscall.Close(origStdout)
 		return -1, err
 	}
+	if err := w.Close(); err != nil {
+		fmt.Fprintf(os.Stderr, "stdout redirect writer close error: %v\n", err)
+	}
 	go func() {
-		_, _ = io.Copy(os.Stderr, r)
+		defer func() {
+			if err := r.Close(); err != nil {
+				fmt.Fprintf(os.Stderr, "stdout redirect pipe close error: %v\n", err)
+			}
+		}()
+		if _, err := io.Copy(os.Stderr, r); err != nil {
+			fmt.Fprintf(os.Stderr, "stdout redirect copy error: %v\n", err)
+		}
 	}()
 	return origStdout, nil
 }

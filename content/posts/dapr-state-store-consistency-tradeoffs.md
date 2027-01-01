@@ -4,7 +4,7 @@ slug: "dapr-state-store-consistency-tradeoffs"
 description: "Understand Dapr state store consistency trade-offs between Strong and Eventual model. Learn ETag concurrency control and Redis vs PostgreSQL performance."
 author: "Lê Tuấn Anh"
 date: "2026-05-22T11:00:00+07:00"
-lastmod: "2026-12-30T19:32:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
@@ -156,7 +156,7 @@ When the application writes data into CockroachDB via Dapr, the Dapr Sidecar exe
 
 ## Performance Evaluation and Trade-offs under High Load
 
-Choosing between Redis (Eventual Consistency) and CockroachDB (Strong Consistency) when using Dapr State Store is not merely selecting a storage technology; it is deciding on an Architectural Trade-off. Below is a detailed comparison table of the performance metrics and behaviors of these two solutions in a real-world high-load environment:
+Choosing between Redis (eventual consistency) and CockroachDB (strong consistency) with Dapr State Store comes down to an architectural trade-off between latency and durability rather than a simple storage engine choice. The table below compares how both backends behave under high load:
 
 | Comparison Metric | Dapr State Store Redis | Dapr State Store CockroachDB |
 | :--- | :--- | :--- |

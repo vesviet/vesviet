@@ -865,7 +865,7 @@ slug: "agentic-ecommerce-search-golang-vector-databases"
 description: "Build low-latency hybrid e-commerce search with Go, Qdrant gRPC, BM25 + RRF fusion, Redis semantic caching, and real-time PostgreSQL inventory checks."
 author: "Lê Tuấn Anh"
 date: "2026-05-10T14:30:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
@@ -1404,17 +1404,17 @@ Never allow the model to emit raw SQL or database filters. Expose strictly typed
 
 ## Related Reading
 
-- [Agentic E-Commerce Search Series](/series/agentic-ecommerce-search/) — 6-part build walkthrough from ingestion to critique loops.
-- [21-Service E-Commerce DDD Architecture](/posts/architecting-21-service-ecommerce-golang-ddd/) — bounded contexts for catalog, search, and inventory.
-- [Go Microservices Architecture Hub](/posts/go-microservices/) — concurrency, gRPC pooling, and resilience patterns.
-- [Custom Golang Vector Database Engine with HNSW](/posts/building-custom-golang-vector-database-engine-hnsw/) — internals of HNSW traversal and SIMD distance math.
-- [GraphRAG vs Naive RAG Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/) — when graph traversal beats flat vector retrieval.
-- [Go MCP Server Production Guide](/posts/go-mcp-server-development-production-guide/) — exposing search tools cleanly over MCP.
+- [Agentic E-Commerce Search Series](/series/agentic-ecommerce-search/): 6-part build walkthrough from ingestion to critique loops.
+- [21-Service E-Commerce DDD Architecture](/posts/architecting-21-service-ecommerce-golang-ddd/): bounded contexts for catalog, search, and inventory.
+- [Go Microservices Architecture Hub](/posts/go-microservices/): concurrency, gRPC pooling, and resilience patterns.
+- [Custom Golang Vector Database Engine with HNSW](/posts/building-custom-golang-vector-database-engine-hnsw/): internals of HNSW traversal and SIMD distance math.
+- [GraphRAG vs Naive RAG Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/): when graph traversal beats flat vector retrieval.
+- [Go MCP Server Production Guide](/posts/go-mcp-server-development-production-guide/): exposing search tools cleanly over MCP.
 
 ## Explore by Category
 
-- [Engineering](/categories/engineering/) — backend architecture and search performance guides.
-- [AI](/categories/ai/) — retrieval, embeddings, and agentic systems.
+- [Engineering](/categories/engineering/): backend architecture and search performance guides.
+- [AI](/categories/ai/): retrieval, embeddings, and agentic systems.
 
 ---
 # File: content/posts/ai-native-frontend-architecture-predictions-2028.md
@@ -2185,7 +2185,7 @@ author: "Lê Tuấn Anh"
 aliases:
   - /posts/architecting-a-21-service-e-commerce-ecosystem-with-golang-ddd/
 date: "2026-04-12T10:00:00+07:00"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 tags: ["Golang", "Microservices", "Architecture", "Domain-Driven Design", "Kratos", "Dapr", "Saga Pattern"]
@@ -2223,7 +2223,7 @@ This technical guide exposes the complete architectural blueprint powering this 
 
 ## E-Commerce Microservices Architecture Diagram & Domain Decomposition
 
-Microservices deployed without rigorously defined domain boundaries inevitably mutate into a "Distributed Monolith" — combining the operational overhead of network distributed systems with the fragile coupling of a monolith. In Domain-Driven Design, a **Bounded Context** establishes the boundary within which a specific domain model applies. Within this boundary, every entity, value object, and domain event possesses an unambiguous meaning governed by the Ubiquitous Language.
+Microservices deployed without rigorously defined domain boundaries inevitably mutate into a "Distributed Monolith", combining the operational overhead of network distributed systems with the fragile coupling of a monolith. In Domain-Driven Design, a **Bounded Context** establishes the boundary within which a specific domain model applies. Within this boundary, every entity, value object, and domain event possesses an unambiguous meaning governed by the Ubiquitous Language.
 
 For example, a `Product` in the **Catalog Context** represents a merchandising display object with localized marketing copy, hierarchical category trees, and media assets. In the **Inventory Context**, that same physical item is modeled strictly as a `Stock Keeping Unit` (SKU) with physical bin locations, safety stock thresholds, and atomic reservation queues. In the **Billing Context**, it represents a taxable line item subject to VAT rules and discount voucher ledgers. Attempting to unify these distinct domain realities into a single shared database table creates severe lock contention and cross-team development gridlock.
 
@@ -2885,12 +2885,12 @@ Operating 21 microservices at enterprise scale is an ongoing exercise in distrib
 ---
 
 ### Continue Reading & Strategic References
-- [Go Microservices Architecture: Production Engineering Guide](/posts/go-microservices/) — Comprehensive deep-dive on Go microservice internals and Kratos.
-- [Visualizing 21 Microservices: The Complete Architectural Blueprint](/posts/blueprint-ecommerce-microservices-architecture-diagram/) — Interactive architectural diagram of the entire platform.
-- [MySQL Horizontal Scaling: Vitess, Sharding & Distributed Transactions](/posts/mysql-horizontal-scaling/) — High-concurrency database patterns for e-commerce.
-- [Migration Playbook: Microservices Back to Modular Monolith](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/) — When and how to consolidate distributed DDD boundaries using Reverse Strangler Fig.
-- [AI-Driven Engineer Part 4: Blurring SDLC Lines & QC Revolution](/series/ai-driven-engineer/part-4-blurring-sdlc-lines-and-qc-revolution/) — Enforcing architectural contracts and quality gates across AI-assisted 21-service teams.
-- [System Architecture Reading Map & Engineering Curriculum](/reading-map/) — Curated master roadmap for distributed systems architects.
+- [Go Microservices Architecture: Production Engineering Guide](/posts/go-microservices/): Comprehensive deep-dive on Go microservice internals and Kratos.
+- [Visualizing 21 Microservices: The Complete Architectural Blueprint](/posts/blueprint-ecommerce-microservices-architecture-diagram/): Interactive architectural diagram of the entire platform.
+- [MySQL Horizontal Scaling: Vitess, Sharding & Distributed Transactions](/posts/mysql-horizontal-scaling/): High-concurrency database patterns for e-commerce.
+- [Migration Playbook: Microservices Back to Modular Monolith](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/): When and how to consolidate distributed DDD boundaries using Reverse Strangler Fig.
+- [AI-Driven Engineer Part 4: Blurring SDLC Lines & QC Revolution](/series/ai-driven-engineer/part-4-blurring-sdlc-lines-and-qc-revolution/): Enforcing architectural contracts and quality gates across AI-assisted 21-service teams.
+- [System Architecture Reading Map & Engineering Curriculum](/reading-map/): Curated master roadmap for distributed systems architects.
 
 {{< author-cta >}}
 
@@ -2916,21 +2916,21 @@ Traditional application-level MySQL sharding requires complex routing layers, br
 
 ## Related Architecture Guides
 
-- [PayPay Campaign Architecture: 10B Yen Surge & Virtual Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/) — handling edge waiting rooms, Redis Lua budgets, and reconciliation behind peak spikes.
-- [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/) — kernel-bypass ingress routing and atomic rate limiting ahead of Go microservices.
-- [Event-Driven Microservices in Go: NATS JetStream & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/) — low-footprint Raft streaming and CQRS projections.
-- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/) — decoupling stateless agent tool routing and OCSF telemetry across distributed services.
-- [Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/) — applying `N=16` hot-account sub-ledger sharding to high-velocity merchant wallets.
-- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/) — enforcing same-day Go toolchain rebuilds after eMudhra CA supply-chain incidents.
-- [PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/) — leveraging in-core `REPACK CONCURRENTLY`, parallel autovacuum, and standby `WAIT` for ACID aggregates.
-- [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/) — hardware micro-VM isolation across EKS/ECS and copy-on-write Aurora PostgreSQL `17+` CI branches.
-- [Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/) — hardening multi-module `go.mod` dependencies against `GO-2026-7052` and adopting stdlib `uuid.NewV7()`.
-- [Lê Tuấn Anh — Senior Backend & Platform Architect](/about/) — engineering background behind this 21-service production architecture.
+- [PayPay Campaign Architecture: 10B Yen Surge & Virtual Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/): handling edge waiting rooms, Redis Lua budgets, and reconciliation behind peak spikes.
+- [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/): kernel-bypass ingress routing and atomic rate limiting ahead of Go microservices.
+- [Event-Driven Microservices in Go: NATS JetStream & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/): low-footprint Raft streaming and CQRS projections.
+- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/): decoupling stateless agent tool routing and OCSF telemetry across distributed services.
+- [Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/): applying `N=16` hot-account sub-ledger sharding to high-velocity merchant wallets.
+- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/): enforcing same-day Go toolchain rebuilds after eMudhra CA supply-chain incidents.
+- [PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/): leveraging in-core `REPACK CONCURRENTLY`, parallel autovacuum, and standby `WAIT` for ACID aggregates.
+- [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/): hardware micro-VM isolation across EKS/ECS and copy-on-write Aurora PostgreSQL `17+` CI branches.
+- [Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/): hardening multi-module `go.mod` dependencies against `GO-2026-7052` and adopting stdlib `uuid.NewV7()`.
+- [Lê Tuấn Anh, Senior Backend & Platform Architect](/about/): engineering background behind this 21-service production architecture.
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/): every in-depth article I have published on this topic.
 
 ---
 # File: content/posts/architecting-an-autonomous-hybrid-ai-content-pipeline.md
@@ -3325,7 +3325,7 @@ title: "Enterprise Agent Skills: A2A 1.0 & Fail-Closed Design"
 slug: "architecting-enterprise-agent-skills-pack-a2a-context-engineering"
 author: "Lê Tuấn Anh"
 date: "2026-10-31T08:00:00+07:00"
-lastmod: "2027-01-01T12:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 description: "Enterprise Agent Skills Pack v5.7.2 architecture: 4-layer KV prompt caching, A2A 1.0 JSON-RPC, 60 JSON Schema contracts, and fail-closed OWASP ASI01-10."
 ShowToc: true
@@ -4073,7 +4073,7 @@ If any validator discovers a schema error, broken link, or policy regression, th
 
 ---
 
-## 8. Enterprise Adoption Roadmap & FAQs
+## 8. Enterprise Adoption Roadmap
 
 A staged 4-phase rollout over 9 weeks moves engineering organizations from canonical 5-directory decomposition and KV cache prefix alignment to boundary locking, contract-first A2A delegation, and automated SARIF CI gating.
 
@@ -12382,7 +12382,7 @@ title: "Composable Banking Architecture: Core Blueprint & Go PBC"
 slug: "composable-banking-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-06-10T14:55:00+07:00"
-lastmod: "2026-11-29T11:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 categories: ["Architecture", "Backend", "FinTech"]
@@ -12415,7 +12415,7 @@ Transitioning to a composable core requires a phased approach to mitigate operat
 2. **Shadow Routing:** Deploy the new composable service (e.g., a new Go-based ledger) in parallel. Mirror live traffic to it and reconcile the outputs without affecting actual customer balances.
 3. **Incremental Cutover (Strangler Fig):** Once reconciliation achieves 100% parity, route read traffic to the new service, followed by write traffic, effectively "strangling" that specific domain out of the monolith.
 
-Legacy core banking systems were designed in a different era. Temenos T24, Finacle, and Flexcube shared one defining assumption: the bank's entire product catalogue — deposits, lending, payments, trade finance — would live inside a single, tightly coupled application and a single, shared database. That assumption held when banking moved at human speed. It breaks completely when product releases need to go from months to days, when a single fraud engine update must not risk a payments outage, and when engineers on a COBOL codebase are retiring faster than they can be replaced.
+Legacy core banking systems were designed in a different era. Temenos T24, Finacle, and Flexcube shared one defining assumption: the bank's entire product catalogue (deposits, lending, payments, trade finance) would live inside a single, tightly coupled application and a single, shared database. That assumption held when banking moved at human speed. It breaks completely when product releases need to go from months to days, when a single fraud engine update must not risk a payments outage, and when engineers on a COBOL codebase are retiring faster than they can be replaced.
 
 Composable banking replaces that monolith with a network of independent, purpose-built service components. This post is a deep engineering guide to what that actually means in Go microservices terms: ledger concurrency patterns, event-driven Saga orchestration, BaaS API idempotency, ISO 20022 message flows, and a step-by-step Strangler Fig migration strategy.
 
@@ -12441,13 +12441,13 @@ graph TD
     PBC --> INFRA
 ```
 
-Each PBC owns its domain completely — its own code repository, its own database, its own deployment pipeline. No shared database. No synchronous cross-domain coupling in the transaction critical path.
+Each PBC owns its domain completely: its own code repository, its own database, its own deployment pipeline. No shared database. No synchronous cross-domain coupling in the transaction critical path.
 
 ### BIAN Service Domains and DDD Aggregate Boundaries
 
-The BIAN (Banking Industry Architecture Network) defines ~330 Service Domains — atomic business capabilities like *Payment Execution*, *Current Account*, and *Customer Agreement*. BIAN provides the **"what"**: a standardized dictionary of capabilities so different vendors and in-house services can interoperate semantically.
+The BIAN (Banking Industry Architecture Network) defines ~330 Service Domains, which are atomic business capabilities like *Payment Execution*, *Current Account*, and *Customer Agreement*. BIAN provides the **"what"**: a standardized dictionary of capabilities so different vendors and in-house services can interoperate semantically.
 
-Domain-Driven Design (DDD) provides the **"how"**: each BIAN Service Domain maps to one or more DDD Bounded Contexts, with Aggregates protecting transactional consistency within their boundaries. A Payment Execution domain maps cleanly to an `Payment` Aggregate that owns the state machine from `INITIATED` through `SETTLED`. No other service writes to that state machine directly — it publishes domain events that other contexts react to asynchronously.
+Domain-Driven Design (DDD) provides the **"how"**: each BIAN Service Domain maps to one or more DDD Bounded Contexts, with Aggregates protecting transactional consistency within their boundaries. A Payment Execution domain maps cleanly to an `Payment` Aggregate that owns the state machine from `INITIATED` through `SETTLED`. No other service writes to that state machine directly; instead, it publishes domain events that other contexts react to asynchronously.
 
 ---
 
@@ -12512,7 +12512,7 @@ func (r *AccountRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta dec
         if rows == 1 {
             return nil // success
         }
-        // Version conflict — re-read and retry
+        // Version conflict: re-read and retry
         current, err := r.Get(ctx, id)
         if err != nil {
             return err
@@ -12558,7 +12558,7 @@ GROUP BY s.balance;
 
 ### Level 3: Distributed NewSQL for Multi-Region Scale
 
-When neither approach is sufficient — multi-region active-active deployments, regulatory data sovereignty across jurisdictions — the ledger migrates to a distributed SQL database:
+When neither approach is sufficient, such as in multi-region active-active deployments or under strict data sovereignty rules, the ledger migrates to a distributed SQL database:
 
 | Database | Consistency Model | Use Case |
 |---|---|---|
@@ -12591,7 +12591,7 @@ Choreography (services reacting to events with no central coordinator) works for
 Temporal replays the event log from the last checkpoint so completed activities return cached results without re-executing. For a deep analysis of code mechanics, see [Temporal Saga Implementation Guide](/posts/temporal-saga-pattern-golang-distributed-transactions-guide/). The Go workflow function below details the Fund Transfer Saga orchestrator:
 
 ```go
-// FundTransferWorkflow is the Saga orchestrator — MUST be deterministic.
+// FundTransferWorkflow is the Saga orchestrator and MUST be deterministic.
 // No time.Now(), no rand, no environment reads inside this function.
 func FundTransferWorkflow(ctx workflow.Context, input FundTransferInput) (FundTransferResult, error) {
     ao := workflow.ActivityOptions{
@@ -12664,7 +12664,7 @@ func (s *AccountService) DebitAccount(ctx context.Context, tx *sql.Tx, input Deb
         return err
     }
 
-    // 2. Insert the outbox event — same transaction, same commit
+    // 2. Insert the outbox event in the same transaction and commit
     payload, _ := json.Marshal(AccountDebitedEvent{
         AccountID: input.AccountID,
         Amount:    input.Amount,
@@ -12679,13 +12679,13 @@ func (s *AccountService) DebitAccount(ctx context.Context, tx *sql.Tx, input Deb
 
 Debezium reads the PostgreSQL WAL and forwards every `outbox_events` INSERT directly to Kafka, with zero polling overhead and guaranteed at-least-once delivery. Even if Kafka is down during the database commit, Debezium will forward the event once Kafka recovers.
 
-For a complete walkthrough of the broader event-driven patterns powering this approach, see [Mastering Event-Driven Architecture with Dapr](/posts/mastering-event-driven-architecture-dapr/). For the observability layer across these banking microservices — W3C trace propagation, OTel Collector sampling, and tracing Kafka consumers — see [Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/).
+For a complete walkthrough of the broader event-driven patterns powering this approach, see [Mastering Event-Driven Architecture with Dapr](/posts/mastering-event-driven-architecture-dapr/). For the observability layer across these banking microservices (W3C trace propagation, OTel Collector sampling, and tracing Kafka consumers), see [Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/).
 
 ---
 
 ## BaaS API Design: Idempotency and ISO 20022 Integration
 
-Banking-as-a-Service APIs are consumed by fintechs over unreliable networks. A payment initiation request that times out at the client side may have already been processed server-side. The client retries and — without proper protection — the customer is charged twice.
+Banking-as-a-Service APIs are consumed by fintechs over unreliable networks. A payment initiation request that times out at the client side may have already been processed server-side. When the client retries without idempotency protection, the customer is charged twice.
 
 ### Idempotency Key Implementation in Go
 
@@ -12766,7 +12766,7 @@ Under the EU Instant Payments Regulation, SEPA PSPs must verify payee identity b
 | **CMTC** | Close match (e.g., typo, nickname) | Show the actual registered name; user confirms |
 | **NOAP** | Verification not applicable | Continue; flag for manual review |
 
-The `CMTC` response is the most operationally complex: the API returns the actual registered name alongside the close-match indicator. Your UI must present this name clearly so the payer can confirm they are paying the right person — this is the primary fraud-prevention mechanism.
+The `CMTC` response is the most operationally complex: the API returns the actual registered name alongside the close-match indicator. Your UI must present this name clearly so the payer can confirm they are paying the right person, which is the primary fraud-prevention mechanism.
 
 ---
 
@@ -12890,7 +12890,7 @@ spec:
       value: 100.0                      # mirror 100% of traffic
 ```
 
-The shadow responses are logged but discarded — users are served from the legacy system. The reconciliation engine compares shadow responses against legacy responses and alerts on any divergence. Only when the divergence rate drops to zero for 30+ days does traffic shift begin.
+The shadow responses are logged and discarded while users continue to be served from the legacy system. The reconciliation engine compares shadow responses against legacy responses and alerts on any divergence. Only when the divergence rate drops to zero for 30+ days does traffic shift begin.
 
 ### Phase 3: Reconciliation Loops for Data Parity
 
@@ -12937,7 +12937,7 @@ func (r *ReconciliationEngine) RunBalanceCheck(ctx context.Context) error {
 
 ## Next-Gen Core Banking Vendor Breakdown
 
-For teams evaluating off-the-shelf composable cores before building in-house, the microfinance vertical offers a useful contrast: it shares the same double-entry ledger and Saga requirements but operates on high-frequency, low-value group loans — see [Microfinance Core Banking Architecture](/posts/deconstructing-microfinance-core-banking-architecture/) for that lens.
+For teams evaluating off-the-shelf composable cores before building in-house, the microfinance vertical offers a useful contrast: it shares the same double-entry ledger and Saga requirements but operates on high-frequency, low-value group loans. See [Microfinance Core Banking Architecture](/posts/deconstructing-microfinance-core-banking-architecture/) for that lens.
 
 | Vendor | Runtime | Database | Customization | Tenancy |
 |---|---|---|---|---|
@@ -12949,7 +12949,7 @@ For teams evaluating off-the-shelf composable cores before building in-house, th
 **Key differentiators:**
 
 - **Thought Machine** is the only vendor exposing its product configuration engine as Python code. Banks write `smart contracts` that define product lifecycle rules (interest accrual, fee triggers, account state transitions) in Python, which the Vault runtime executes on event hooks. This gives engineering teams genuine programmable control without forking the core platform.
-- **Finxact** chose Go for its microservices runtime — the same language most backend teams in this audience use for their own services. Its temporal PostgreSQL schema stores every record with valid-time and transaction-time context, enabling point-in-time queries across the entire ledger history without separate audit tables.
+- **Finxact** chose Go for its microservices runtime, the same language most backend teams in this audience use for their own services. Its temporal PostgreSQL schema stores every record with valid-time and transaction-time context, enabling point-in-time queries across the entire ledger history without separate audit tables.
 - **Mambu's** database-per-tenant model (separate MySQL RDS instance per bank customer) provides strong data isolation at the cost of higher infrastructure overhead. This is the highest compliance-friendly model for regulated institutions that cannot tolerate shared schema data co-mingling.
 
 ---
@@ -12957,7 +12957,7 @@ For teams evaluating off-the-shelf composable cores before building in-house, th
 ## Frequently Asked Questions
 
 {{< faq q="What is composable banking?" >}}
-Composable banking is a modular banking architecture where financial institutions assemble independent, cloud-native Packaged Business Capabilities (PBCs) — such as deposit engines, payment processors, loan origination systems, and double-entry ledgers — into a flexible ecosystem connected via open APIs, event streams (Kafka), and Saga orchestrators (Temporal/Dapr), instead of relying on a monolithic core banking software suite.
+Composable banking is a modular banking architecture where financial institutions assemble independent, cloud-native Packaged Business Capabilities (PBCs), such as deposit engines, payment processors, loan origination systems, and double-entry ledgers, into a flexible ecosystem connected via open APIs, event streams (Kafka), and Saga orchestrators (Temporal/Dapr), instead of relying on a monolithic core banking software suite.
 {{< /faq >}}
 
 {{< faq q="Monolithic core banking vs Composable banking: what are the key differences?" >}}
@@ -12985,16 +12985,16 @@ RFC 8705 defines Mutual-TLS Client Certificate-Bound Access Tokens for OAuth 2.0
 {{< /faq >}}
 
 {{< faq q="What does DORA require for banks running composable banking systems?" >}}
-DORA (Digital Operational Resilience Act, enforceable January 2025) requires significant EU financial institutions to conduct Threat-Led Penetration Testing (TLPT) at least every three years. TLPT follows the TIBER-EU framework, mimicking real adversary TTPs against all critical ICT functions — including the API Gateway, event bus, orchestration layer, and third-party SaaS core banking platforms. A single TLPT exercise typically spans 6-12 months.
+DORA (Digital Operational Resilience Act, enforceable January 2025) requires significant EU financial institutions to conduct Threat-Led Penetration Testing (TLPT) at least every three years. TLPT follows the TIBER-EU framework, mimicking real adversary TTPs against all critical ICT functions, including the API Gateway, event bus, orchestration layer, and third-party SaaS core banking platforms. A single TLPT exercise typically spans 6-12 months.
 {{< /faq >}}
 
 {{< author-cta >}}
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Backend](/categories/backend/) — every in-depth article I have published on this topic.
-- [FinTech](/categories/fintech/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): every in-depth article I have published on this topic.
+- [Backend](/categories/backend/): every in-depth article I have published on this topic.
+- [FinTech](/categories/fintech/): every in-depth article I have published on this topic.
 
 ---
 # File: content/posts/cvrp-vrptw-alns-fleet-optimization-golang-architecture.md
@@ -13570,7 +13570,7 @@ slug: "dapr-state-store-consistency-tradeoffs"
 description: "Understand Dapr state store consistency trade-offs between Strong and Eventual model. Learn ETag concurrency control and Redis vs PostgreSQL performance."
 author: "Lê Tuấn Anh"
 date: "2026-05-22T11:00:00+07:00"
-lastmod: "2026-12-30T19:32:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
@@ -13722,7 +13722,7 @@ When the application writes data into CockroachDB via Dapr, the Dapr Sidecar exe
 
 ## Performance Evaluation and Trade-offs under High Load
 
-Choosing between Redis (Eventual Consistency) and CockroachDB (Strong Consistency) when using Dapr State Store is not merely selecting a storage technology; it is deciding on an Architectural Trade-off. Below is a detailed comparison table of the performance metrics and behaviors of these two solutions in a real-world high-load environment:
+Choosing between Redis (eventual consistency) and CockroachDB (strong consistency) with Dapr State Store comes down to an architectural trade-off between latency and durability rather than a simple storage engine choice. The table below compares how both backends behave under high load:
 
 | Comparison Metric | Dapr State Store Redis | Dapr State Store CockroachDB |
 | :--- | :--- | :--- |
@@ -13904,7 +13904,7 @@ title: "Dapr Workflow Go Tutorial: Orchestrated Saga Pattern"
 slug: "dapr-workflow-saga-orchestration-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-12-30T19:32:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -13934,7 +13934,7 @@ canonicalURL: "https://tanhdev.com/posts/dapr-workflow-saga-orchestration-guide/
 
 Most Go developers building microservices know the Choreography Saga pattern: service A emits an event, service B reacts, service C reacts to B, and so on. If step C fails, services emit "compensation" events in reverse order. The pattern works elegantly for simple flows, but breaks down as the number of steps grows: debugging a failed saga requires tracing events across five message broker topics, and implementing compensation logic requires every service to understand the full saga's state.
 
-Dapr Workflow offers a different model: **Orchestrated Saga**. A single orchestrator function owns the entire transaction lifecycle, calls each step explicitly, and manages compensation in a single, readable Go function. The orchestrator is **durable** — it survives process restarts without losing its position in the flow.
+Dapr Workflow offers a different model: **Orchestrated Saga**. A single orchestrator function owns the entire transaction lifecycle, calls each step explicitly, and manages compensation in a single, readable Go function. The orchestrator is **durable**: it survives process restarts without losing its position in the flow.
 
 This post walks through a complete Go implementation of an Orchestrated Saga using Dapr Workflow, using a fund transfer across three financial microservices as the example.
 
@@ -13944,7 +13944,7 @@ For the broader financial microservices context, see [Financial Microservices Ar
 
 ## Choreography vs. Orchestration: When Dapr Workflow Becomes the Better Choice
 
-**Choose Dapr Workflow Orchestration when your Saga has 4+ ordered steps with complex, order-dependent compensation — a single orchestrator function owns the entire transaction, calls each step explicitly, and retries failed steps with configurable policies. Choreography (Pub/Sub) is better when services are truly independent and can react to events concurrently without knowing the full flow.**
+**Choose Dapr Workflow Orchestration when your Saga has 4+ ordered steps with complex, order-dependent compensation; a single orchestrator function owns the entire transaction, calls each step explicitly, and retries failed steps with configurable policies. Choreography (Pub/Sub) is better when services are truly independent and can react to events concurrently without knowing the full flow.**
 
 Both patterns implement the Saga distributed transaction model. The choice between them is architectural:
 
@@ -13972,7 +13972,7 @@ Both patterns implement the Saga distributed transaction model. The choice betwe
 
 ## Dapr Workflow Internals: How Durable Execution Works Under the Hood
 
-**Dapr Workflow uses replay-based durable execution: on restart, the orchestrator replays its full history from the state store — completed activities return their recorded results instantly without re-executing. This means the orchestrator function MUST be deterministic: never call `time.Now()` directly; use `ctx.CurrentUTCDateTime()` instead, which returns the deterministic time from the first execution.**
+**Dapr Workflow uses replay-based durable execution: on restart, the orchestrator replays its full history from the state store, so completed activities return their recorded results instantly without re-executing. This means the orchestrator function MUST be deterministic: never call `time.Now()` directly; use `ctx.CurrentUTCDateTime()` instead, which returns the deterministic time from the first execution.**
 
 Dapr Workflow is built on the Durable Task Framework. Understanding its execution model is critical to writing correct orchestrators.
 
@@ -13992,13 +13992,13 @@ graph TD
     REPLAY2 --> STEP3["Execute Next Pending Activity"]
 ```
 
-This means your orchestrator Go code must never call `time.Now()` directly. Use `ctx.CurrentUTCDateTime()` instead — Dapr Workflow provides this method to return the deterministic time recorded when the step first executed.
+This means your orchestrator Go code must never call `time.Now()` directly. Use `ctx.CurrentUTCDateTime()` instead, because Dapr Workflow returns the deterministic time recorded when the step first executed.
 
 ---
 
 ## Setting Up Dapr Workflow in a Go Microservices Project
 
-**Initialize Dapr Workflow with `workflow.NewWorker()`, then register your orchestrator and all activity functions before calling `w.Start()`. Every function used in `ctx.CallActivity(...)` must be registered — unregistered activities cause a runtime panic. Add `defer w.Shutdown()` to drain in-flight workflows on SIGTERM.**
+**Initialize Dapr Workflow with `workflow.NewWorker()`, then register your orchestrator and all activity functions before calling `w.Start()`. Every function used in `ctx.CallActivity(...)` must be registered, since unregistered activities cause a runtime panic. Add `defer w.Shutdown()` to drain in-flight workflows on SIGTERM.**
 
 First, add the Dapr Go SDK:
 
@@ -14061,7 +14061,7 @@ func main() {
 
 ## Step 1: Defining the Workflow Orchestrator Function
 
-**The orchestrator is the Saga controller: it calls each activity with `ctx.CallActivity(Activity, workflow.ActivityInput(input)).Await(&result)`, handles errors, and triggers compensation by calling compensating activities in sequence. Any error from a compensating activity that itself fails should be escalated as CRITICAL — money may have moved without a corresponding reversal.**
+**The orchestrator is the Saga controller: it calls each activity with `ctx.CallActivity(Activity, workflow.ActivityInput(input)).Await(&result)`, handles errors, and triggers compensation by calling compensating activities in sequence. Any error from a compensating activity that itself fails should be escalated as CRITICAL, because money may have moved without a corresponding reversal.**
 
 The orchestrator function is the heart of the Saga. It defines the execution order, handles errors, and triggers compensation.
 
@@ -14141,9 +14141,9 @@ func FundTransferWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 
 ## Step 2: Implementing Activity Functions (the Individual Saga Steps)
 
-**Every activity must be idempotent: before executing, check if a ledger entry with the same `TransactionID` (external idempotency key) already exists — if so, return the cached result without repeating the operation. Dapr Workflow retries activities on transient failures; without idempotency, a retry produces a double-debit.**
+**Every activity must be idempotent: before executing, check if a ledger entry with the same `TransactionID` (external idempotency key) already exists; if so, return the cached result without repeating the operation. Dapr Workflow retries activities on transient failures; without idempotency, a retry produces a double-debit.**
 
-Each activity is an isolated, idempotent function that performs a single step. Activities can have side effects (database writes, API calls) — unlike the orchestrator, they do not need to be deterministic.
+Each activity is an isolated, idempotent function that performs a single step. Activities can have side effects (database writes, API calls); unlike the orchestrator, they do not need to be deterministic.
 
 ```go
 // DebitSourceAccount atomically debits the source account.
@@ -14215,9 +14215,9 @@ This idempotency pattern, combined with the Go transaction handling demonstrated
 
 ## Step 3: Designing and Triggering Compensating Transactions on Failure
 
-**Compensating transactions must be idempotent and recorded as explicit ledger entries — not deletions. Use a composite idempotency key (`TransactionID + ":compensate"`) to prevent double-compensation on retry. Record `LinkedExternalID` pointing to the original transaction for audit trail traceability during reconciliation.**
+**Compensating transactions must be idempotent and recorded as explicit ledger entries, not deletions. Use a composite idempotency key (`TransactionID + ":compensate"`) to prevent double-compensation on retry. Record `LinkedExternalID` pointing to the original transaction for audit trail traceability during reconciliation.**
 
-The compensation for a debit is a credit back to the source account — but it must be recorded as a **reversal**, not simply deleted, to maintain audit trail integrity.
+The compensation for a debit is a credit back to the source account, recorded as a **reversal** rather than simply deleted to maintain audit trail integrity.
 
 ```go
 func CompensateDebitSourceAccount(ctx context.Context, input CompensateInput) (CompensateResult, error) {
@@ -14278,9 +14278,9 @@ func CompensateDebitSourceAccount(ctx context.Context, input CompensateInput) (C
 
 ---
 
-## Step 4: Observing Saga State — Querying Workflow Status and History
+## Step 4: Observing Saga State and Querying Workflow History
 
-**Query any workflow instance status using `client.GetWorkflowBeta1` (with `dapr/go-sdk@v1.11.0`, matching `StartWorkflowBeta1` below; newer SDK releases also expose `workflow.NewClient()`). The response includes `RuntimeStatus` (RUNNING/COMPLETED/FAILED), timestamps, and `FailureDetails`. Use this to power a real-time transaction status API — mobile apps and ops dashboards poll it without needing access to internal message queues.**
+**Query any workflow instance status using `client.GetWorkflowBeta1` (with `dapr/go-sdk@v1.11.0`, matching `StartWorkflowBeta1` below; newer SDK releases also expose `workflow.NewClient()`). The response includes `RuntimeStatus` (RUNNING/COMPLETED/FAILED), timestamps, and `FailureDetails`. Use this to power a real-time transaction status API so mobile apps and ops dashboards can poll it without accessing internal message queues.**
 
 One of Dapr Workflow's strongest features is built-in state visibility. Every workflow instance stores its full execution history in the configured backend (Redis or a SQL database).
 
@@ -14311,7 +14311,7 @@ func GetTransactionStatus(ctx context.Context, transactionID string) (*WorkflowS
 }
 ```
 
-This endpoint can power a real-time transaction status API for your banking application — consumers (mobile apps, ops dashboards) can poll or subscribe to transaction state without needing access to internal message queues.
+This endpoint can power a real-time transaction status API for your banking application: consumers (mobile apps, ops dashboards) can poll or subscribe to transaction state without needing access to internal message queues.
 
 ---
 
@@ -14389,7 +14389,7 @@ func ReconciliationWorker(ctx context.Context, client dapr.Client) {
 
 ## Real-World Example: A Fund Transfer Saga Across 3 Financial Microservices
 
-**Complete flow: API calls `StartWorkflowBeta1`, Dapr orchestrates DebitSource → CreditTarget → RecordLedger in sequence. On CreditTarget failure, the orchestrator immediately calls CompensateDebitSource to reverse the charge. Every step is persisted in the state store — if the Dapr sidecar restarts mid-transfer, replay resumes from the last completed checkpoint without re-executing completed activities.**
+**Complete flow: API calls `StartWorkflowBeta1`, Dapr orchestrates DebitSource → CreditTarget → RecordLedger in sequence. On CreditTarget failure, the orchestrator immediately calls CompensateDebitSource to reverse the charge. Every step is persisted in the state store; if the Dapr sidecar restarts mid-transfer, replay resumes from the last completed checkpoint without re-executing completed activities.**
 
 Putting it all together, the complete fund transfer saga flow:
 
@@ -14448,7 +14448,7 @@ Dapr Pub/Sub implements choreography-based Sagas: services react to events indep
 {{< /faq >}}
 
 {{< faq q="How does Dapr Workflow handle failures and retries?" >}}
-Dapr Workflow supports per-activity retry policies with configurable max attempts, initial interval, backoff coefficient, and max interval. Activities that fail are retried before the orchestrator receives the error. Every activity must be idempotent — checking an external transaction ID in the database inside the same transaction prevents double debits during retries.
+Dapr Workflow supports per-activity retry policies with configurable max attempts, initial interval, backoff coefficient, and max interval. Activities that fail are retried before the orchestrator receives the error. Every activity must be idempotent: checking an external transaction ID in the database inside the same transaction prevents double debits during retries.
 {{< /faq >}}
 
 {{< faq q="Is Dapr Workflow production-ready?" >}}
@@ -14469,9 +14469,9 @@ For the observability layer on top of these workflows — W3C trace context prop
 
 ## Explore by Category
 
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
-- [Golang](/categories/golang/) — every in-depth article I have published on this topic.
-- [Microservices](/categories/microservices/) — every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/): every in-depth article I have published on this topic.
+- [Golang](/categories/golang/): every in-depth article I have published on this topic.
+- [Microservices](/categories/microservices/): every in-depth article I have published on this topic.
 
 ---
 # File: content/posts/database-impact-on-programming-languages.md
@@ -18641,7 +18641,7 @@ title: "Golang gRPC Microservices: Protobuf, TLS & Middleware"
 slug: "golang-grpc-microservices-production-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-11T21:00:00+07:00"
-lastmod: "2026-12-30T18:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 description: "Production guide to Golang gRPC microservices: Protobuf service design, mTLS, interceptor middleware, graceful shutdown, and Docker deployment."
@@ -18814,7 +18814,7 @@ This generates `gen/driver/v1/driver.pb.go` (types) and `gen/driver/v1/driver_gr
 
 ## Step 2: Implement the gRPC Server
 
-**A gRPC server struct embeds `UnimplementedDriverServiceServer` to satisfy the interface for all RPCs, then overrides only the methods you implement. Return typed errors with `status.Errorf(codes.NotFound, "...")` — not plain Go errors — so clients can branch on `codes.NotFound` vs `codes.Internal` instead of string-matching error messages.**
+**A gRPC server struct embeds `UnimplementedDriverServiceServer` to satisfy the interface for all RPCs, then overrides only the methods you implement. Return typed errors with `status.Errorf(codes.NotFound, "...")` rather than plain Go errors so clients can branch on `codes.NotFound` vs `codes.Internal` instead of string-matching error messages.**
 
 ```go
 // internal/driver/server.go
@@ -18967,9 +18967,9 @@ func (s *Server) DriverSession(stream driverv1.DriverService_DriverSessionServer
 
 ## Step 3: Add Interceptor Middleware
 
-**gRPC interceptors are middleware: wrap every RPC without changing handler code. Register them in order with `grpc.ChainUnaryInterceptor()` — the first interceptor listed runs outermost. Always put `RecoveryInterceptor` first so panics in later interceptors are caught. Logging and Auth run inside Recovery.**
+**gRPC interceptors are middleware: wrap every RPC without changing handler code. Register them in order with `grpc.ChainUnaryInterceptor()`. The first interceptor listed runs outermost, so always put `RecoveryInterceptor` first to catch panics from later interceptors while Logging and Auth run inside Recovery.**
 
-Interceptors are gRPC's equivalent of HTTP middleware — they run before and after every RPC.
+Interceptors act as gRPC's equivalent of HTTP middleware, running before and after every RPC.
 
 ### Unary Interceptor Chain (Logging + Auth + Panic Recovery)
 
@@ -19078,9 +19078,9 @@ type Claims struct{ SubjectID string }
 
 ## Step 4: TLS Mutual Authentication (mTLS)
 
-**For internal Go microservices, use mTLS: both client and server present X.509 certificates signed by a shared CA. Set `tls.RequireAndVerifyClientCert` on the server and `RootCAs` on the client. mTLS eliminates bearer token overhead for service-to-service calls and is enforced at the transport layer — a compromised JWT cannot bypass it.**
+**For internal Go microservices, use mTLS: both client and server present X.509 certificates signed by a shared CA. Set `tls.RequireAndVerifyClientCert` on the server and `RootCAs` on the client. mTLS eliminates bearer token overhead for service-to-service calls and is enforced at the transport layer, so a compromised JWT cannot bypass it.**
 
-For internal microservices, use mTLS — both client and server present certificates.
+For internal microservices, use mTLS so both client and server present certificates.
 
 ```go
 // cmd/server/main.go
@@ -19195,7 +19195,7 @@ func main() {
 
 ## Step 5: gRPC Client with Connection Pool
 
-**Never create a `grpc.ClientConn` per request — each connection spawns background goroutines (`loopyWriter`, resolver loops) and consumes a TLS handshake. Create one shared connection per target service and reuse it. Use `grpc.WithDefaultServiceConfig('{"loadBalancingPolicy":"round_robin"}')` to distribute load across all healthy pods behind a DNS name.**
+**Never create a `grpc.ClientConn` per request: each connection spawns background goroutines (`loopyWriter`, resolver loops) and consumes a TLS handshake. Create one shared connection per target service and reuse it. Use `grpc.WithDefaultServiceConfig('{"loadBalancingPolicy":"round_robin"}')` to distribute load across all healthy pods behind a DNS name.**
 
 ```go
 // internal/client/driver_client.go
@@ -19276,7 +19276,7 @@ func exampleGetDriver(ctx context.Context) {
 
 ## Step 6: Docker and Kubernetes
 
-**For production gRPC on Kubernetes: use multi-stage Docker builds with `gcr.io/distroless/static-debian12` as the final image (no shell, ~2MB). Enable Kubernetes native gRPC health probes (`livenessProbe.grpc`) — beta in K8s 1.24, GA since K8s 1.27 — which check `grpc_health_v1` directly without bundling an external probe binary or sidecar.**
+**For production gRPC on Kubernetes: use multi-stage Docker builds with `gcr.io/distroless/static-debian12` as the final image (no shell, ~2MB). Enable Kubernetes native gRPC health probes (`livenessProbe.grpc`, beta in K8s 1.24, GA since K8s 1.27), which check `grpc_health_v1` directly without bundling an external probe binary or sidecar.**
 
 ```dockerfile
 # Dockerfile — multi-stage build for minimal image size
@@ -19400,7 +19400,7 @@ This three-tiered approach guarantees maximum application availability, isolates
 
 ## Common gRPC Mistakes in Go Production
 
-**Four mistakes that cause production incidents: (1) `context.Background()` with no deadline — a hanging downstream server blocks the goroutine forever; (2) treating all gRPC errors as generic — `codes.Unavailable` is retryable, `codes.InvalidArgument` is not; (3) missing keepalive params — NAT firewalls drop idle streams after ~4 minutes silently; (4) `pick_first` load balancing default — all traffic routes to one pod.**
+**Four mistakes that cause production incidents: (1) `context.Background()` with no deadline blocks the goroutine forever if a downstream server hangs; (2) treating all gRPC errors as generic hides retryability (`codes.Unavailable` is retryable, `codes.InvalidArgument` is not); (3) missing keepalive params lets NAT firewalls drop idle streams silently after ~4 minutes; (4) the `pick_first` load balancing default routes all traffic to one pod.**
 
 ### 1. Not Setting Deadlines on Every RPC
 
@@ -19494,7 +19494,7 @@ For the full architectural breakdown of binary framing vs. JSON over HTTP/2, rea
 gRPC in Go uses Protobuf for binary serialization, HTTP/2 for transport multiplexing, and generated type-safe client/server stubs from `google.golang.org/grpc`. You define contracts in `.proto` files, generate Go code with `protoc-gen-go` and `protoc-gen-go-grpc`, and implement the generated server interface while gRPC handles framing, flow control, and connection reuse.
 {{< /faq >}}
 
-{{< faq q="gRPC vs REST in Go microservices — which should I use?" >}}
+{{< faq q="gRPC vs REST in Go microservices: which should I use?" >}}
 Use gRPC for internal microservice-to-microservice communication when you control both sides and want typed contracts, lower serialization CPU cost, or bidirectional streaming. Use REST for public APIs consumed directly by browsers or third-party clients without SDKs. A common pattern is internal gRPC paired with a gRPC-Gateway HTTP/JSON edge.
 {{< /faq >}}
 
@@ -19507,7 +19507,7 @@ gRPC supports four RPC patterns: Unary, Server streaming, Client streaming, and 
 {{< /faq >}}
 
 {{< faq q="What causes 'transport is closing' errors in gRPC Go?" >}}
-The most frequent cause is missing keepalive settings: load balancers and NAT firewalls silently drop idle TCP connections after 4–10 minutes. Configure `keepalive.ServerParameters` and `keepalive.ClientParameters` on both ends. The second cause is calling `conn.Close()` while RPCs are still in flight—use `srv.GracefulStop()` on servers before closing client pools.
+The most frequent cause is missing keepalive settings: load balancers and NAT firewalls silently drop idle TCP connections after 4–10 minutes. Configure `keepalive.ServerParameters` and `keepalive.ClientParameters` on both ends. The second cause is calling `conn.Close()` while RPCs are still in flight; use `srv.GracefulStop()` on servers before closing client pools.
 {{< /faq >}}
 
 {{< faq q="How do I test gRPC services in Go?" >}}
@@ -20052,7 +20052,7 @@ title: "Build Production Go MCP Servers: Architecture & Transport Guide"
 slug: "go-mcp-server-development-production-guide"
 author: "Lê Tuấn Anh"
 date: "2026-07-15T13:28:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -20064,7 +20064,7 @@ tags:
   - "Go SDK"
   - "Microservices"
   - "JSON-RPC"
-description: "Engineering guide to building, securing, and scaling Model Context Protocol (MCP) servers in Go with stdio safety, idempotent tools, and Stateless HTTP 2026-07-28."
+description: "Engineering guide to building, securing, and scaling MCP servers in Go with official go-sdk, stdio safety, idempotent tools, and Stateless HTTP 2026-07-28."
 ShowToc: true
 TocOpen: true
 cover:
@@ -20335,6 +20335,7 @@ handles Go loggers, but CGo modules or third-party SDKs can still write directly
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"syscall"
@@ -20347,13 +20348,27 @@ func redirectStdoutToStderr() (int, error) {
 	}
 	r, w, err := os.Pipe()
 	if err != nil {
+		_ = syscall.Close(origStdout)
 		return -1, err
 	}
 	if err := syscall.Dup2(int(w.Fd()), 1); err != nil {
+		_ = r.Close()
+		_ = w.Close()
+		_ = syscall.Close(origStdout)
 		return -1, err
 	}
+	if err := w.Close(); err != nil {
+		fmt.Fprintf(os.Stderr, "stdout redirect writer close error: %v\n", err)
+	}
 	go func() {
-		_, _ = io.Copy(os.Stderr, r)
+		defer func() {
+			if err := r.Close(); err != nil {
+				fmt.Fprintf(os.Stderr, "stdout redirect pipe close error: %v\n", err)
+			}
+		}()
+		if _, err := io.Copy(os.Stderr, r); err != nil {
+			fmt.Fprintf(os.Stderr, "stdout redirect copy error: %v\n", err)
+		}
 	}()
 	return origStdout, nil
 }
@@ -25147,7 +25162,7 @@ Pair hybrid lexical/vector retrieval (BM25 + dense embeddings) for fast file-lev
 title: "High-throughput Go Framework Benchmarks: Gin, Fiber, Kratos"
 description: "Performance benchmark comparing Go web frameworks: Gin, Fiber, and Kratos. Evaluating TPS, latency, allocs, and Garbage Collection (GC) tuning."
 date: "2026-07-17T09:14:00+07:00"
-lastmod: "2026-12-30T18:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 slug: "high-throughput-go-framework-benchmarks-gin-fiber-kratos"
 canonicalURL: "https://tanhdev.com/posts/high-throughput-go-framework-benchmarks-gin-fiber-kratos/"
 ShowToc: true
@@ -25171,7 +25186,7 @@ cover:
 
 We set up our benchmark tests on standard AWS hardware using a `c6i.2xlarge` instance (8 vCPUs, 16 GiB RAM) running Ubuntu 22.04 LTS. Both the testing client and the server running the Go application were placed in the same VPC to minimize any margin of error caused by physical network latency.
 
-In this testing scenario, each framework will process a GET request directed to the `/ping` endpoint. This endpoint does not merely return a static JSON response; it is forced to execute a middleware to extract (or generate) a Request ID from the HTTP Header (`X-Request-ID`), attach that information to the processing context, and execute a simulated query against a PostgreSQL database via a [database connection](/series/high-concurrency-systems/golang-database-connection-pool-optimization/) retrieved from an optimized connection pool. Utilizing a simulated database query allows us to accurately measure the framework's asynchronous interaction capabilities during an I/O block, while also evaluating its resource deallocation mechanisms and its ability to propagate Context Cancelation signals down the stack.
+In this testing scenario, each framework processes a GET request directed to the `/ping` endpoint. Rather than returning a static JSON response, the handler runs middleware to extract (or generate) a Request ID from the HTTP Header (`X-Request-ID`), attaches that value to the processing context, and executes a simulated query against a PostgreSQL database via a [database connection](/series/high-concurrency-systems/golang-database-connection-pool-optimization/) retrieved from an optimized connection pool. The simulated database query measures asynchronous handling during I/O blocking alongside resource cleanup and context cancellation propagation down the stack. Utilizing a simulated database query allows us to accurately measure the framework's asynchronous interaction capabilities during an I/O block, while also evaluating its resource deallocation mechanisms and its ability to propagate Context Cancelation signals down the stack.
 
 We configured a Database Connection Pool optimized for high load with the following specific parameters:
 - `SetMaxOpenConns(50)`: Limits the maximum number of concurrent connections to 50 to avoid exhausting the DB Server's connection ports under high load.
@@ -25494,7 +25509,7 @@ Starting from version Go 1.19, Go introduced a breakthrough memory configuration
 
 ## Final Verdict: Which Framework for Production?
 
-Choosing a framework for a Production environment is not merely about finding the one with the highest benchmark score. It is a balancing act between technical performance, system stability, development velocity, and long-term codebase maintainability for the engineering team. The diagram below illustrates the decision flow for framework selection:
+Choosing a framework for production requires balancing more than peak benchmark throughput: you also weigh runtime stability, development velocity, and long-term codebase maintainability for the engineering team. The diagram below illustrates the decision flow for framework selection:
 
 ```mermaid
 graph TD
@@ -25561,9 +25576,9 @@ Kratos is designed for enterprise microservices requiring strict Clean Architect
 ---
 title: "High-Throughput Local LLM Gateway: Go & vLLM Blueprint"
 slug: "high-throughput-local-llm-infrastructure-vllm-golang-gateway"
-author: "Tuấn Anh"
+author: "Lê Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 description: "Architect a high-throughput distributed Go API Gateway for vLLM clusters with PagedAttention, Prefill-Decode disaggregation, and GPU VRAM sizing formulas."
@@ -27637,7 +27652,7 @@ title: "Mastering Event-Driven Architecture with Dapr Pub/Sub"
 slug: "mastering-event-driven-architecture-dapr"
 author: "Lê Tuấn Anh"
 date: "2026-04-12T09:05:00+07:00"
-lastmod: "2026-12-30T18:40:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 tags: ["Event-Driven", "Dapr", "Golang", "Go", "Architecture", "Microservices", "Kafka", "Saga"]
@@ -27666,9 +27681,9 @@ This guide walks through implementing EDA in Go using **Dapr v1.14–v1.15**: si
 
 ## Dapr Pub/Sub Architecture for Go Microservices
 
-**Dapr is NOT a message broker — it's a sidecar abstraction layer running as a separate process next to every service. Your Go code calls `dapr.PublishEvent(ctx, "pubsub", "orders", payload)` where `"pubsub"` is a component name in YAML — not hardcoded Kafka config. Swap from Redis (local dev) to Kafka (production) by changing one YAML field, zero Go code changes. The sidecar adds ~1ms localhost latency per hop.**
+**Dapr is NOT a message broker; it is a sidecar abstraction layer running as a separate process next to every service. Your Go code calls `dapr.PublishEvent(ctx, "pubsub", "orders", payload)` where `"pubsub"` is a component name in YAML rather than hardcoded Kafka config. Swap from Redis (local dev) to Kafka (production) by changing one YAML field, with zero Go code changes. The sidecar adds ~1ms localhost latency per hop.**
 
-Before writing a single `PublishEvent` call, you need to understand what Dapr actually is — because most tutorials misrepresent it.
+Before writing a single `PublishEvent` call, you need to understand what Dapr actually is, because most tutorials misrepresent it.
 
 **Dapr (Distributed Application Runtime)** is not a message broker. It is an **abstraction layer** that runs as a sidecar process next to every service in your Kubernetes cluster. Your Go service never talks directly to Kafka, RabbitMQ, or Redis. It talks to the local Dapr sidecar via HTTP or gRPC (over localhost), and the sidecar handles all the broker-specific communication.
 
@@ -27680,15 +27695,15 @@ flowchart LR
 
 ### Why This Matters for Go Engineers
 
-**Infrastructure portability:** Your Go service calls `dapr.PublishEvent(ctx, "pubsub", "orders", payload)`. That `"pubsub"` is the component name defined in a YAML file — not hardcoded Kafka config. Switching from Redis (local development) to Kafka (production) means changing a YAML file, not rewriting service code.
+**Infrastructure portability:** Your Go service calls `dapr.PublishEvent(ctx, "pubsub", "orders", payload)`. That `"pubsub"` is the component name defined in a YAML file, not hardcoded Kafka config. Switching from Redis (local development) to Kafka (production) means changing a YAML file, not rewriting service code.
 
-**No broker SDK sprawl:** Without Dapr, every service imports `sarama` (Kafka) or `amqp` (RabbitMQ) — each with its own connection management, offset handling, and error semantics. With Dapr, your Go code uses a single, uniform `go-sdk` API regardless of the underlying broker.
+**No broker SDK sprawl:** Without Dapr, every service imports `sarama` (Kafka) or `amqp` (RabbitMQ), each with its own connection management, offset handling, and error semantics. With Dapr, your Go code uses a single, uniform `go-sdk` API regardless of the underlying broker.
 
-**Built-in resilience:** Dapr handles retries, circuit breaking, dead-letter routing, and mTLS between services — configured via YAML, not coded into every service individually.
+**Built-in resilience:** Dapr handles retries, circuit breaking, dead-letter routing, and mTLS between services, configured via YAML rather than coded into every service individually.
 
 ### Dapr vs. Kafka Directly: When to Choose Which
 
-This is the question every Go team asks. They are not competing technologies — Dapr can use Kafka as its backend. The decision is about the abstraction:
+This is the question every Go team asks. They are not competing technologies; Dapr can use Kafka as its backend. The decision is about the abstraction:
 
 | Use Dapr Pub/Sub when... | Use Kafka directly when... |
 |---|---|
@@ -27700,7 +27715,7 @@ This is the question every Go team asks. They are not competing technologies —
 The Dapr sidecar adds approximately **sub-millisecond to ~1ms latency per hop** via the localhost loopback. For the vast majority of e-commerce and fintech workloads, this is an acceptable tradeoff for the developer velocity gains.
 
 > [!NOTE]
-> Do not run Dapr and Istio mTLS simultaneously without disabling one of them — the double sidecar overhead compounds and you end up with redundant mTLS on the same traffic path.
+> Do not run Dapr and Istio mTLS simultaneously without disabling one of them: the double sidecar overhead compounds and you end up with redundant mTLS on the same traffic path.
 
 ---
 
@@ -27731,7 +27746,7 @@ spec:
     value: "none"       # Use certificate for production
 ```
 
-No Go code changes — only the YAML changes between environments. Your service always calls `"pubsub"` by component name.
+No Go code changes: only the YAML changes between environments. Your service always calls `"pubsub"` by component name.
 
 ### Event Naming Conventions
 
@@ -27856,7 +27871,7 @@ func handleOrderCreated(ctx context.Context, e *common.TopicEvent) (bool, error)
 }
 ```
 
-### Step 4: Streaming Subscriptions (Dapr v1.14 — Preview)
+### Step 4: Streaming Subscriptions (Dapr v1.14 Preview)
 
 For background workers where opening inbound HTTP/gRPC ports is undesirable, Dapr v1.14 introduced streaming subscriptions:
 
@@ -27915,7 +27930,7 @@ func RunStreamingConsumer(ctx context.Context) error {
 
 ## Surviving Failure: The Saga Pattern
 
-**Dapr choreography Saga: Checkout publishes `checkout.order.created` → Warehouse reserves stock and publishes `warehouse.inventory.reserved` → Payment charges and publishes result. On payment failure, a `payments.payment.failed` event triggers Warehouse to compensate (rollback stock). No central coordinator — each service knows its role. Use this pattern for 2–4 step Sagas; switch to Dapr Workflow Orchestration for 4+ steps with complex branching.**
+**Dapr choreography Saga: Checkout publishes `checkout.order.created` → Warehouse reserves stock and publishes `warehouse.inventory.reserved` → Payment charges and publishes result. On payment failure, a `payments.payment.failed` event triggers Warehouse to compensate (rollback stock). There is no central coordinator; each service knows its role. Use this pattern for 2–4 step Sagas; switch to Dapr Workflow Orchestration for 4+ steps with complex branching.**
 
 You can no longer execute a simple `BEGIN ... COMMIT` SQL block to save an order, reserve inventory, and capture a payment. Maintaining data consistency across autonomous microservice databases requires saga workflows:
 
@@ -27941,7 +27956,7 @@ sequenceDiagram
     end
 ```
 
-A Saga is an orchestrated sequence of local transactions. The Checkout service publishes `checkout.order.created`. The Warehouse service catches this event, reserves stock, and reacts based on success. If a subsequent step fails (e.g., the Payment service declines the card via a `payments.payment.failed` event), the Saga triggers **Compensating Transactions** — broadcasting reverse events to un-reserve the stock and fail the order.
+A Saga is an orchestrated sequence of local transactions. The Checkout service publishes `checkout.order.created`. The Warehouse service catches this event, reserves stock, and reacts based on success. If a subsequent step fails (e.g., the Payment service declines the card via a `payments.payment.failed` event), the Saga triggers **Compensating Transactions**, broadcasting reverse events to un-reserve the stock and fail the order.
 
 ### Choreography vs. Orchestration
 
@@ -27955,7 +27970,7 @@ For complex sagas with many conditional branches, consider **Dapr Workflow** (or
 
 ## Designing Idempotent Consumers & DLQs
 
-**Every event payload must include a unique `EventID`. Before processing, check `alreadyProcessed(ctx, event.EventID)` — if true, acknowledge and skip (don't re-process). For poison messages, configure `deadLetterTopic: "dlq.checkout.order.created"` in `resiliency.yaml` with `maxRetries: 5` and exponential backoff — after 5 failures, the event routes to the DLQ instead of looping forever and blocking the partition.**
+**Every event payload must include a unique `EventID`. Before processing, check `alreadyProcessed(ctx, event.EventID)`; if true, acknowledge and skip instead of re-processing. For poison messages, configure `deadLetterTopic: "dlq.checkout.order.created"` in `resiliency.yaml` with `maxRetries: 5` and exponential backoff. After 5 failures, the event routes to the DLQ instead of looping forever and blocking the partition.**
 
 The network is notoriously unreliable. Dapr guarantees *At-Least-Once* delivery, meaning your service **will** receive duplicate events occasionally during retry storms.
 
@@ -27963,7 +27978,7 @@ Every event payload should include a unique `EventID`. Consumer handlers check w
 
 ### Configuring Retries and DLQ in `resiliency.yaml`
 
-What if a message consistently crashes the processor because of a logical defect? Without explicit DLQ configuration, the message loops in the retry queue forever — blocking processing of subsequent events in the same partition.
+What if a message consistently crashes the processor because of a logical defect? Without explicit DLQ configuration, the message loops in the retry queue forever, blocking processing of subsequent events in the same partition.
 
 To handle poison messages gracefully, Dapr manages retries and dead-letter routing declaratively:
 
@@ -28033,9 +28048,9 @@ The DLQ pattern converts permanent failures from silent data loss into **observa
 
 ## Production Pitfalls to Avoid
 
-**Five pitfalls that only production reveals: (1) Double-write — crash between `db.Update` and `PublishEvent` creates a permanently stuck Saga; fix with the Transactional Outbox Pattern (write event to `outbox` table in the same DB transaction, CDC publishes it). (2) Schema evolution — renaming an event field silently breaks all consumers; use Protobuf or a Schema Registry. (3) Ordering — use `partitionKey: order.ID` so all events for the same order route to the same Kafka partition. (4) SIGTERM mid-message — finish current message before stopping. (5) Dapr + Istio double mTLS — disable one.**
+**Five pitfalls that only production reveals: (1) Double-write: a crash between `db.Update` and `PublishEvent` creates a permanently stuck Saga; fix with the Transactional Outbox Pattern (write event to `outbox` table in the same DB transaction, CDC publishes it). (2) Schema evolution: renaming an event field silently breaks all consumers; use Protobuf or a Schema Registry. (3) Ordering: use `partitionKey: order.ID` so all events for the same order route to the same Kafka partition. (4) SIGTERM mid-message: finish the current message before stopping. (5) Dapr + Istio double mTLS: disable one.**
 
-These are the failure modes that production experience reveals — and that tutorials skip.
+These are the failure modes that production experience reveals, and that tutorials skip.
 
 ### 1. The Double-Write Problem
 
@@ -28065,9 +28080,9 @@ For a deep-dive on how PayPay implements this at 7.8 billion transactions/year, 
 When you change an event's field names, add required fields, or remove fields, you are changing a public API that every subscriber depends on. Unlike HTTP APIs where you can version a single endpoint, changing an event schema silently breaks all existing consumers on the next deploy.
 
 **The fix:** Treat event schemas like public API contracts.
-- Use **Protocol Buffers (Protobuf)** for event serialization — the compiler enforces backward compatibility.
+- Use **Protocol Buffers (Protobuf)** for event serialization, where the compiler enforces backward compatibility.
 - If using JSON, maintain a **Schema Registry** and version your events explicitly (`"schema_version": "v2"`).
-- Never remove or rename a field in a breaking release — add new fields alongside existing ones.
+- Never remove or rename a field in a breaking release; add new fields alongside existing ones.
 
 ### 3. Message Ordering Guarantees
 
@@ -28090,7 +28105,7 @@ if err := client.PublishEvent(ctx, "pubsub", "orders.order.status_changed", even
 
 ### 4. Graceful Shutdown: Do Not Kill Mid-Message
 
-If your Go service receives SIGTERM (Kubernetes pod termination) while processing a message, the default behavior kills the process immediately — leaving the message partially processed. Dapr will redeliver it, but your handler may have already committed a side effect (e.g., partially updated the database).
+If your Go service receives SIGTERM (Kubernetes pod termination) while processing a message, the default behavior kills the process immediately, leaving the message partially processed. Dapr will redeliver it, but your handler may have already committed a side effect (e.g., partially updated the database).
 
 **The fix:** Listen for shutdown signals and finish the current message before stopping:
 
@@ -28117,7 +28132,7 @@ func main() {
 
 ### 5. Avoid Dapr + Istio mTLS Double Overhead
 
-If you run both Dapr and Istio (or Linkerd) in the same cluster, you may end up with mTLS enforced at both the Dapr sidecar layer and the service mesh layer — encrypting the same traffic twice, adding double overhead with zero security benefit.
+If you run both Dapr and Istio (or Linkerd) in the same cluster, you may end up with mTLS enforced at both the Dapr sidecar layer and the service mesh layer, encrypting the same traffic twice and adding double overhead with zero security benefit.
 
 **The fix:** Choose one for mTLS. Use the service mesh for cluster-wide network security, and disable Dapr's mTLS (`daprsystem` config: `mtls.enabled: false`). Or use Dapr mTLS only and disable the service mesh's traffic interception for Dapr-annotated pods.
 
@@ -28161,8 +28176,8 @@ Configure `deadLetterTopic` and a bounded `maxRetries` exponential backoff polic
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/): every in-depth article I have published on this topic.
 
 ---
 # File: content/posts/microservices-delusion-why-golang-modular-monolith-is-the-destination.md
@@ -28171,7 +28186,7 @@ title: "Golang Modular Monolith: The Anti-Microservices Guide"
 slug: "microservices-delusion-why-golang-modular-monolith-is-the-destination"
 author: "Lê Tuấn Anh"
 date: "2026-08-13T22:10:00+07:00"
-lastmod: "2026-12-30T18:40:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -28185,6 +28200,10 @@ tags:
 description: "Why teams move back to Go modular monoliths: kill network latency tax, cut AWS costs 70%, enforce domain boundaries, transactional outboxes."
 ShowToc: true
 TocOpen: true
+cover:
+  image: "/images/posts/modular-monolith-architecture.jpg"
+  alt: "Golang Modular Monolith architecture compared to microservices"
+  relative: false
 series: ["Architectural Anti-Patterns"]
 canonicalURL: "https://tanhdev.com/posts/microservices-delusion-why-golang-modular-monolith-is-the-destination/"
 ---
@@ -28593,7 +28612,7 @@ By persisting the outbox event in the same transaction as the business entity, y
 
 Conway's Law states: *"Organizations which design systems are constrained to produce designs which are copies of the communication structures of these organizations."*
 
-Microservices solve an **organizational problem**, not a technical one. Slicing your code into 50 services does not make it faster—it makes it distributed and slower. You should extract a module into an independent service if and only if it satisfies the **Extraction Formula**:
+Microservices solve an **organizational problem**, not a technical one. Slicing your code into 50 services does not make it faster; it makes it distributed and slower. You should extract a module into an independent service if and only if it satisfies the **Extraction Formula**:
 
 $$\text{Extraction Score} = \frac{\Delta \text{Organizational Autonomy} + \Delta \text{Hardware Specialization}}{\text{Network Latency Cost} + \text{Operational Overhead} + \text{Saga Complexity}}$$
 
@@ -28640,7 +28659,7 @@ spikes (>800ms) on API checkout requests during peak video uploads.
 
 ## 8. Benchmark Comparison: Go Modular Monolith vs. Microservices vs. Wasm
 
-The figures below illustrate an internal e-commerce checkout workload at 20,000 RPS on AWS — actual ratios vary by payload shape, database I/O, and mesh configuration. Teams evaluating lightweight isolation without full container fleets can also consider SpinKube WebAssembly components (~5 MB per component, < 1 ms cold start):
+The figures below illustrate an internal e-commerce checkout workload at 20,000 RPS on AWS. Actual ratios vary by payload shape, database I/O, and mesh configuration. Teams evaluating lightweight isolation without full container fleets can also consider SpinKube WebAssembly components (~5 MB per component, < 1 ms cold start):
 
 | Architecture Metric | Go Modular Monolith (3× c6i.2xlarge) | Microservices Fleet (8 Services, 24 EKS Pods) | Impact of Modular Monolith |
 | :--- | :--- | :--- | :--- |
@@ -28683,13 +28702,13 @@ A modular monolith is not a temporary shortcut. For most backend engineering tea
 
 ## Related Reading
 
-- [Go Microservices Architecture Hub](/posts/go-microservices/) — complete guide for when service extraction is genuinely justified.
-- [Building Event-Driven Microservices with NATS & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/) — decoupling module events cleanly without heavy Kafka brokers.
-- [Real-Time Inventory: Kafka, CDC & Redis for E-Commerce](/posts/real-time-inventory-ecommerce-architecture/) — handling distributed stock mutations at scale.
-- [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/) — handling multi-service financial ledgers.
-- [Shopee Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/) — edge rate limiting and concurrency control.
-- [Microservices to Monolith Migration Playbook](/series/modular-monolith-architecture/part-6-migration-playbook/) — concrete step-by-step consolidation playbook for over-sharded teams.
-- [Go 1.24 Zero-Alloc & GC Tuning Guide](/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/) — trimming pod RAM and tail latency inside consolidated Go binaries.
+- [Go Microservices Architecture Hub](/posts/go-microservices/): complete guide for when service extraction is genuinely justified.
+- [Building Event-Driven Microservices with NATS & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/): decoupling module events cleanly without heavy Kafka brokers.
+- [Real-Time Inventory: Kafka, CDC & Redis for E-Commerce](/posts/real-time-inventory-ecommerce-architecture/): handling distributed stock mutations at scale.
+- [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/): handling multi-service financial ledgers.
+- [Shopee Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/): edge rate limiting and concurrency control.
+- [Microservices to Monolith Migration Playbook](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/): concrete step-by-step consolidation playbook for over-sharded teams.
+- [Go 1.24 Zero-Alloc & GC Tuning Guide](/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/): trimming pod RAM and tail latency inside consolidated Go binaries.
 
 *Read more about the author's production migrations on [Lê Tuấn Anh's Profile](/about/).*
 
@@ -28705,9 +28724,9 @@ A modular monolith is not a temporary shortcut. For most backend engineering tea
 ---
 title: "Go 1.24 High-Performance: Zero-Alloc & GC Tuning Guide"
 slug: "modern-golang-123-124-high-performance-zero-alloc-gc-tuning"
-author: "Tuấn Anh"
+author: "Lê Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-12-30T18:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 description: "Master Go 1.24 performance: iter.Seq custom iterators, unique.Handle string interning, zero-alloc sync.Pool buffers, and GOMEMLIMIT GC microsecond tuning."
@@ -33380,9 +33399,9 @@ Heavy frameworks speed up initial demos by hiding retries, HTTP calls, and promp
 ---
 title: "Production AI Observability: Go LLM Tracing with OTel"
 slug: "production-ai-observability-opentelemetry-golang-llm-tracing"
-author: "Tuấn Anh"
+author: "Lê Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 description: "Build low-overhead LLM tracing in Go with OpenTelemetry: stream TTFT/TPOT metrics, token cost attribution, and GenAI semantic conventions."
@@ -36018,7 +36037,7 @@ title: "Prompt Engineering vs Fine-Tuning vs RAG: Practical Decision Guide"
 slug: "slm-fine-tune-vs-prompt-engineering"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 aliases:
   - /posts/prompt-engineering-vs-fine-tuning-benchmark/
@@ -36083,7 +36102,7 @@ Run your prompt against 200 adversarial and edge-case inputs before committing. 
 
 ## RAG vs Fine-Tuning: Knowledge Retrieval vs Behavior Change
 
-Use **RAG** when the gap is **what the model needs to know**—especially when facts change weekly:
+Use **RAG** when the gap is **what the model needs to know**, especially when facts change weekly:
 
 * Product docs, pricing rules, and compliance policies.
 * Customer account state, order history, and tickets.
@@ -36461,18 +36480,18 @@ Below ~1,000 requests/day, cloud APIs are cheaper because fixed GPU costs domina
 
 ## Related Reading
 
-- [Production Agentic AI Swarm: OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/) — routing between local SLMs and frontier models.
-- [Autonomous Hybrid-AI Pipeline](/posts/architecting-an-autonomous-hybrid-ai-content-pipeline/) — hybrid local/cloud orchestration in production.
-- [GraphRAG vs Naive RAG: Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/) — deeper look at the RAG side of this decision matrix.
-- [Production AI APIs: OAuth 2.1, Rate Limiting & Prompt Versioning](/posts/production-ai-apis-oauth-versioning-meta-predictions/) — prompt versioning and spend gates.
-- [SLM Playbook Series](/series/slm-playbook/) — end-to-end LoRA, QLoRA, DPO, and vLLM deployment walkthroughs.
+- [Production Agentic AI Swarm: OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/): routing between local SLMs and frontier models.
+- [Autonomous Hybrid-AI Pipeline](/posts/architecting-an-autonomous-hybrid-ai-content-pipeline/): hybrid local/cloud orchestration in production.
+- [GraphRAG vs Naive RAG: Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/): deeper look at the RAG side of this decision matrix.
+- [Production AI APIs: OAuth 2.1, Rate Limiting & Prompt Versioning](/posts/production-ai-apis-oauth-versioning-meta-predictions/): prompt versioning and spend gates.
+- [SLM Playbook Series](/series/slm-playbook/): end-to-end LoRA, QLoRA, DPO, and vLLM deployment walkthroughs.
 
 {{< author-cta >}}
 
 ## Explore by Category
 
-- [AI](/categories/ai/) — LLM serving, distillation, and agent systems.
-- [Engineering](/categories/engineering/) — backend runtime, benchmarks, and cost engineering.
+- [AI](/categories/ai/): LLM serving, distillation, and agent systems.
+- [Engineering](/categories/engineering/): backend runtime, benchmarks, and cost engineering.
 
 ---
 # File: content/posts/surge-pricing-optimization-architecture.md

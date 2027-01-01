@@ -1,9 +1,9 @@
 ---
 title: "Go 1.24 High-Performance: Zero-Alloc & GC Tuning Guide"
 slug: "modern-golang-123-124-high-performance-zero-alloc-gc-tuning"
-author: "Tuấn Anh"
+author: "Lê Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-12-30T18:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 description: "Master Go 1.24 performance: iter.Seq custom iterators, unique.Handle string interning, zero-alloc sync.Pool buffers, and GOMEMLIMIT GC microsecond tuning."

@@ -3,7 +3,7 @@ title: "Enterprise Agent Skills: A2A 1.0 & Fail-Closed Design"
 slug: "architecting-enterprise-agent-skills-pack-a2a-context-engineering"
 author: "Lê Tuấn Anh"
 date: "2026-10-31T08:00:00+07:00"
-lastmod: "2027-01-01T12:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 description: "Enterprise Agent Skills Pack v5.7.2 architecture: 4-layer KV prompt caching, A2A 1.0 JSON-RPC, 60 JSON Schema contracts, and fail-closed OWASP ASI01-10."
 ShowToc: true
@@ -751,7 +751,7 @@ If any validator discovers a schema error, broken link, or policy regression, th
 
 ---
 
-## 8. Enterprise Adoption Roadmap & FAQs
+## 8. Enterprise Adoption Roadmap
 
 A staged 4-phase rollout over 9 weeks moves engineering organizations from canonical 5-directory decomposition and KV cache prefix alignment to boundary locking, contract-first A2A delegation, and automated SARIF CI gating.
 

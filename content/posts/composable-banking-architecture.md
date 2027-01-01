@@ -3,7 +3,7 @@ title: "Composable Banking Architecture: Core Blueprint & Go PBC"
 slug: "composable-banking-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-06-10T14:55:00+07:00"
-lastmod: "2026-11-29T11:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 categories: ["Architecture", "Backend", "FinTech"]
@@ -36,7 +36,7 @@ Transitioning to a composable core requires a phased approach to mitigate operat
 2. **Shadow Routing:** Deploy the new composable service (e.g., a new Go-based ledger) in parallel. Mirror live traffic to it and reconcile the outputs without affecting actual customer balances.
 3. **Incremental Cutover (Strangler Fig):** Once reconciliation achieves 100% parity, route read traffic to the new service, followed by write traffic, effectively "strangling" that specific domain out of the monolith.
 
-Legacy core banking systems were designed in a different era. Temenos T24, Finacle, and Flexcube shared one defining assumption: the bank's entire product catalogue — deposits, lending, payments, trade finance — would live inside a single, tightly coupled application and a single, shared database. That assumption held when banking moved at human speed. It breaks completely when product releases need to go from months to days, when a single fraud engine update must not risk a payments outage, and when engineers on a COBOL codebase are retiring faster than they can be replaced.
+Legacy core banking systems were designed in a different era. Temenos T24, Finacle, and Flexcube shared one defining assumption: the bank's entire product catalogue (deposits, lending, payments, trade finance) would live inside a single, tightly coupled application and a single, shared database. That assumption held when banking moved at human speed. It breaks completely when product releases need to go from months to days, when a single fraud engine update must not risk a payments outage, and when engineers on a COBOL codebase are retiring faster than they can be replaced.
 
 Composable banking replaces that monolith with a network of independent, purpose-built service components. This post is a deep engineering guide to what that actually means in Go microservices terms: ledger concurrency patterns, event-driven Saga orchestration, BaaS API idempotency, ISO 20022 message flows, and a step-by-step Strangler Fig migration strategy.
 
@@ -62,13 +62,13 @@ graph TD
     PBC --> INFRA
 ```
 
-Each PBC owns its domain completely — its own code repository, its own database, its own deployment pipeline. No shared database. No synchronous cross-domain coupling in the transaction critical path.
+Each PBC owns its domain completely: its own code repository, its own database, its own deployment pipeline. No shared database. No synchronous cross-domain coupling in the transaction critical path.
 
 ### BIAN Service Domains and DDD Aggregate Boundaries
 
-The BIAN (Banking Industry Architecture Network) defines ~330 Service Domains — atomic business capabilities like *Payment Execution*, *Current Account*, and *Customer Agreement*. BIAN provides the **"what"**: a standardized dictionary of capabilities so different vendors and in-house services can interoperate semantically.
+The BIAN (Banking Industry Architecture Network) defines ~330 Service Domains, which are atomic business capabilities like *Payment Execution*, *Current Account*, and *Customer Agreement*. BIAN provides the **"what"**: a standardized dictionary of capabilities so different vendors and in-house services can interoperate semantically.
 
-Domain-Driven Design (DDD) provides the **"how"**: each BIAN Service Domain maps to one or more DDD Bounded Contexts, with Aggregates protecting transactional consistency within their boundaries. A Payment Execution domain maps cleanly to an `Payment` Aggregate that owns the state machine from `INITIATED` through `SETTLED`. No other service writes to that state machine directly — it publishes domain events that other contexts react to asynchronously.
+Domain-Driven Design (DDD) provides the **"how"**: each BIAN Service Domain maps to one or more DDD Bounded Contexts, with Aggregates protecting transactional consistency within their boundaries. A Payment Execution domain maps cleanly to an `Payment` Aggregate that owns the state machine from `INITIATED` through `SETTLED`. No other service writes to that state machine directly; instead, it publishes domain events that other contexts react to asynchronously.
 
 ---
 
@@ -133,7 +133,7 @@ func (r *AccountRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta dec
         if rows == 1 {
             return nil // success
         }
-        // Version conflict — re-read and retry
+        // Version conflict: re-read and retry
         current, err := r.Get(ctx, id)
         if err != nil {
             return err
@@ -179,7 +179,7 @@ GROUP BY s.balance;
 
 ### Level 3: Distributed NewSQL for Multi-Region Scale
 
-When neither approach is sufficient — multi-region active-active deployments, regulatory data sovereignty across jurisdictions — the ledger migrates to a distributed SQL database:
+When neither approach is sufficient, such as in multi-region active-active deployments or under strict data sovereignty rules, the ledger migrates to a distributed SQL database:
 
 | Database | Consistency Model | Use Case |
 |---|---|---|
@@ -212,7 +212,7 @@ Choreography (services reacting to events with no central coordinator) works for
 Temporal replays the event log from the last checkpoint so completed activities return cached results without re-executing. For a deep analysis of code mechanics, see [Temporal Saga Implementation Guide](/posts/temporal-saga-pattern-golang-distributed-transactions-guide/). The Go workflow function below details the Fund Transfer Saga orchestrator:
 
 ```go
-// FundTransferWorkflow is the Saga orchestrator — MUST be deterministic.
+// FundTransferWorkflow is the Saga orchestrator and MUST be deterministic.
 // No time.Now(), no rand, no environment reads inside this function.
 func FundTransferWorkflow(ctx workflow.Context, input FundTransferInput) (FundTransferResult, error) {
     ao := workflow.ActivityOptions{
@@ -285,7 +285,7 @@ func (s *AccountService) DebitAccount(ctx context.Context, tx *sql.Tx, input Deb
         return err
     }
 
-    // 2. Insert the outbox event — same transaction, same commit
+    // 2. Insert the outbox event in the same transaction and commit
     payload, _ := json.Marshal(AccountDebitedEvent{
         AccountID: input.AccountID,
         Amount:    input.Amount,
@@ -300,13 +300,13 @@ func (s *AccountService) DebitAccount(ctx context.Context, tx *sql.Tx, input Deb
 
 Debezium reads the PostgreSQL WAL and forwards every `outbox_events` INSERT directly to Kafka, with zero polling overhead and guaranteed at-least-once delivery. Even if Kafka is down during the database commit, Debezium will forward the event once Kafka recovers.
 
-For a complete walkthrough of the broader event-driven patterns powering this approach, see [Mastering Event-Driven Architecture with Dapr](/posts/mastering-event-driven-architecture-dapr/). For the observability layer across these banking microservices — W3C trace propagation, OTel Collector sampling, and tracing Kafka consumers — see [Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/).
+For a complete walkthrough of the broader event-driven patterns powering this approach, see [Mastering Event-Driven Architecture with Dapr](/posts/mastering-event-driven-architecture-dapr/). For the observability layer across these banking microservices (W3C trace propagation, OTel Collector sampling, and tracing Kafka consumers), see [Go Microservices Distributed Tracing Architecture](/posts/go-microservices-distributed-tracing-architecture/).
 
 ---
 
 ## BaaS API Design: Idempotency and ISO 20022 Integration
 
-Banking-as-a-Service APIs are consumed by fintechs over unreliable networks. A payment initiation request that times out at the client side may have already been processed server-side. The client retries and — without proper protection — the customer is charged twice.
+Banking-as-a-Service APIs are consumed by fintechs over unreliable networks. A payment initiation request that times out at the client side may have already been processed server-side. When the client retries without idempotency protection, the customer is charged twice.
 
 ### Idempotency Key Implementation in Go
 
@@ -387,7 +387,7 @@ Under the EU Instant Payments Regulation, SEPA PSPs must verify payee identity b
 | **CMTC** | Close match (e.g., typo, nickname) | Show the actual registered name; user confirms |
 | **NOAP** | Verification not applicable | Continue; flag for manual review |
 
-The `CMTC` response is the most operationally complex: the API returns the actual registered name alongside the close-match indicator. Your UI must present this name clearly so the payer can confirm they are paying the right person — this is the primary fraud-prevention mechanism.
+The `CMTC` response is the most operationally complex: the API returns the actual registered name alongside the close-match indicator. Your UI must present this name clearly so the payer can confirm they are paying the right person, which is the primary fraud-prevention mechanism.
 
 ---
 
@@ -511,7 +511,7 @@ spec:
       value: 100.0                      # mirror 100% of traffic
 ```
 
-The shadow responses are logged but discarded — users are served from the legacy system. The reconciliation engine compares shadow responses against legacy responses and alerts on any divergence. Only when the divergence rate drops to zero for 30+ days does traffic shift begin.
+The shadow responses are logged and discarded while users continue to be served from the legacy system. The reconciliation engine compares shadow responses against legacy responses and alerts on any divergence. Only when the divergence rate drops to zero for 30+ days does traffic shift begin.
 
 ### Phase 3: Reconciliation Loops for Data Parity
 
@@ -558,7 +558,7 @@ func (r *ReconciliationEngine) RunBalanceCheck(ctx context.Context) error {
 
 ## Next-Gen Core Banking Vendor Breakdown
 
-For teams evaluating off-the-shelf composable cores before building in-house, the microfinance vertical offers a useful contrast: it shares the same double-entry ledger and Saga requirements but operates on high-frequency, low-value group loans — see [Microfinance Core Banking Architecture](/posts/deconstructing-microfinance-core-banking-architecture/) for that lens.
+For teams evaluating off-the-shelf composable cores before building in-house, the microfinance vertical offers a useful contrast: it shares the same double-entry ledger and Saga requirements but operates on high-frequency, low-value group loans. See [Microfinance Core Banking Architecture](/posts/deconstructing-microfinance-core-banking-architecture/) for that lens.
 
 | Vendor | Runtime | Database | Customization | Tenancy |
 |---|---|---|---|---|
@@ -570,7 +570,7 @@ For teams evaluating off-the-shelf composable cores before building in-house, th
 **Key differentiators:**
 
 - **Thought Machine** is the only vendor exposing its product configuration engine as Python code. Banks write `smart contracts` that define product lifecycle rules (interest accrual, fee triggers, account state transitions) in Python, which the Vault runtime executes on event hooks. This gives engineering teams genuine programmable control without forking the core platform.
-- **Finxact** chose Go for its microservices runtime — the same language most backend teams in this audience use for their own services. Its temporal PostgreSQL schema stores every record with valid-time and transaction-time context, enabling point-in-time queries across the entire ledger history without separate audit tables.
+- **Finxact** chose Go for its microservices runtime, the same language most backend teams in this audience use for their own services. Its temporal PostgreSQL schema stores every record with valid-time and transaction-time context, enabling point-in-time queries across the entire ledger history without separate audit tables.
 - **Mambu's** database-per-tenant model (separate MySQL RDS instance per bank customer) provides strong data isolation at the cost of higher infrastructure overhead. This is the highest compliance-friendly model for regulated institutions that cannot tolerate shared schema data co-mingling.
 
 ---
@@ -578,7 +578,7 @@ For teams evaluating off-the-shelf composable cores before building in-house, th
 ## Frequently Asked Questions
 
 {{< faq q="What is composable banking?" >}}
-Composable banking is a modular banking architecture where financial institutions assemble independent, cloud-native Packaged Business Capabilities (PBCs) — such as deposit engines, payment processors, loan origination systems, and double-entry ledgers — into a flexible ecosystem connected via open APIs, event streams (Kafka), and Saga orchestrators (Temporal/Dapr), instead of relying on a monolithic core banking software suite.
+Composable banking is a modular banking architecture where financial institutions assemble independent, cloud-native Packaged Business Capabilities (PBCs), such as deposit engines, payment processors, loan origination systems, and double-entry ledgers, into a flexible ecosystem connected via open APIs, event streams (Kafka), and Saga orchestrators (Temporal/Dapr), instead of relying on a monolithic core banking software suite.
 {{< /faq >}}
 
 {{< faq q="Monolithic core banking vs Composable banking: what are the key differences?" >}}
@@ -606,13 +606,13 @@ RFC 8705 defines Mutual-TLS Client Certificate-Bound Access Tokens for OAuth 2.0
 {{< /faq >}}
 
 {{< faq q="What does DORA require for banks running composable banking systems?" >}}
-DORA (Digital Operational Resilience Act, enforceable January 2025) requires significant EU financial institutions to conduct Threat-Led Penetration Testing (TLPT) at least every three years. TLPT follows the TIBER-EU framework, mimicking real adversary TTPs against all critical ICT functions — including the API Gateway, event bus, orchestration layer, and third-party SaaS core banking platforms. A single TLPT exercise typically spans 6-12 months.
+DORA (Digital Operational Resilience Act, enforceable January 2025) requires significant EU financial institutions to conduct Threat-Led Penetration Testing (TLPT) at least every three years. TLPT follows the TIBER-EU framework, mimicking real adversary TTPs against all critical ICT functions, including the API Gateway, event bus, orchestration layer, and third-party SaaS core banking platforms. A single TLPT exercise typically spans 6-12 months.
 {{< /faq >}}
 
 {{< author-cta >}}
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Backend](/categories/backend/) — every in-depth article I have published on this topic.
-- [FinTech](/categories/fintech/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): every in-depth article I have published on this topic.
+- [Backend](/categories/backend/): every in-depth article I have published on this topic.
+- [FinTech](/categories/fintech/): every in-depth article I have published on this topic.

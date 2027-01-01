@@ -5,7 +5,7 @@ author: "Lê Tuấn Anh"
 aliases:
   - /posts/architecting-a-21-service-e-commerce-ecosystem-with-golang-ddd/
 date: "2026-04-12T10:00:00+07:00"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 tags: ["Golang", "Microservices", "Architecture", "Domain-Driven Design", "Kratos", "Dapr", "Saga Pattern"]
@@ -43,7 +43,7 @@ This technical guide exposes the complete architectural blueprint powering this 
 
 ## E-Commerce Microservices Architecture Diagram & Domain Decomposition
 
-Microservices deployed without rigorously defined domain boundaries inevitably mutate into a "Distributed Monolith" — combining the operational overhead of network distributed systems with the fragile coupling of a monolith. In Domain-Driven Design, a **Bounded Context** establishes the boundary within which a specific domain model applies. Within this boundary, every entity, value object, and domain event possesses an unambiguous meaning governed by the Ubiquitous Language.
+Microservices deployed without rigorously defined domain boundaries inevitably mutate into a "Distributed Monolith", combining the operational overhead of network distributed systems with the fragile coupling of a monolith. In Domain-Driven Design, a **Bounded Context** establishes the boundary within which a specific domain model applies. Within this boundary, every entity, value object, and domain event possesses an unambiguous meaning governed by the Ubiquitous Language.
 
 For example, a `Product` in the **Catalog Context** represents a merchandising display object with localized marketing copy, hierarchical category trees, and media assets. In the **Inventory Context**, that same physical item is modeled strictly as a `Stock Keeping Unit` (SKU) with physical bin locations, safety stock thresholds, and atomic reservation queues. In the **Billing Context**, it represents a taxable line item subject to VAT rules and discount voucher ledgers. Attempting to unify these distinct domain realities into a single shared database table creates severe lock contention and cross-team development gridlock.
 
@@ -705,12 +705,12 @@ Operating 21 microservices at enterprise scale is an ongoing exercise in distrib
 ---
 
 ### Continue Reading & Strategic References
-- [Go Microservices Architecture: Production Engineering Guide](/posts/go-microservices/) — Comprehensive deep-dive on Go microservice internals and Kratos.
-- [Visualizing 21 Microservices: The Complete Architectural Blueprint](/posts/blueprint-ecommerce-microservices-architecture-diagram/) — Interactive architectural diagram of the entire platform.
-- [MySQL Horizontal Scaling: Vitess, Sharding & Distributed Transactions](/posts/mysql-horizontal-scaling/) — High-concurrency database patterns for e-commerce.
-- [Migration Playbook: Microservices Back to Modular Monolith](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/) — When and how to consolidate distributed DDD boundaries using Reverse Strangler Fig.
-- [AI-Driven Engineer Part 4: Blurring SDLC Lines & QC Revolution](/series/ai-driven-engineer/part-4-blurring-sdlc-lines-and-qc-revolution/) — Enforcing architectural contracts and quality gates across AI-assisted 21-service teams.
-- [System Architecture Reading Map & Engineering Curriculum](/reading-map/) — Curated master roadmap for distributed systems architects.
+- [Go Microservices Architecture: Production Engineering Guide](/posts/go-microservices/): Comprehensive deep-dive on Go microservice internals and Kratos.
+- [Visualizing 21 Microservices: The Complete Architectural Blueprint](/posts/blueprint-ecommerce-microservices-architecture-diagram/): Interactive architectural diagram of the entire platform.
+- [MySQL Horizontal Scaling: Vitess, Sharding & Distributed Transactions](/posts/mysql-horizontal-scaling/): High-concurrency database patterns for e-commerce.
+- [Migration Playbook: Microservices Back to Modular Monolith](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/): When and how to consolidate distributed DDD boundaries using Reverse Strangler Fig.
+- [AI-Driven Engineer Part 4: Blurring SDLC Lines & QC Revolution](/series/ai-driven-engineer/part-4-blurring-sdlc-lines-and-qc-revolution/): Enforcing architectural contracts and quality gates across AI-assisted 21-service teams.
+- [System Architecture Reading Map & Engineering Curriculum](/reading-map/): Curated master roadmap for distributed systems architects.
 
 {{< author-cta >}}
 
@@ -736,18 +736,18 @@ Traditional application-level MySQL sharding requires complex routing layers, br
 
 ## Related Architecture Guides
 
-- [PayPay Campaign Architecture: 10B Yen Surge & Virtual Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/) — handling edge waiting rooms, Redis Lua budgets, and reconciliation behind peak spikes.
-- [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/) — kernel-bypass ingress routing and atomic rate limiting ahead of Go microservices.
-- [Event-Driven Microservices in Go: NATS JetStream & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/) — low-footprint Raft streaming and CQRS projections.
-- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/) — decoupling stateless agent tool routing and OCSF telemetry across distributed services.
-- [Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/) — applying `N=16` hot-account sub-ledger sharding to high-velocity merchant wallets.
-- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/) — enforcing same-day Go toolchain rebuilds after eMudhra CA supply-chain incidents.
-- [PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/) — leveraging in-core `REPACK CONCURRENTLY`, parallel autovacuum, and standby `WAIT` for ACID aggregates.
-- [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/) — hardware micro-VM isolation across EKS/ECS and copy-on-write Aurora PostgreSQL `17+` CI branches.
-- [Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/) — hardening multi-module `go.mod` dependencies against `GO-2026-7052` and adopting stdlib `uuid.NewV7()`.
-- [Lê Tuấn Anh — Senior Backend & Platform Architect](/about/) — engineering background behind this 21-service production architecture.
+- [PayPay Campaign Architecture: 10B Yen Surge & Virtual Waiting Rooms](/series/paypay-architecture/part-5-campaign-architecture/): handling edge waiting rooms, Redis Lua budgets, and reconciliation behind peak spikes.
+- [L4/L7 Load Balancing, API Gateways & eBPF Routing](/series/system-design/02-load-balancing-api-gateway-go/): kernel-bypass ingress routing and atomic rate limiting ahead of Go microservices.
+- [Event-Driven Microservices in Go: NATS JetStream & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/): low-footprint Raft streaming and CQRS projections.
+- [MCP Stateless HTTP, A2A v1.0.1 & JIT Skill Discovery](/radar/2026-11/radar-2026-11-07-mcp-stateless-http-a2a-v1-wire-protocol/): decoupling stateless agent tool routing and OCSF telemetry across distributed services.
+- [Composable Banking: 50K TPS Double-Entry Ledger](/radar/2026-11/radar-2026-11-10-composable-banking-double-entry-ledger-concurrency/): applying `N=16` hot-account sub-ledger sharding to high-velocity merchant wallets.
+- [Tech Radar: KV-Cache Isolation, Go 1.27.3 URGENT & A2A](/radar/2026-11/radar-2026-11-12-go-urgent-kv-cache-agent-protocols/): enforcing same-day Go toolchain rebuilds after eMudhra CA supply-chain incidents.
+- [PostgreSQL 19 GA: Production Upgrade Guide](/radar/2026-11/radar-2026-11-19-postgresql-19-ga-production-upgrade/): leveraging in-core `REPACK CONCURRENTLY`, parallel autovacuum, and standby `WAIT` for ACID aggregates.
+- [AWS re:Invent 2026: Nitro Sandboxes, EKS/ECS & Agents](/radar/2026-12/radar-2026-12-06-aws-reinvent-2026-eks-ecs-agent-infra/): hardware micro-VM isolation across EKS/ECS and copy-on-write Aurora PostgreSQL `17+` CI branches.
+- [Go 1.27.5 Security Hardening, x/net v0.64 & UUIDv7](/radar/2026-12/radar-2026-12-13-go-1-27-5-security-hardening-stdlib-uuidv7/): hardening multi-module `go.mod` dependencies against `GO-2026-7052` and adopting stdlib `uuid.NewV7()`.
+- [Lê Tuấn Anh, Senior Backend & Platform Architect](/about/): engineering background behind this 21-service production architecture.
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/): every in-depth article I have published on this topic.

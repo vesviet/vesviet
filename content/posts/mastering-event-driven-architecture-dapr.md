@@ -3,7 +3,7 @@ title: "Mastering Event-Driven Architecture with Dapr Pub/Sub"
 slug: "mastering-event-driven-architecture-dapr"
 author: "Lê Tuấn Anh"
 date: "2026-04-12T09:05:00+07:00"
-lastmod: "2026-12-30T18:40:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 tags: ["Event-Driven", "Dapr", "Golang", "Go", "Architecture", "Microservices", "Kafka", "Saga"]
@@ -32,9 +32,9 @@ This guide walks through implementing EDA in Go using **Dapr v1.14–v1.15**: si
 
 ## Dapr Pub/Sub Architecture for Go Microservices
 
-**Dapr is NOT a message broker — it's a sidecar abstraction layer running as a separate process next to every service. Your Go code calls `dapr.PublishEvent(ctx, "pubsub", "orders", payload)` where `"pubsub"` is a component name in YAML — not hardcoded Kafka config. Swap from Redis (local dev) to Kafka (production) by changing one YAML field, zero Go code changes. The sidecar adds ~1ms localhost latency per hop.**
+**Dapr is NOT a message broker; it is a sidecar abstraction layer running as a separate process next to every service. Your Go code calls `dapr.PublishEvent(ctx, "pubsub", "orders", payload)` where `"pubsub"` is a component name in YAML rather than hardcoded Kafka config. Swap from Redis (local dev) to Kafka (production) by changing one YAML field, with zero Go code changes. The sidecar adds ~1ms localhost latency per hop.**
 
-Before writing a single `PublishEvent` call, you need to understand what Dapr actually is — because most tutorials misrepresent it.
+Before writing a single `PublishEvent` call, you need to understand what Dapr actually is, because most tutorials misrepresent it.
 
 **Dapr (Distributed Application Runtime)** is not a message broker. It is an **abstraction layer** that runs as a sidecar process next to every service in your Kubernetes cluster. Your Go service never talks directly to Kafka, RabbitMQ, or Redis. It talks to the local Dapr sidecar via HTTP or gRPC (over localhost), and the sidecar handles all the broker-specific communication.
 
@@ -46,15 +46,15 @@ flowchart LR
 
 ### Why This Matters for Go Engineers
 
-**Infrastructure portability:** Your Go service calls `dapr.PublishEvent(ctx, "pubsub", "orders", payload)`. That `"pubsub"` is the component name defined in a YAML file — not hardcoded Kafka config. Switching from Redis (local development) to Kafka (production) means changing a YAML file, not rewriting service code.
+**Infrastructure portability:** Your Go service calls `dapr.PublishEvent(ctx, "pubsub", "orders", payload)`. That `"pubsub"` is the component name defined in a YAML file, not hardcoded Kafka config. Switching from Redis (local development) to Kafka (production) means changing a YAML file, not rewriting service code.
 
-**No broker SDK sprawl:** Without Dapr, every service imports `sarama` (Kafka) or `amqp` (RabbitMQ) — each with its own connection management, offset handling, and error semantics. With Dapr, your Go code uses a single, uniform `go-sdk` API regardless of the underlying broker.
+**No broker SDK sprawl:** Without Dapr, every service imports `sarama` (Kafka) or `amqp` (RabbitMQ), each with its own connection management, offset handling, and error semantics. With Dapr, your Go code uses a single, uniform `go-sdk` API regardless of the underlying broker.
 
-**Built-in resilience:** Dapr handles retries, circuit breaking, dead-letter routing, and mTLS between services — configured via YAML, not coded into every service individually.
+**Built-in resilience:** Dapr handles retries, circuit breaking, dead-letter routing, and mTLS between services, configured via YAML rather than coded into every service individually.
 
 ### Dapr vs. Kafka Directly: When to Choose Which
 
-This is the question every Go team asks. They are not competing technologies — Dapr can use Kafka as its backend. The decision is about the abstraction:
+This is the question every Go team asks. They are not competing technologies; Dapr can use Kafka as its backend. The decision is about the abstraction:
 
 | Use Dapr Pub/Sub when... | Use Kafka directly when... |
 |---|---|
@@ -66,7 +66,7 @@ This is the question every Go team asks. They are not competing technologies —
 The Dapr sidecar adds approximately **sub-millisecond to ~1ms latency per hop** via the localhost loopback. For the vast majority of e-commerce and fintech workloads, this is an acceptable tradeoff for the developer velocity gains.
 
 > [!NOTE]
-> Do not run Dapr and Istio mTLS simultaneously without disabling one of them — the double sidecar overhead compounds and you end up with redundant mTLS on the same traffic path.
+> Do not run Dapr and Istio mTLS simultaneously without disabling one of them: the double sidecar overhead compounds and you end up with redundant mTLS on the same traffic path.
 
 ---
 
@@ -97,7 +97,7 @@ spec:
     value: "none"       # Use certificate for production
 ```
 
-No Go code changes — only the YAML changes between environments. Your service always calls `"pubsub"` by component name.
+No Go code changes: only the YAML changes between environments. Your service always calls `"pubsub"` by component name.
 
 ### Event Naming Conventions
 
@@ -222,7 +222,7 @@ func handleOrderCreated(ctx context.Context, e *common.TopicEvent) (bool, error)
 }
 ```
 
-### Step 4: Streaming Subscriptions (Dapr v1.14 — Preview)
+### Step 4: Streaming Subscriptions (Dapr v1.14 Preview)
 
 For background workers where opening inbound HTTP/gRPC ports is undesirable, Dapr v1.14 introduced streaming subscriptions:
 
@@ -281,7 +281,7 @@ func RunStreamingConsumer(ctx context.Context) error {
 
 ## Surviving Failure: The Saga Pattern
 
-**Dapr choreography Saga: Checkout publishes `checkout.order.created` → Warehouse reserves stock and publishes `warehouse.inventory.reserved` → Payment charges and publishes result. On payment failure, a `payments.payment.failed` event triggers Warehouse to compensate (rollback stock). No central coordinator — each service knows its role. Use this pattern for 2–4 step Sagas; switch to Dapr Workflow Orchestration for 4+ steps with complex branching.**
+**Dapr choreography Saga: Checkout publishes `checkout.order.created` → Warehouse reserves stock and publishes `warehouse.inventory.reserved` → Payment charges and publishes result. On payment failure, a `payments.payment.failed` event triggers Warehouse to compensate (rollback stock). There is no central coordinator; each service knows its role. Use this pattern for 2–4 step Sagas; switch to Dapr Workflow Orchestration for 4+ steps with complex branching.**
 
 You can no longer execute a simple `BEGIN ... COMMIT` SQL block to save an order, reserve inventory, and capture a payment. Maintaining data consistency across autonomous microservice databases requires saga workflows:
 
@@ -307,7 +307,7 @@ sequenceDiagram
     end
 ```
 
-A Saga is an orchestrated sequence of local transactions. The Checkout service publishes `checkout.order.created`. The Warehouse service catches this event, reserves stock, and reacts based on success. If a subsequent step fails (e.g., the Payment service declines the card via a `payments.payment.failed` event), the Saga triggers **Compensating Transactions** — broadcasting reverse events to un-reserve the stock and fail the order.
+A Saga is an orchestrated sequence of local transactions. The Checkout service publishes `checkout.order.created`. The Warehouse service catches this event, reserves stock, and reacts based on success. If a subsequent step fails (e.g., the Payment service declines the card via a `payments.payment.failed` event), the Saga triggers **Compensating Transactions**, broadcasting reverse events to un-reserve the stock and fail the order.
 
 ### Choreography vs. Orchestration
 
@@ -321,7 +321,7 @@ For complex sagas with many conditional branches, consider **Dapr Workflow** (or
 
 ## Designing Idempotent Consumers & DLQs
 
-**Every event payload must include a unique `EventID`. Before processing, check `alreadyProcessed(ctx, event.EventID)` — if true, acknowledge and skip (don't re-process). For poison messages, configure `deadLetterTopic: "dlq.checkout.order.created"` in `resiliency.yaml` with `maxRetries: 5` and exponential backoff — after 5 failures, the event routes to the DLQ instead of looping forever and blocking the partition.**
+**Every event payload must include a unique `EventID`. Before processing, check `alreadyProcessed(ctx, event.EventID)`; if true, acknowledge and skip instead of re-processing. For poison messages, configure `deadLetterTopic: "dlq.checkout.order.created"` in `resiliency.yaml` with `maxRetries: 5` and exponential backoff. After 5 failures, the event routes to the DLQ instead of looping forever and blocking the partition.**
 
 The network is notoriously unreliable. Dapr guarantees *At-Least-Once* delivery, meaning your service **will** receive duplicate events occasionally during retry storms.
 
@@ -329,7 +329,7 @@ Every event payload should include a unique `EventID`. Consumer handlers check w
 
 ### Configuring Retries and DLQ in `resiliency.yaml`
 
-What if a message consistently crashes the processor because of a logical defect? Without explicit DLQ configuration, the message loops in the retry queue forever — blocking processing of subsequent events in the same partition.
+What if a message consistently crashes the processor because of a logical defect? Without explicit DLQ configuration, the message loops in the retry queue forever, blocking processing of subsequent events in the same partition.
 
 To handle poison messages gracefully, Dapr manages retries and dead-letter routing declaratively:
 
@@ -399,9 +399,9 @@ The DLQ pattern converts permanent failures from silent data loss into **observa
 
 ## Production Pitfalls to Avoid
 
-**Five pitfalls that only production reveals: (1) Double-write — crash between `db.Update` and `PublishEvent` creates a permanently stuck Saga; fix with the Transactional Outbox Pattern (write event to `outbox` table in the same DB transaction, CDC publishes it). (2) Schema evolution — renaming an event field silently breaks all consumers; use Protobuf or a Schema Registry. (3) Ordering — use `partitionKey: order.ID` so all events for the same order route to the same Kafka partition. (4) SIGTERM mid-message — finish current message before stopping. (5) Dapr + Istio double mTLS — disable one.**
+**Five pitfalls that only production reveals: (1) Double-write: a crash between `db.Update` and `PublishEvent` creates a permanently stuck Saga; fix with the Transactional Outbox Pattern (write event to `outbox` table in the same DB transaction, CDC publishes it). (2) Schema evolution: renaming an event field silently breaks all consumers; use Protobuf or a Schema Registry. (3) Ordering: use `partitionKey: order.ID` so all events for the same order route to the same Kafka partition. (4) SIGTERM mid-message: finish the current message before stopping. (5) Dapr + Istio double mTLS: disable one.**
 
-These are the failure modes that production experience reveals — and that tutorials skip.
+These are the failure modes that production experience reveals, and that tutorials skip.
 
 ### 1. The Double-Write Problem
 
@@ -431,9 +431,9 @@ For a deep-dive on how PayPay implements this at 7.8 billion transactions/year, 
 When you change an event's field names, add required fields, or remove fields, you are changing a public API that every subscriber depends on. Unlike HTTP APIs where you can version a single endpoint, changing an event schema silently breaks all existing consumers on the next deploy.
 
 **The fix:** Treat event schemas like public API contracts.
-- Use **Protocol Buffers (Protobuf)** for event serialization — the compiler enforces backward compatibility.
+- Use **Protocol Buffers (Protobuf)** for event serialization, where the compiler enforces backward compatibility.
 - If using JSON, maintain a **Schema Registry** and version your events explicitly (`"schema_version": "v2"`).
-- Never remove or rename a field in a breaking release — add new fields alongside existing ones.
+- Never remove or rename a field in a breaking release; add new fields alongside existing ones.
 
 ### 3. Message Ordering Guarantees
 
@@ -456,7 +456,7 @@ if err := client.PublishEvent(ctx, "pubsub", "orders.order.status_changed", even
 
 ### 4. Graceful Shutdown: Do Not Kill Mid-Message
 
-If your Go service receives SIGTERM (Kubernetes pod termination) while processing a message, the default behavior kills the process immediately — leaving the message partially processed. Dapr will redeliver it, but your handler may have already committed a side effect (e.g., partially updated the database).
+If your Go service receives SIGTERM (Kubernetes pod termination) while processing a message, the default behavior kills the process immediately, leaving the message partially processed. Dapr will redeliver it, but your handler may have already committed a side effect (e.g., partially updated the database).
 
 **The fix:** Listen for shutdown signals and finish the current message before stopping:
 
@@ -483,7 +483,7 @@ func main() {
 
 ### 5. Avoid Dapr + Istio mTLS Double Overhead
 
-If you run both Dapr and Istio (or Linkerd) in the same cluster, you may end up with mTLS enforced at both the Dapr sidecar layer and the service mesh layer — encrypting the same traffic twice, adding double overhead with zero security benefit.
+If you run both Dapr and Istio (or Linkerd) in the same cluster, you may end up with mTLS enforced at both the Dapr sidecar layer and the service mesh layer, encrypting the same traffic twice and adding double overhead with zero security benefit.
 
 **The fix:** Choose one for mTLS. Use the service mesh for cluster-wide network security, and disable Dapr's mTLS (`daprsystem` config: `mtls.enabled: false`). Or use Dapr mTLS only and disable the service mesh's traffic interception for Dapr-annotated pods.
 
@@ -527,5 +527,5 @@ Configure `deadLetterTopic` and a bounded `maxRetries` exponential backoff polic
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/): every in-depth article I have published on this topic.

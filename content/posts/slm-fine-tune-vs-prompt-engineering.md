@@ -3,7 +3,7 @@ title: "Prompt Engineering vs Fine-Tuning vs RAG: Practical Decision Guide"
 slug: "slm-fine-tune-vs-prompt-engineering"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 aliases:
   - /posts/prompt-engineering-vs-fine-tuning-benchmark/
@@ -68,7 +68,7 @@ Run your prompt against 200 adversarial and edge-case inputs before committing. 
 
 ## RAG vs Fine-Tuning: Knowledge Retrieval vs Behavior Change
 
-Use **RAG** when the gap is **what the model needs to know**—especially when facts change weekly:
+Use **RAG** when the gap is **what the model needs to know**, especially when facts change weekly:
 
 * Product docs, pricing rules, and compliance policies.
 * Customer account state, order history, and tickets.
@@ -446,15 +446,15 @@ Below ~1,000 requests/day, cloud APIs are cheaper because fixed GPU costs domina
 
 ## Related Reading
 
-- [Production Agentic AI Swarm: OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/) — routing between local SLMs and frontier models.
-- [Autonomous Hybrid-AI Pipeline](/posts/architecting-an-autonomous-hybrid-ai-content-pipeline/) — hybrid local/cloud orchestration in production.
-- [GraphRAG vs Naive RAG: Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/) — deeper look at the RAG side of this decision matrix.
-- [Production AI APIs: OAuth 2.1, Rate Limiting & Prompt Versioning](/posts/production-ai-apis-oauth-versioning-meta-predictions/) — prompt versioning and spend gates.
-- [SLM Playbook Series](/series/slm-playbook/) — end-to-end LoRA, QLoRA, DPO, and vLLM deployment walkthroughs.
+- [Production Agentic AI Swarm: OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/): routing between local SLMs and frontier models.
+- [Autonomous Hybrid-AI Pipeline](/posts/architecting-an-autonomous-hybrid-ai-content-pipeline/): hybrid local/cloud orchestration in production.
+- [GraphRAG vs Naive RAG: Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/): deeper look at the RAG side of this decision matrix.
+- [Production AI APIs: OAuth 2.1, Rate Limiting & Prompt Versioning](/posts/production-ai-apis-oauth-versioning-meta-predictions/): prompt versioning and spend gates.
+- [SLM Playbook Series](/series/slm-playbook/): end-to-end LoRA, QLoRA, DPO, and vLLM deployment walkthroughs.
 
 {{< author-cta >}}
 
 ## Explore by Category
 
-- [AI](/categories/ai/) — LLM serving, distillation, and agent systems.
-- [Engineering](/categories/engineering/) — backend runtime, benchmarks, and cost engineering.
+- [AI](/categories/ai/): LLM serving, distillation, and agent systems.
+- [Engineering](/categories/engineering/): backend runtime, benchmarks, and cost engineering.

@@ -4,7 +4,7 @@ slug: "agentic-ecommerce-search-golang-vector-databases"
 description: "Build low-latency hybrid e-commerce search with Go, Qdrant gRPC, BM25 + RRF fusion, Redis semantic caching, and real-time PostgreSQL inventory checks."
 author: "Lê Tuấn Anh"
 date: "2026-05-10T14:30:00+07:00"
-lastmod: "2026-12-30T17:30:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 ShowToc: true
 TocOpen: true
@@ -543,14 +543,14 @@ Never allow the model to emit raw SQL or database filters. Expose strictly typed
 
 ## Related Reading
 
-- [Agentic E-Commerce Search Series](/series/agentic-ecommerce-search/) — 6-part build walkthrough from ingestion to critique loops.
-- [21-Service E-Commerce DDD Architecture](/posts/architecting-21-service-ecommerce-golang-ddd/) — bounded contexts for catalog, search, and inventory.
-- [Go Microservices Architecture Hub](/posts/go-microservices/) — concurrency, gRPC pooling, and resilience patterns.
-- [Custom Golang Vector Database Engine with HNSW](/posts/building-custom-golang-vector-database-engine-hnsw/) — internals of HNSW traversal and SIMD distance math.
-- [GraphRAG vs Naive RAG Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/) — when graph traversal beats flat vector retrieval.
-- [Go MCP Server Production Guide](/posts/go-mcp-server-development-production-guide/) — exposing search tools cleanly over MCP.
+- [Agentic E-Commerce Search Series](/series/agentic-ecommerce-search/): 6-part build walkthrough from ingestion to critique loops.
+- [21-Service E-Commerce DDD Architecture](/posts/architecting-21-service-ecommerce-golang-ddd/): bounded contexts for catalog, search, and inventory.
+- [Go Microservices Architecture Hub](/posts/go-microservices/): concurrency, gRPC pooling, and resilience patterns.
+- [Custom Golang Vector Database Engine with HNSW](/posts/building-custom-golang-vector-database-engine-hnsw/): internals of HNSW traversal and SIMD distance math.
+- [GraphRAG vs Naive RAG Enterprise Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/): when graph traversal beats flat vector retrieval.
+- [Go MCP Server Production Guide](/posts/go-mcp-server-development-production-guide/): exposing search tools cleanly over MCP.
 
 ## Explore by Category
 
-- [Engineering](/categories/engineering/) — backend architecture and search performance guides.
-- [AI](/categories/ai/) — retrieval, embeddings, and agentic systems.
+- [Engineering](/categories/engineering/): backend architecture and search performance guides.
+- [AI](/categories/ai/): retrieval, embeddings, and agentic systems.

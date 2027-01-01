@@ -3,7 +3,7 @@ title: "Golang Modular Monolith: The Anti-Microservices Guide"
 slug: "microservices-delusion-why-golang-modular-monolith-is-the-destination"
 author: "Lê Tuấn Anh"
 date: "2026-08-13T22:10:00+07:00"
-lastmod: "2026-12-30T18:40:00+07:00"
+lastmod: "2027-01-01T16:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -17,6 +17,10 @@ tags:
 description: "Why teams move back to Go modular monoliths: kill network latency tax, cut AWS costs 70%, enforce domain boundaries, transactional outboxes."
 ShowToc: true
 TocOpen: true
+cover:
+  image: "/images/posts/modular-monolith-architecture.jpg"
+  alt: "Golang Modular Monolith architecture compared to microservices"
+  relative: false
 series: ["Architectural Anti-Patterns"]
 canonicalURL: "https://tanhdev.com/posts/microservices-delusion-why-golang-modular-monolith-is-the-destination/"
 ---
@@ -425,7 +429,7 @@ By persisting the outbox event in the same transaction as the business entity, y
 
 Conway's Law states: *"Organizations which design systems are constrained to produce designs which are copies of the communication structures of these organizations."*
 
-Microservices solve an **organizational problem**, not a technical one. Slicing your code into 50 services does not make it faster—it makes it distributed and slower. You should extract a module into an independent service if and only if it satisfies the **Extraction Formula**:
+Microservices solve an **organizational problem**, not a technical one. Slicing your code into 50 services does not make it faster; it makes it distributed and slower. You should extract a module into an independent service if and only if it satisfies the **Extraction Formula**:
 
 $$\text{Extraction Score} = \frac{\Delta \text{Organizational Autonomy} + \Delta \text{Hardware Specialization}}{\text{Network Latency Cost} + \text{Operational Overhead} + \text{Saga Complexity}}$$
 
@@ -472,7 +476,7 @@ spikes (>800ms) on API checkout requests during peak video uploads.
 
 ## 8. Benchmark Comparison: Go Modular Monolith vs. Microservices vs. Wasm
 
-The figures below illustrate an internal e-commerce checkout workload at 20,000 RPS on AWS — actual ratios vary by payload shape, database I/O, and mesh configuration. Teams evaluating lightweight isolation without full container fleets can also consider SpinKube WebAssembly components (~5 MB per component, < 1 ms cold start):
+The figures below illustrate an internal e-commerce checkout workload at 20,000 RPS on AWS. Actual ratios vary by payload shape, database I/O, and mesh configuration. Teams evaluating lightweight isolation without full container fleets can also consider SpinKube WebAssembly components (~5 MB per component, < 1 ms cold start):
 
 | Architecture Metric | Go Modular Monolith (3× c6i.2xlarge) | Microservices Fleet (8 Services, 24 EKS Pods) | Impact of Modular Monolith |
 | :--- | :--- | :--- | :--- |
@@ -515,13 +519,13 @@ A modular monolith is not a temporary shortcut. For most backend engineering tea
 
 ## Related Reading
 
-- [Go Microservices Architecture Hub](/posts/go-microservices/) — complete guide for when service extraction is genuinely justified.
-- [Building Event-Driven Microservices with NATS & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/) — decoupling module events cleanly without heavy Kafka brokers.
-- [Real-Time Inventory: Kafka, CDC & Redis for E-Commerce](/posts/real-time-inventory-ecommerce-architecture/) — handling distributed stock mutations at scale.
-- [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/) — handling multi-service financial ledgers.
-- [Shopee Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/) — edge rate limiting and concurrency control.
-- [Microservices to Monolith Migration Playbook](/series/modular-monolith-architecture/part-6-migration-playbook/) — concrete step-by-step consolidation playbook for over-sharded teams.
-- [Go 1.24 Zero-Alloc & GC Tuning Guide](/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/) — trimming pod RAM and tail latency inside consolidated Go binaries.
+- [Go Microservices Architecture Hub](/posts/go-microservices/): complete guide for when service extraction is genuinely justified.
+- [Building Event-Driven Microservices with NATS & CQRS](/posts/building-high-throughput-event-driven-microservices-go-nats-jetstream-cqrs/): decoupling module events cleanly without heavy Kafka brokers.
+- [Real-Time Inventory: Kafka, CDC & Redis for E-Commerce](/posts/real-time-inventory-ecommerce-architecture/): handling distributed stock mutations at scale.
+- [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/): handling multi-service financial ledgers.
+- [Shopee Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/): edge rate limiting and concurrency control.
+- [Microservices to Monolith Migration Playbook](/series/modular-monolith-architecture/migration-playbook-microservices-to-modular-monolith/): concrete step-by-step consolidation playbook for over-sharded teams.
+- [Go 1.24 Zero-Alloc & GC Tuning Guide](/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/): trimming pod RAM and tail latency inside consolidated Go binaries.
 
 *Read more about the author's production migrations on [Lê Tuấn Anh's Profile](/about/).*
 
