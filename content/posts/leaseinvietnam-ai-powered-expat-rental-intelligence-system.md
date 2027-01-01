@@ -3,7 +3,7 @@ title: "LeaseInVietnam: AI-Powered Expat Rental & B2B Lead Engine"
 slug: "leaseinvietnam-ai-powered-expat-rental-intelligence-system"
 author: "Lê Tuấn Anh"
 date: "2026-04-24T10:00:00+07:00"
-lastmod: "2026-12-19T09:50:00+07:00"
+lastmod: "2027-01-01T14:00:00+07:00"
 draft: false
 mermaid: true
 categories: ["AI", "Engineering"]
@@ -26,36 +26,38 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/leaseinvietnam-ai-powered-expat-rental-intelligence-system/"
 ---
 
-**Answer-first:** LeaseInVietnam is a two-node autonomous rental intelligence pipeline combining deterministic Go extraction (`goquery`), local Gemma-4 classification, four-layer anti-hallucination verification, and structured MDX generation to turn expat housing guides into a commission-based B2B lead funnel.
+> **Answer-first:** LeaseInVietnam is a two-node autonomous rental intelligence pipeline built with Go (`goquery`) deterministic extraction, local Gemma-4 classification, four-layer anti-hallucination verification, and structured MDX generation. By separating the Ingestion Node from the Editorial Node over a typed HTTP boundary, it turns verified expat housing guides for Southern Vietnam into a commission-based B2B lead funnel.
+
+> **Prerequisite:** Familiarity with Go 1.25+, PostgreSQL schemas, basic HTML/JSON-LD scraping, local LLM serving (Ollama), and GitOps deployment on Cloudflare Pages.
 
 Most AI content projects are built around one question: how do I publish more? LeaseInVietnam is built around a different question: how do I make every published piece convert?
 
-The system is an autonomous relocation hub targeting expats and digital nomads renting in Southern Vietnam — Ho Chi Minh City, Nha Trang, Phú Quốc. It produces content in American English, publishes daily via GitOps, and routes every reader interaction toward a B2B lead funnel that pays commission on moving services, cleaning bookings, furniture rentals, and legal consultations.
+The system is an autonomous relocation hub targeting expats and digital nomads renting in Southern Vietnam (Ho Chi Minh City, Nha Trang, and Phú Quốc). It produces content in American English, publishes daily via GitOps, and routes every reader interaction toward a B2B lead funnel that pays commission on moving services, cleaning bookings, furniture rentals, and legal consultations.
 
-The engineering constraint that makes this work is non-negotiable: **no fact reaches the website unless it has a traceable evidence chain back to a real DOM element or API response.** A hallucinated rental price or a fabricated legal claim doesn't just hurt SEO — it destroys the trust that makes the lead funnel valuable.
+The engineering constraint that makes this work is non-negotiable: **no fact reaches the website unless it has a traceable evidence chain back to a real DOM element or API response.** A hallucinated rental price or a fabricated legal claim hurts more than SEO; it destroys the trust that makes the lead funnel valuable.
 
 ## 1. The Business Model: Traffic as a Lead Funnel, Not an Ad Inventory
 
 The revenue model is deliberately not AdSense. Expats renting in Vietnam have a predictable sequence of needs after signing a lease:
 
-1. **Moving services** — they need a truck and English-speaking movers
-2. **Cleaning / maid services** — weekly cleaning for unfurnished or furnished units
-3. **Furniture rental** — many expats rent unfurnished to save on rent, then need furniture
-4. **Legal and visa consultation** — TRC renewals, police registration, lease contract review
+1. **Moving services:** a truck and English-speaking movers
+2. **Cleaning / maid services:** weekly cleaning for unfurnished or furnished units
+3. **Furniture rental:** many expats rent unfurnished to save on rent, then need furniture
+4. **Legal and visa consultation:** TRC renewals, police registration, lease contract review
 
 Each of these is a B2B lead worth real money. Moving commissions run 10-15% per booking. A single furniture fit-out referral for a landlord converting a townhouse into a café or hostel can be worth thousands of dollars in commission.
 
-The mechanism is simple: when an expat fills out a CTA form on the site, a webhook fires to n8n on the Editorial Node, which routes the lead to the relevant B2B partner via Telegram in real time. The partner gets a warm lead with context — what the expat needs, which district, what timeline. The system logs the referral for end-of-month commission reconciliation.
+The mechanism is straightforward: when an expat fills out a CTA form on the site, a webhook fires to n8n on the Editorial Node, which routes the lead to the relevant B2B partner via Telegram in real time. The partner gets a warm lead with context (what the expat needs, which district, what timeline). The system logs the referral for end-of-month commission reconciliation.
 
 ```mermaid
 flowchart LR
     A["Expat reads article"] --> B["Fills CTA form"]
-    B --> C["Webhook → n8n"]
+    B --> C["Webhook -> n8n"]
     C --> D{"Lead type?"}
-    D -->|"Moving"| E["Telegram → Vietnam Moving"]
-    D -->|"Cleaning"| F["Telegram → bTaskee / JupViec"]
-    D -->|"Furniture"| G["Telegram → Furniture partner"]
-    D -->|"Legal"| H["Telegram → Visa consultant"]
+    D -->|"Moving"| E["Telegram -> Vietnam Moving"]
+    D -->|"Cleaning"| F["Telegram -> bTaskee / JupViec"]
+    D -->|"Furniture"| G["Telegram -> Furniture partner"]
+    D -->|"Legal"| H["Telegram -> Visa consultant"]
     E & F & G & H --> I["Commission logged"]
 ```
 
@@ -63,16 +65,16 @@ The CTA injection is not manual. GPT-5.2 reads the article's data tags and injec
 
 ## 2. The Scam Warning Feature: Trust as a Competitive Moat
 
-Expats renting in Vietnam have one dominant anxiety: being scammed. Fake listings, bait-and-switch prices, deposit theft, landlords who refuse to register tenants with the police. This anxiety is the reason they search in English rather than using Vietnamese platforms directly.
+Expats renting in Vietnam have one dominant anxiety: being scammed. Fake listings, bait-and-switch prices, deposit theft, and landlords who refuse to register tenants with the police are common concerns. That anxiety is the reason expats search in English rather than using Vietnamese platforms directly.
 
-The system turns this anxiety into a trust signal. The AI Extractor is programmed to detect scam indicators during data collection:
+The system turns this anxiety into a trust signal. The AI Extractor detects scam indicators during data collection:
 
 - Price significantly below market for the area and property type
 - Listing demands deposit payment before viewing
 - No verifiable address or building name
 - Source domain is Tier C (forum, unverified social post) with no corroborating evidence
 
-When these signals are detected, the article automatically renders a `<ScamWarning />` component — a red-bordered alert block that explains the specific risk pattern and what to verify before proceeding.
+When these signals appear, the article automatically renders a `<ScamWarning />` component: a red-bordered alert block explaining the specific risk pattern and what to verify before proceeding.
 
 ```mdx
 <ScamWarning title="Deposit Risk Detected">
@@ -82,7 +84,7 @@ When these signals are detected, the article automatically renders a `<ScamWarni
 </ScamWarning>
 ```
 
-No Vietnamese real estate portal does this. No expat blog does this at scale. The automated scam detection layer is what makes LeaseInVietnam a trust portal rather than just another listing aggregator — and trust is what makes the B2B lead funnel work.
+No Vietnamese real estate portal does this, and no expat blog runs it systematically. The automated scam detection layer makes LeaseInVietnam a trust portal rather than just another listing aggregator, and that trust powers the B2B lead funnel.
 
 ```mermaid
 flowchart TD
@@ -104,12 +106,12 @@ flowchart TD
 
 ## 3. The Architecture: Eight Stages, Two Nodes, One Rule
 
-The system architecture diagram below illustrates how control signals, API boundaries, background workers, and data pipelines interact across the **Ingestion Node** (Data Plane) and **Editorial Node** (Control Plane):
+The architecture diagram below shows how control signals, API boundaries, background workers, and data pipelines interact across the **Ingestion Node** (Data Plane) and **Editorial Node** (Control Plane):
 
 ```mermaid
 flowchart TD
-    A["External Sources"] --> B["Ingestion Node — Spider / Discovery"]
-    B --> C["Editorial Node — Dedup + Raw Storage"]
+    A["External Sources"] --> B["Ingestion Node: Spider / Discovery"]
+    B --> C["Editorial Node: Dedup + Raw Storage"]
     C --> D["Stage A: Intake / Normalize"]
     D --> E["Stage B: Gemma Classifier"]
     E -->|"Reject"| X["Archive"]
@@ -119,33 +121,33 @@ flowchart TD
     H --> I["Stage F: Gemma Reviewer"]
     I -->|"Auto-approve"| J["Publish Orchestrator"]
     I -->|"Needs review"| R["Review Branch / PR"]
-    J --> K["Git Repo → Astro Build → Cloudflare Pages"]
+    J --> K["Git Repo -> Astro Build -> Cloudflare Pages"]
 ```
 
-**Ingestion Node** crawls sources, normalizes URLs, deduplicates locally, fetches HTML, and runs Gemma4:e4b for classification and extraction. It never writes an article. It never touches Git. Its output is clean JSONL bundles shipped to the Editorial Node via a typed internal API.
+**Ingestion Node** crawls sources, normalizes URLs, deduplicates locally, fetches HTML, and runs Gemma4:e4b for classification and extraction. It never writes an article and never touches Git. Its output is clean JSONL bundles shipped to the Editorial Node via a typed internal API.
 
 **Editorial Node** owns PostgreSQL, runs the internal API, manages content queues, calls the cloud LLM for article synthesis, validates MDX output, and triggers Cloudflare Pages builds via GitOps.
 
 ### The Edge Worker Architecture
 
-The Ingestion Node also exposes a secure Edge API Gateway that allows external workers — laptops, personal machines — to contribute crawling capacity when available. This reduces infrastructure costs by approximately 80% during peak crawl periods. The key design decision: **the Ingestion Node always maintains its own internal workers**, so the system runs autonomously even when no external machines are connected. External workers are acceleration, not dependency.
+The Ingestion Node also exposes a secure Edge API Gateway that lets external workers (laptops or personal machines) contribute crawling capacity when available. This reduces infrastructure costs by roughly 80% during peak crawl periods. The key design rule: **the Ingestion Node always maintains its own internal workers**, so the system runs autonomously even when no external machines are connected. External workers provide acceleration, not dependency.
 
 ## 4. The Anti-Hallucination Pipeline
 
-Every field that ends up in a published article passes through four verification layers. This is not optional — it is the architectural foundation that makes the trust portal claim credible.
+Every field that ends up in a published article passes through four verification layers. This is the architectural foundation that makes the trust portal claim credible.
 
 ### Layer 1: Deterministic Extraction
 
 The extractor is a Go service that loads a YAML selector profile for each domain and extracts fields using a strict priority cascade:
 
-1. **Embedded structured data** — JSON-LD, inline script state, API responses (confidence: 0.94-0.98)
-2. **DOM selectors** — CSS selectors against the parsed HTML tree (confidence: 0.85-0.95)
-3. **Regex on cleaned text** — for price, area, bedroom count patterns (confidence: 0.70-0.85)
-4. **Drop** — if none of the above produce evidence, the field does not exist
+1. **Embedded structured data:** JSON-LD, inline script state, API responses (confidence: 0.94-0.98)
+2. **DOM selectors:** CSS selectors against the parsed HTML tree (confidence: 0.85-0.95)
+3. **Regex on cleaned text:** for price, area, and bedroom count patterns (confidence: 0.70-0.85)
+4. **Drop:** if none of the above produce evidence, the field does not exist
 
 ```go
 func (e *Extractor) ExtractField(doc *goquery.Document, rule FieldRule) ExtractedField {
-    // 1. Try JSON-LD first — most reliable
+    // 1. Try JSON-LD first (highest reliability)
     if rule.JSONLDPath != "" {
         if val, ok := e.extractFromJSONLD(doc, rule.JSONLDPath); ok {
             return ExtractedField{Value: strings.TrimSpace(val), Method: "jsonld", Confidence: 0.94}
@@ -171,7 +173,7 @@ func (e *Extractor) ExtractField(doc *goquery.Document, rule FieldRule) Extracte
 
 The verifier runs hard rules (instant reject), soft rules (confidence penalty), and cross-field consistency checks.
 
-Hard rejects include: missing `source_url`, critical field with no `raw_text` or `evidence_snippet`, `source_method` is `llm_guess`, price is negative, location contradicts the geo-fence.
+Hard rejects include missing `source_url`, critical field with no `raw_text` or `evidence_snippet`, `source_method` equal to `llm_guess`, negative price, or location contradicting the geo-fence.
 
 The output is a typed verdict per field and per record:
 
@@ -187,11 +189,11 @@ The output is a typed verdict per field and per record:
 }
 ```
 
-Records below 0.80 confidence go to quarantine. Domain trust tiers enforce the distinction: a Tier A listing site can produce a verified price fact; a Tier C Reddit comment can produce a risk signal but not a hard fact.
+Records below 0.80 confidence go to quarantine. Domain trust tiers enforce the distinction: a Tier A listing site can produce a verified price fact, while a Tier C Reddit comment can produce a risk signal but not a hard fact.
 
 ### Layer 3: Gemma4 Enrichment (Local, Zero Token Cost)
 
-Gemma4:e4b runs locally on the Ingestion Node via Ollama. Its job is narrow: classify the category tag, detect sub-location, summarize clean text in 2-3 sentences, infer risk level from evidence bullets. It receives only `verified_fields`, `clean_text`, and `evidence[]`. It cannot see raw HTML. It cannot hallucinate what it cannot see.
+Gemma4:e4b runs locally on the Ingestion Node via Ollama. Its job is narrow: classify the category tag, detect sub-location, summarize clean text in 2-3 sentences, and infer risk level from evidence bullets. It receives only `verified_fields`, `clean_text`, and `evidence[]`. It cannot see raw HTML, and it cannot hallucinate what it cannot see.
 
 ### Layer 4: Bundle Handoff via Internal API
 
@@ -212,7 +214,7 @@ CREATE TABLE IF NOT EXISTS property_facts (
 );
 ```
 
-```
+```text
 POST /internal/api/v1/bundles
 Authorization: Bearer <internal-token>
 Idempotency-Key: bundle_20260424_hcmc_001
@@ -220,7 +222,7 @@ Idempotency-Key: bundle_20260424_hcmc_001
 
 ## 5. The Selector Profile System
 
-The system has 11 domain-specific YAML profiles covering `batdongsan.com.vn`, `chotot.com`, `nhatot.com`, Reddit threads, Google Maps reviews, official legal pages, and expat blog guides. Below is an example listing extraction profile for `batdongsan.com.vn`:
+The system maintains 11 domain-specific YAML profiles covering `batdongsan.com.vn`, `chotot.com`, `nhatot.com`, Reddit threads, Google Maps reviews, official legal pages, and expat blog guides. Below is an example listing extraction profile for `batdongsan.com.vn`:
 
 ```yaml
 profile_id: "batdongsan_listing_detail_v1"
@@ -241,35 +243,35 @@ field_rules:
     base_confidence: 0.88
 ```
 
-When a domain has no profile, the extractor falls back to generic JSON-LD and meta extraction with a confidence cap of 0.75. Selector drift — when a site redesigns and breaks existing selectors — is detected through pass rate monitoring and triggers a profile update workflow.
+When a domain has no profile, the extractor falls back to generic JSON-LD and meta extraction with a confidence cap of 0.75. Selector drift (when a site redesigns and breaks existing selectors) is detected through pass-rate monitoring and triggers a profile update workflow.
 
 ## 6. The Editorial Engine: LLM as Layout Engineer
 
 Once verified bundles arrive at the Editorial Node, PostgreSQL tracks all state transitions. The router classifies bundles into two content types:
 
-- **Radar articles** — same category tag and location, triggers at 5 items, 600-1200 words, single CTA
-- **Guide articles** — multiple category tags for the same sub-location, triggers at 15 items with ≥3 distinct tags, deep-dive format
+- **Radar articles:** same category tag and location, triggers at 5 items, 600-1200 words, single CTA
+- **Guide articles:** multiple category tags for the same sub-location, triggers at 15 items with >= 3 distinct tags, structured deep-dive format
 
-The writer prompt does not ask GPT-5.2 to "write about Thao Dien." It gives it a structured JSONL payload and a rigid MDX output contract:
+The writer prompt does not ask GPT-5.2 to "write about Thao Dien." It supplies a structured JSONL payload and a rigid MDX output contract:
 
-- `[PRICE]` + `[INFRASTRUCTURE]` → executive summary frontmatter
-- `[DRAMA]` + `[ENVIRONMENT]` → `<ScamWarning>` or `<RedFlags>` component
-- `[LIFESTYLE_FOOD]` + `[LIFESTYLE_WELLNESS]` → `<NeighborhoodGrid>` component
-- `[SERVICE_GAP]` → contextually appropriate `<CallToAction>` component
+- `[PRICE]` + `[INFRASTRUCTURE]` maps to executive summary frontmatter
+- `[DRAMA]` + `[ENVIRONMENT]` maps to `<ScamWarning>` or `<RedFlags>` component
+- `[LIFESTYLE_FOOD]` + `[LIFESTYLE_WELLNESS]` maps to `<NeighborhoodGrid>` component
+- `[SERVICE_GAP]` maps to contextually appropriate `<CallToAction>` component
 
-The model acts as a layout engineer, not a creative writer. The output is deterministic enough to validate programmatically before it touches Git.
+The model acts as a layout engineer rather than a creative writer. Output stays deterministic enough to validate programmatically before it touches Git.
 
 ## 7. Dual-Mode Operation
 
 The system supports two content production modes:
 
-**Auto mode** runs on a daily cron. The system maintains a list of core keywords — *"Thao Dien apartment price"*, *"Nha Trang nomad hub"*, *"District 7 expat living"* — and autonomously crawls, extracts, and publishes market updates and area guides without human intervention.
+**Auto mode** runs on a daily cron. The system maintains a list of core keywords ("Thao Dien apartment price", "Nha Trang nomad hub", "District 7 expat living") and autonomously crawls, extracts, and publishes market updates and area guides without human intervention.
 
-**Manual mode via Telegram** handles breaking trends and niche requests. An admin sends a single keyword to the Telegram bot. The bot triggers the full pipeline — search, extract, verify, write, review, publish — and the article is live within minutes. This is the mechanism for responding to a viral Reddit thread about a scam, a sudden visa regulation change, or a new expat community forming in a new district.
+**Manual mode via Telegram** handles breaking trends and niche requests. An admin sends a single keyword to the Telegram bot. The bot triggers the full pipeline (search, extract, verify, write, review, publish), and the article is live within minutes. This responds quickly to viral Reddit scam threads, sudden visa regulation updates, or emerging expat neighborhoods.
 
 ## 8. Content Strategy: Four Buckets, One Conversion Goal
 
-Every piece of content is designed to convert toward one of the B2B lead categories:
+Every piece of content targets one of the B2B lead categories:
 
 | Content Bucket | Example | CTA Injected |
 |---|---|---|
@@ -278,11 +280,11 @@ Every piece of content is designed to convert toward one of the B2B lead categor
 | Market Updates | "Thao Dien rental prices, April 2026" | Moving service |
 | Practical Living | "How to set up utilities in HCMC" | Cleaning / maintenance service |
 
-The Area Guides bucket is the MVP focus — evergreen content, strong SEO, no time sensitivity, ideal for testing the full 8-stage pipeline before expanding to time-sensitive market updates.
+The Area Guides bucket is the MVP focus: evergreen content, strong SEO, low time sensitivity, and ideal for validating the full 8-stage pipeline before expanding into time-sensitive market updates.
 
-## 9. Distributed Market Intelligence & Ingestion Swarm
+## 9. Distributed Market Intelligence and Ingestion Swarm
 
-Data collection runs 10 specialized ingestion workers, each geo-fenced to Southern Vietnam (Nha Trang → Phú Quốc):
+Data collection runs 10 specialized ingestion workers, each geo-fenced to Southern Vietnam (Nha Trang to Phú Quốc):
 
 | Agent / Ingestion Worker | Data Collected | Tag |
 |---|---|---|
@@ -310,23 +312,23 @@ The geo-fence is enforced at both the system prompt level and the verifier level
 
 ## 10. Roadmap
 
-**Phase 1 — MVP:** Area Guides for HCMC (Thao Dien, District 7). Evergreen content, strong SEO, no time sensitivity. Goal: validate the full 8-stage pipeline end-to-end and establish the first B2B partner relationships.
+**Phase 1 (MVP):** Area Guides for HCMC (Thao Dien, District 7). Evergreen content with strong SEO and low time sensitivity, validating the 8-stage pipeline end-to-end and onboarding the first B2B partners.
 
-**Phase 2 — Coastal expansion:** Nha Trang and Phú Quốc. Deep B2B partner integration with automated commission reconciliation via Telegram SLA bot. Market Updates and Practical Living content buckets activated.
+**Phase 2 (Coastal expansion):** Nha Trang and Phú Quốc, deeper B2B partner integration with automated commission reconciliation via Telegram SLA bot, and activation of Market Updates and Practical Living buckets.
 
-**Phase 3 — Platform scale:** Short-term rental coverage (Airbnb-adjacent), real-time price tracking, and expansion to northern Vietnam (Hanoi, Hai Phong) once the southern pipeline is stable.
+**Phase 3 (Platform scale):** Short-term rental coverage, real-time price tracking, and expansion to northern Vietnam (Hanoi, Hai Phong) once the southern pipeline stabilizes.
 
 ## 11. Lessons Learned
 
-**The trust portal is the product, not the content.** The scam warning feature, the evidence-backed prices, the verified legal information — these are what make the B2B lead funnel work. Expats pay attention to a source that tells them when something looks wrong, not just when something looks good.
+**The trust portal is the product, not the content.** The scam warning feature, evidence-backed prices, and verified legal guidance make the B2B lead funnel work. Expats trust a source that warns them when something looks wrong, not only when a listing looks attractive.
 
-**Separate the data plane from the editorial plane at the network level.** Not just in code — at the HTTP boundary. This forces a contract and prevents the two concerns from bleeding into each other as the system scales.
+**Separate the data plane from the editorial plane at the network level.** Enforcing separation at the HTTP boundary creates an explicit contract and prevents scraping concerns from leaking into editorial publishing logic as the system grows.
 
-**Confidence scores are more useful than binary pass/fail.** A field with 0.72 confidence from a regex match on a noisy domain is different from a field with 0.94 confidence from a JSON-LD parse on a structured listing site. Preserving that signal lets the writer and validator make smarter decisions downstream.
+**Confidence scores beat binary pass/fail.** A 0.72-confidence regex match on a noisy domain behaves differently from a 0.94-confidence JSON-LD parse on a structured listing site. Keeping that score intact lets downstream verification and layout stages make safer decisions.
 
-**LLMs are excellent layout engineers when given structured input.** GPT-5.2's output quality improved dramatically when the prompt stopped asking it to "write about X" and started giving it a typed JSONL payload with a rigid MDX output contract. Less creative freedom, more reliable output.
+**LLMs excel as layout engineers with structured inputs.** Output quality improved sharply once prompts stopped asking the model to "write about X" and started feeding a typed JSONL payload with a rigid MDX component contract.
 
-**Quarantine is a feature, not a failure state.** Every quarantined record is a data point about selector drift, domain changes, or edge cases in the extraction logic. A healthy quarantine queue is how the system improves over time without human intervention.
+**Quarantine is a feature, not a failure state.** Every quarantined record signals selector drift, domain redesigns, or extraction edge cases. Monitoring quarantine rates keeps the pipeline self-correcting without constant manual audits.
 
 ---
 
@@ -335,22 +337,29 @@ The geo-fence is enforced at both the system prompt level and the verifier level
 ---
 
 **Continue Reading:**
-- [Astro on Cloudflare: Full-Stack Edge Architecture](/posts/deploying-astro-on-cloudflare-full-stack-edge-architecture/) — the Cloudflare + Astro stack powering the LeaseInVietnam frontend.
+- [Astro on Cloudflare: Full-Stack Edge Architecture](/posts/deploying-astro-on-cloudflare-full-stack-edge-architecture/) — the Cloudflare and Astro stack powering the LeaseInVietnam frontend.
 - [Production Agentic AI Swarm: OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/) — deploying the autonomous agent infrastructure that drives this pipeline.
-- [Architecting an Autonomous Hybrid AI Content Pipeline](/posts/architecting-an-autonomous-hybrid-ai-content-pipeline/) — a broader look at the AI content generation architecture this system is part of.
+- [Architecting an Autonomous Hybrid AI Content Pipeline](/posts/architecting-an-autonomous-hybrid-ai-content-pipeline/) — broader look at hybrid AI content generation pipelines.
 
 {{< author-cta >}}
 
 ## Frequently Asked Questions
 
-### How does the LeaseInVietnam system prevent AI hallucinations in published content?
-The system enforces a four-layer anti-hallucination pipeline combining deterministic extraction, hard-reject verifier rules, isolated local SLM inference, and structured MDX output contracts. If no DOM selector or JSON-LD evidence chain exists for a rental price or location, the field is quarantined rather than guessed by the generative model.
+{{< faq q="How does the LeaseInVietnam system prevent AI hallucinations in published content?" >}}
+The system enforces a four-layer anti-hallucination pipeline combining deterministic Go extraction, hard-reject verifier rules, isolated local SLM inference, and structured MDX output contracts. If no DOM selector or JSON-LD evidence chain exists for a rental price or location, the field is quarantined rather than guessed by the generative model.
+{{< /faq >}}
 
-### How does the LeaseInVietnam B2B lead funnel generate revenue?
-Reader interactions automatically trigger webhooks that route verified expat leads directly to partner Telegram channels for moving, cleaning, furniture rental, and visa services. GPT-5.2 inspects article topic tags to inject contextually relevant service CTAs, while commission logging tracks end-of-month referral payouts.
+{{< faq q="How does the LeaseInVietnam B2B lead funnel generate revenue?" >}}
+Reader interactions trigger webhooks that route verified expat leads directly to partner Telegram channels for moving, cleaning, furniture rental, and visa services. GPT-5.2 inspects article topic tags to inject contextually relevant service CTAs, while referral logging tracks end-of-month commission payouts.
+{{< /faq >}}
 
-### What is the difference between Auto mode and Manual mode in the content pipeline?
-Auto mode executes daily background jobs crawling core expat search topics and publishing verified rental market updates via GitOps. Manual mode allows administrators to trigger immediate multi-stage processing for breaking news or scam alerts by sending a single keyword command to the Telegram management bot.
+{{< faq q="What is the difference between Auto mode and Manual mode in the content pipeline?" >}}
+Auto mode executes daily background jobs crawling core expat search topics and publishing verified rental market updates via GitOps. Manual mode lets administrators trigger immediate multi-stage processing for breaking news or scam alerts by sending a single keyword command to the Telegram management bot.
+{{< /faq >}}
+
+{{< faq q="Why separate the Ingestion Node from the Editorial Node over HTTP?" >}}
+Network-level separation isolates untrusted HTML scraping and prompt-injection risks on the Ingestion Node, which holds no Git credentials or publishing secrets. The Editorial Node owns PostgreSQL, MDX validation, and Cloudflare Pages deployments, accepting only schema-validated JSONL bundles with idempotency keys.
+{{< /faq >}}
 
 ## Explore by Category
 

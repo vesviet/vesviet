@@ -44,7 +44,13 @@ route_for() {
       printf '/posts/%s/' "${slug:-$stem}"
       ;;
     radar)
-      printf '/radar/%s/' "${slug:-$stem}"
+      subpath="${relative#radar/}"
+      if [[ "$subpath" == */* ]]; then
+        month="${subpath%%/*}"
+        printf '/radar/%s/%s/' "$month" "${slug:-$stem}"
+      else
+        printf '/radar/%s/' "${slug:-$stem}"
+      fi
       ;;
     series)
       path="${relative#series/}"
@@ -53,7 +59,12 @@ route_for() {
       elif [ "$filename" = "index.md" ]; then
         path="${path%/index.md}"
       else
-        path="${path%.md}"
+        leaf="${slug:-$stem}"
+        if [[ "$path" == */* ]]; then
+          path="${path%/*}/${leaf}"
+        else
+          path="${leaf}"
+        fi
       fi
       printf '/series/%s/' "$path"
       ;;
@@ -77,6 +88,10 @@ route_for() {
     esac
     printf '## %s\n\n' "$heading"
     find "$content_root/$section" -type f -name '*.md' -print | sort | while IFS= read -r file; do
+      relative="${file#${content_root}/}"
+      if [ "$relative" = "series/_index.md" ]; then
+        continue
+      fi
       if [ "$section" != "series" ] && [ "${file##*/}" = "_index.md" ]; then
         continue
       fi

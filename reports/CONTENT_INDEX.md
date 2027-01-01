@@ -1,6 +1,6 @@
 # Vesviet Content Index (tanhdev.com)
 
-> Snapshot date: 2026-12-31 · Branch `main` · Total content files: **403** (~1,223,582 raw words)
+> Snapshot date: 2027-01-01 · Branch `main` · Total content files: **403** (~1,223,582 raw words)
 
 > Site: Hugo + PaperMod, `en` default, canonical host `https://tanhdev.com/`
 > English flagship portfolio. Regenerate this index after every batch upgrade.
@@ -9,7 +9,7 @@
 
 | Section | Files | Notes |
 |---|---|---|
-| `content/posts/` | 71 | 70 published + 1 `_index.md` (~239,076 body words); 100% 1:1 twin parity with `learn`; **47/70 (67.1%)** certified 7/7 2027 SOTA (10/10 Anchor Pillar Hubs certified) |
+| `content/posts/` | 71 | 70 published + 1 `_index.md` (~239,076 body words); 100% 1:1 twin parity with `learn`; **70/70 (100.0%)** certified 7/7 2027 SOTA (10/10 Anchor Pillar Hubs certified) |
 | `content/series/` | 252 | 25 series; 226 chapters + 25 series `_index.md` + 1 parent `_index.md` (~758,083 body words); **162/226** strict 7/7 SOTA |
 | `content/radar/` | 56 | 46 radar editions (2026-04 → 2026-12) + 9 monthly `_index.md` + 1 parent `_index.md` (~219,767 body words); **27/46** strict 7/7 SOTA (100% of 2026-09 → 2026-12) |
 | `content/categories/` | 16 | 15 categories + 1 parent `_index.md` (~4,492 body words) |
@@ -79,6 +79,8 @@ The 10 hubs from `agent-skills/overlays/vesviet-content/rules/link-topology.md` 
 
 | Date / Commit | Campaign |
 |---|---|
+| `2027-01-01` | **Wave B Complete — Batches 13–17 Legacy Standalone Posts Upgraded (23 Twin Pairs / 46 Files)**: Upgraded all 23 remaining `<7/7` standalone posts across E-Commerce/DB (B13), Geospatial/Ride-Hailing/FinTech (B14), Cloud Native/K8s/Tracing (B15), AI Engineering/Web Frontier (B16), and Reference/Case Study/Ecosystem (B17) to strict **7/7 Twin SOTA**, bringing standalone compliance from **47/70 (67.1%)** to **70/70 (100.0%)** (`twin-certified=70/70`, 0 remaining `<7/7` posts). Independent sign-offs: `@voice-reviewer-en` (**A=22, B=1, C=0, D=0**, 0 blockers), `@voice-reviewer-vi` (**A=20, B=3, C=0, D=0**, 0 blockers), `@tech-auditor` (**46/46 PASS**, CRLF→LF normalized, 0 blocking defects). Editorial disposition: **`editorial_approved`** (separate from user release/commit authorization). |
+| `2027-01-01` | **Wave 0 + Wave A1 — Navigation/llms.txt Fixes & Anti-AI / Technical Cleanup (5 Twin Pairs / 10 Files)**: Fixed `scripts/generate-llms-txt.sh` (skipped root `series/_index.md` eliminating `/series//`, nested `/radar/YYYY-MM/<slug>/` eliminating 22 flat broken URLs, respected frontmatter `slug:` for series chapters) and regenerated `static/llms.txt` (54,169 B, 70/70 posts, 0 broken `/radar/`, 0 `/series//`, 0 `learn.tanhdev.com` refs) + `static/llms-full.txt`; backfilled `content/reading-map.md` to **70/70** (+5 posts, Answer-First 56w, `lastmod: 2027-01-01`). Completed Wave A1 editorial & technical cleanup across `zero-trust-service-mesh-security-spiffe-spire-istio-golang.md`, `building-custom-golang-vector-database-engine-hnsw.md`, `building-custom-kubernetes-operators-ebpf-golang-cilium.md`, `architecting-enterprise-agent-skills-pack-a2a-context-engineering.md`, and `deploying-astro-on-cloudflare-full-stack-edge-architecture.md` (removed `Anchor Pillar` / `8× BLUF:` / hype leaks, replaced ASCII box-art with Mermaid/tables, replaced `Section N:` & duplicate headings, lowered `deploying-astro` em-dash density `11.97→0.77/1k`, normalized `cilium` `author` to `"Lê Tuấn Anh"` & refreshed K8s 1.32+ / Go 1.25+, synced `hnsw` cover to unique SHA-256 `84b1f16714b05adc`, all 5/5 **Grade A** & **7/7 Gates**). |
 | `2026-12-31` | **Hardened & Re-Indexed — B2B E-Commerce Operating Models (Vietnam vs. Global)**: Updated `posts/b2b-ecommerce-operating-models-vietnam-vs-global.md` (42.38 KB, 5,521 body words, Answer-first 51w, 3 Mermaid flowcharts, 5 FAQs, 3 `gofmt`-validated Go 1.25+ invariants) with live-verified Decree 70/2025, Circular 32/2025, and Decree 117/2025 references (`vanban.chinhphu.vn` + KPMG PDF + Vietnam Briefing + EY Global), bespoke `1376x768` dark isometric cover (`b2b-ecommerce-operating-models-vietnam-vs-global-cover.jpg`), tenant-scoped `b2b_credit_reservations` PK + `status` lifecycle (`RESERVED`→`INVOICED`/`RELEASED`), overflow-safe `StockSnapshot` validation, site-wide `FAQPage` entity unescaping, `TechArticle` `#organization` publisher + dynamic cover dimensions, and refreshed `static/llms.txt` + `static/llms-full.txt`. Standalone compliance: **47/70 (67.1%)**. |
 | `2026-12-30` | **Batch 11 Standalone Posts Upgrade & Editorial Cleanup (5 Twin Pairs / 10 Files)**: Upgraded `goroutine-leak-detection-production-golang.md`, `modern-golang-123-124-high-performance-zero-alloc-gc-tuning.md`, `go-126-green-tea-gc-cgo-performance-guide.md`, `high-throughput-go-framework-benchmarks-gin-fiber-kratos.md`, and `golang-grpc-microservices-production-guide.md` to strict **7/7 Twin SOTA** (aligned with Go 1.25–1.27 runtime/GC/UUIDv7/`govulncheck@v1.1.4`, Kratos v2.9 + Dapr 1.15 resilience, gRPC vs. REST telemetry, and K8s native gRPC probe GA), rewrote corrupted Vietnamese slang and English headings on `learn`, replaced ASCII diagrams with Mermaid, and removed robotic headings/clichés. Standalone compliance rose from **36/69 (52.2%)** to **41/69 (59.4%)** (28 remaining in Batches 12–17). |
 | `2026-12-30` | **Batch 10 Standalone Posts 2027 SOTA Upgrade & Editorial Cleanup (5 Twin Pairs / 10 Files)**: Upgraded `high-throughput-local-llm-infrastructure-vllm-golang-gateway.md`, `production-ai-observability-opentelemetry-golang-llm-tracing.md`, `go-mcp-server-development-production-guide.md`, `agentic-ecommerce-search-golang-vector-databases.md`, and `slm-fine-tune-vs-prompt-engineering.md` to strict **7/7 Twin SOTA** (aligned with vLLM v1 / SGLang 1.0, OTel GenAI v1.42 + eBPF/Tetragon, MCP Stateless HTTP 2026-07-28, Qdrant gRPC + RRF, DeepSeek-R1 QLoRA distillation), translated both previously English-only `learn` posts into idiomatic Vietnamese, converted ASCII diagrams to Mermaid, and removed robotic headings/clichés/duplicate FAQs. Standalone compliance rose from **31/69 (44.9%)** to **36/69 (52.2%)** (33 remaining in Batches 11–17). |
@@ -146,11 +148,12 @@ Synchronized twins:
 - `ai-driven-engineer` (11 chapters, 2027 SOTA Masterclass)
 - `ai-driven-playbook` (14 chapters)
 
-## Compliance Snapshot (Live 2026-12-30 Audit)
+## Compliance Snapshot (Live 2027-01-01 Refresh)
 
 | Gate | Metric | Status |
 |---|---|---|
-| **Standalone Posts 7/7 SOTA** | **47/70 (67.1%)** certified 7/7 on both repos | 23 posts queued in Batches 13–17; Batches 9–12 complete (`legacy-posts-upgrade-plan-2026-12-30.md`) |
+| **Standalone Posts 7/7 SOTA** | **70/70 (100.0%)** certified 7/7 on both repos (G1–G7: **70/70** each; `twin-certified=70/70`) | **Complete** — Batches 9–17 + Wave A1 done (0 remaining `<7/7` posts; `editorial_approved`, release/commit pending user) |
+| **Navigation & `llms.txt`** | `reading-map.md` **70/70** · `static/llms.txt` **70/70** (0 `/series//`, 0 flat `/radar/`, 0 `learn` leaks) | Refreshed via fixed `scripts/generate-llms-txt.sh` (Wave 0) |
 | **Series Corpus 7/7 SOTA** | **162/226** chapters pass strict 7/7 (`composable-commerce-migration` & `magento-migration-vietnam` are legacy baselines; others need targeted G2/G3/G4/G6/G7 fixes) | Detailed in `posts-corpus-audit-2026-12-30.md` §4 |
 | **Tech Radar 7/7 SOTA** | **27/46** editions pass strict 7/7 (**100%** of `2026-09` → `2026-12`, 5/7 of `2026-08`) | `2026-04` → `2026-07` triaged as historical archive |
 | **Anchor Pillar Hubs** | **10/10 (100.0%)** certified (8 technical posts 7/7 + 2 root hubs) | Backbone topology preserved |

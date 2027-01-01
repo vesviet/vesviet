@@ -3,7 +3,7 @@ title: "Cloudflare D1 & Workers: Serverless E-Commerce Architecture"
 slug: "serverless-ecommerce-cloudflare-d1"
 author: "Lê Tuấn Anh"
 date: "2026-05-25T17:00:00+07:00"
-lastmod: "2026-07-18T07:43:55+07:00"
+lastmod: "2027-01-01T14:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -104,30 +104,231 @@ The hardest problem in distributed e-commerce is the race condition: two users b
 
 In AWS, you might use a Redis distributed lock (Redlock) or DynamoDB conditional updates. In Cloudflare, the elegant solution is **Durable Objects (DO)**.
 
-Durable Objects provide strong consistency through a **single-threaded execution model**. When mapping product inventory to a dedicated Durable Object, all concurrent checkout requests queue up and execute sequentially. The code example below demonstrates how an edge Worker delegates stock decrement requests to a target Durable Object instance:
+Durable Objects provide strong consistency through a **single-threaded execution model**. When mapping product inventory to a dedicated Durable Object, all concurrent checkout requests queue up and execute sequentially.
 
-```javascript
-// Example Worker calling a Durable Object for checkout
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Buyer A (Tokyo)
+    participant B as Buyer B (London)
+    participant W as Cloudflare Worker Edge
+    participant DO as Inventory Durable Object
+    participant D1 as D1 SQLite Primary
+
+    A->>W: POST /checkout (SKU-PS5, qty=1)
+    B->>W: POST /checkout (SKU-PS5, qty=1)
+    par Route to single global actor
+        W->>DO: fetch(/reserve, orderId=ORD-A)
+        W->>DO: fetch(/reserve, orderId=ORD-B)
+    end
+    activate DO
+    Note over DO: Single-threaded execution: ORD-A runs first
+    DO->>DO: stock 1 -> 0, store res:ORD-A, set 10m Alarm
+    DO-->>W: 200 OK (Reserved for ORD-A)
+    Note over DO: ORD-B runs next
+    DO->>DO: stock 0 < 1
+    DO-->>W: 409 Conflict (Out of stock)
+    deactivate DO
+    W-->>A: 200 OK (Proceed to Stripe)
+    W-->>B: 409 Sold Out
+    A->>W: Stripe checkout.session.completed webhook
+    W->>DO: fetch(/commit, orderId=ORD-A)
+    W->>D1: UPDATE orders SET status='PAID' WHERE id='ORD-A'
+```
+
+The Worker code below delegates stock decrement requests to the target Durable Object instance:
+
+```typescript
+// apps/api/src/routes/checkout.ts
+export interface Env {
+  DB: D1Database;
+  INVENTORY_DO: DurableObjectNamespace;
+  EVENT_QUEUE: Queue;
+}
+
 export default {
-  async fetch(request, env) {
-    const { productId, quantity } = await request.json();
-    
-    // Route to the unique Durable Object for this specific product
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const { productId, quantity, orderId } = await request.json<{
+      productId: string;
+      quantity: number;
+      orderId: string;
+    }>();
+
+    // Route to the unique Durable Object for this specific product SKU
     const id = env.INVENTORY_DO.idFromName(productId);
     const productLock = env.INVENTORY_DO.get(id);
 
-    // This call is guaranteed to be single-threaded at the destination
-    const res = await productLock.fetch("http://do/decrement", {
+    // Guaranteed single-threaded execution at the destination actor
+    const res = await productLock.fetch("https://do.internal/reserve", {
       method: "POST",
-      body: JSON.stringify({ quantity })
+      body: JSON.stringify({ quantity, reservationId: orderId, ttlMinutes: 10 }),
     });
 
-    if (res.status === 409) return new Response("Out of stock", { status: 409 });
-    return new Response("Checkout reserved");
+    if (res.status === 409) {
+      return new Response(JSON.stringify({ error: "Out of stock" }), { status: 409 });
+    }
+    return new Response(JSON.stringify({ reserved: true, orderId }), { status: 200 });
+  },
+};
+```
+
+### Complete Inventory Durable Object with Alarm Rollback & Idempotency
+
+In production checkout flows, holding inventory without an expiration mechanism leaks stock whenever a buyer closes the tab before paying. Durable Objects solve this natively via persistent transactional storage and built-in **Alarms**, which play the same role as Redis TTL expiration keys without running a separate Redis cluster:
+
+```typescript
+// apps/api/src/objects/InventoryDurableObject.ts
+interface ReservationRecord {
+  qty: number;
+  expiresAt: number;
+  status: "HELD" | "COMMITTED";
+}
+
+export class InventoryDurableObject implements DurableObject {
+  private state: DurableObjectState;
+  private stock: number = 0;
+  private initialized: boolean = false;
+
+  constructor(state: DurableObjectState) {
+    this.state = state;
+  }
+
+  private async ensureLoaded(): Promise<void> {
+    if (this.initialized) return;
+    const stored = await this.state.storage.get<number>("stock");
+    this.stock = stored ?? 0;
+    this.initialized = true;
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    await this.ensureLoaded();
+
+    if (url.pathname === "/init") {
+      const { stock } = await request.json<{ stock: number }>();
+      this.stock = stock;
+      await this.state.storage.put("stock", stock);
+      return Response.json({ status: "INITIALIZED", stock: this.stock });
+    }
+
+    if (url.pathname === "/reserve") {
+      const { quantity, reservationId, ttlMinutes } = await request.json<{
+        quantity: number;
+        reservationId: string;
+        ttlMinutes?: number;
+      }>();
+
+      const resKey = `res:${reservationId}`;
+      const existing = await this.state.storage.get<ReservationRecord>(resKey);
+      if (existing) {
+        // Idempotent retry: already held or committed
+        return Response.json({ success: true, remainingStock: this.stock, deduplicated: true });
+      }
+
+      if (this.stock < quantity) {
+        return Response.json({ success: false, message: "Insufficient stock" }, { status: 409 });
+      }
+
+      const expiresAt = Date.now() + (ttlMinutes ?? 10) * 60_000;
+      this.stock -= quantity;
+      await this.state.storage.put({
+        stock: this.stock,
+        [resKey]: { qty: quantity, expiresAt, status: "HELD" } satisfies ReservationRecord,
+      });
+
+      const currentAlarm = await this.state.storage.getAlarm();
+      if (currentAlarm === null || expiresAt < currentAlarm) {
+        await this.state.storage.setAlarm(expiresAt);
+      }
+
+      return Response.json({ success: true, remainingStock: this.stock, expiresAt });
+    }
+
+    if (url.pathname === "/commit") {
+      const { reservationId } = await request.json<{ reservationId: string }>();
+      const resKey = `res:${reservationId}`;
+      const existing = await this.state.storage.get<ReservationRecord>(resKey);
+      if (existing && existing.status === "HELD") {
+        await this.state.storage.delete(resKey);
+      }
+      return Response.json({ status: "COMMITTED" });
+    }
+
+    return new Response("Not Found", { status: 404 });
+  }
+
+  async alarm(): Promise<void> {
+    await this.ensureLoaded();
+    const now = Date.now();
+    const reservations = await this.state.storage.list<ReservationRecord>({ prefix: "res:" });
+    let nextAlarm: number | null = null;
+    let restored = 0;
+    const toDelete: string[] = [];
+
+    for (const [key, rec] of reservations.entries()) {
+      if (rec.status === "HELD" && rec.expiresAt <= now) {
+        restored += rec.qty;
+        toDelete.push(key);
+      } else if (rec.status === "HELD") {
+        nextAlarm = nextAlarm === null ? rec.expiresAt : Math.min(nextAlarm, rec.expiresAt);
+      }
+    }
+
+    if (toDelete.length > 0) {
+      this.stock += restored;
+      await this.state.storage.delete(toDelete);
+      await this.state.storage.put("stock", this.stock);
+    }
+
+    if (nextAlarm !== null) {
+      await this.state.storage.setAlarm(nextAlarm);
+    }
   }
 }
 ```
-You don't need to write locking logic; the architecture itself provides the mutex.
+
+### Scaling Hot SKUs Beyond One Durable Object
+
+Because a single Durable Object executes on one V8 thread, peak throughput sits around 1,000-2,000 requests/second per SKU. For flash sales generating 20,000+ checkout clicks per second on a single product, apply **hierarchical shard routing**: split initial stock across 10 shards (`SKU-PS5#shard-0` through `SKU-PS5#shard-9`), hash incoming users deterministically to a shard, and fall back to neighboring shards only when a shard reports 409 out of stock.
+
+## Production Wrangler Configuration & Multi-Tenant D1 Bindings
+
+Deploying Workers alongside D1, Durable Objects, KV, R2, and Queues requires explicit migration tags and bindings in `wrangler.toml`:
+
+```toml
+name = "edge-commerce-api"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "commerce-prod-default"
+database_id = "f052e46d-34e8-4217-b715-e21544f808db"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "CATALOG_KV"
+id = "77c8e9b4122d4f3b8956e18dbcfb219e"
+
+[[r2_buckets]]
+binding = "MEDIA_R2"
+bucket_name = "commerce-product-media"
+
+[[queues.producers]]
+queue = "order-fulfillment-events"
+binding = "EVENT_QUEUE"
+
+[[durable_objects.bindings]]
+name = "INVENTORY_DO"
+class_name = "InventoryDurableObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["InventoryDurableObject"]
+```
+
+You do not need to write external distributed lock logic; the actor runtime itself enforces strict single-writer ordering per key.
 
 ## Payment Processing at the Edge
 
@@ -235,11 +436,30 @@ While an edge-native serverless architecture offers sub-10ms response times and 
 2. **No Managed Admin Panel:** Developing on Workers requires engineering a custom React, Vue, or Astro administrative interface for catalog management and order fulfillment.
 3. **Database Migration Overhead:** Adopting a Database-per-Tenant model to bypass D1's 10GB limit necessitates building automated pipeline tooling to execute schema migrations consistently across thousands of discrete D1 databases.
 
+## Architecture Comparison: Cloudflare Edge vs. AWS Serverless vs. Kubernetes
+
+| Dimension | Cloudflare Edge (Workers + D1 + DO) | AWS Serverless (Lambda + DynamoDB) | Kubernetes (EKS + RDS MySQL 8.4) |
+| :--- | :--- | :--- | :--- |
+| **Cold Start Latency** | **< 8 ms (V8 Isolate)** | 250-1,800 ms (VPC ENI / Container) | 0 ms (Always-on pods) |
+| **Global Read P95 Latency** | **6-18 ms (310+ PoPs)** | 45-120 ms (Single region) | 70-180 ms (Cross-continent RTT) |
+| **Oversell Prevention** | **Durable Objects (Single Thread)** | DynamoDB Conditional Write / Redis | InnoDB row locks / Redis Lua |
+| **Storage Ceiling** | 10 GB per DB (50,000 DBs/account) | Virtually unbounded | Multi-TB per RDS cluster |
+| **Idle Monthly Cost** | **$5/month (Workers Paid)** | $0-$15/month | $350-$800/month |
+| **Asset Egress Fees** | **$0 (Cloudflare R2)** | $0.09/GB (AWS S3) | $0.09/GB (CloudFront/S3) |
+| **Operational Overhead** | Low (Zero-Ops runtime) | Medium (IAM, VPC, CloudWatch) | High (Dedicated SRE team) |
+
 ## Architectural Summary & Production Checklist
 
-Building a serverless e-commerce engine on Cloudflare Workers and D1 is a masterclass in modern edge architecture. It eliminates idle server costs, scales infinitely, and solves race conditions natively with Durable Objects. 
+Building a serverless e-commerce engine on Cloudflare Workers and D1 provides a clean blueprint for modern edge architecture. It eliminates idle server costs, scales horizontally with traffic spikes, and solves checkout race conditions natively with Durable Objects.
 
-It is the perfect stack for developer-led B2B SaaS platforms or digital product storefronts. But if you need an out-of-the-box retail store with complex shipping rules, the traditional monolith still holds its ground.
+Before moving production traffic onto this stack, verify these five operational guardrails:
+1. **Batch Every Checkout Write:** Group order inserts, line items, and conditional updates inside `env.DB.batch()` to avoid `SQLITE_BUSY` timeouts.
+2. **Enforce Idempotency on Webhooks and Holds:** Track Stripe event IDs in KV or D1 and guard Durable Object `/reserve` calls with `reservationId` keys so retries never double-charge or double-deduct stock.
+3. **Configure Alarms for Expired Carts:** Always schedule a Durable Object Alarm when reserving stock so abandoned checkouts release inventory automatically.
+4. **Keep Large Payloads Out of D1:** Store product HTML, PDF invoices, and images inside R2, keeping only object keys and metadata inside SQLite pages to minimize row reads.
+5. **Rehearse Time Travel Recovery:** Run periodic `wrangler d1 export` snapshots to R2 and confirm point-in-time `wrangler d1 time-travel restore` procedures in staging.
+
+It is a strong fit for developer-led B2B SaaS platforms, D2C flash-sale brands, and digital product storefronts. If you need an out-of-the-box retail store with hundreds of third-party plugins and complex regional tax rules, a traditional monolith still holds its ground.
 
 ## Frequently Asked Questions
 
@@ -253,6 +473,10 @@ Durable Objects guarantee serial consistency using a single-threaded execution m
 
 {{< faq q="When should engineering teams avoid Cloudflare Workers for e-commerce platforms?" >}}
 Cloudflare Workers may not suit projects requiring extensive third-party plugin ecosystems or turnkey admin panels. Storefronts with complex localized tax calculation rules or legacy ERP integrations often benefit from traditional platform tooling. Developers should evaluate edge migration based on custom API complexity versus ecosystem requirements.
+{{< /faq >}}
+
+{{< faq q="How do you back up and restore Cloudflare D1 databases after an accidental write?" >}}
+Cloudflare D1 includes Time Travel point-in-time recovery, allowing restores to any timestamp within the past 30 days via `npx wrangler d1 time-travel restore <db-name> --timestamp="..."`. Teams should also schedule periodic SQL dumps using `npx wrangler d1 export` stored inside an R2 bucket for long-term off-platform retention.
 {{< /faq >}}
 
 ## Explore by Category

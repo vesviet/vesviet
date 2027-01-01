@@ -3,7 +3,7 @@ title: "Deploy Astro on Cloudflare Pages: Edge Architecture"
 slug: "deploying-astro-on-cloudflare-full-stack-edge-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-04-24T14:00:00+07:00"
-lastmod: "2026-08-23T08:30:00+07:00"
+lastmod: "2027-01-01T12:30:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -33,7 +33,7 @@ canonicalURL: "https://tanhdev.com/posts/deploying-astro-on-cloudflare-full-stac
 
 Running a content site on a traditional VPS or a managed Node.js host is fine until it isn't. You pay for compute that sits idle 95% of the time, you manage SSL renewals, you worry about cold starts, and you watch your Lighthouse score suffer because your origin is in Singapore while your readers are in Frankfurt.
 
-Cloudflare's edge stack solves all of this. This post covers two paths: building a greenfield site with Astro on Cloudflare's full edge stack — Workers, R2, D1, Pagefind — and putting an existing WordPress site behind Cloudflare's CDN without migrating anything. Both approaches, real config, and the tradeoffs that matter.
+Cloudflare's edge stack solves all of this. This post covers two paths: building a greenfield site with Astro on Cloudflare's full edge stack (Workers, R2, D1, and Pagefind), and putting an existing WordPress site behind Cloudflare's CDN without migrating anything. Both approaches include real configs and the tradeoffs that matter.
 
 ## The Stack
 
@@ -72,7 +72,7 @@ flowchart TD
     Build --> CF
 ```
 
-Every request hits Cloudflare's edge network first. Static assets — HTML, CSS, JS, pre-rendered pages — are served directly from the CDN with no origin round-trip. Dynamic requests — comment submissions, form webhooks, search index — go to Workers, which run in V8 isolates at the edge, not in a data center somewhere.
+Every request hits Cloudflare's edge network first. Static assets like HTML, CSS, JS, and pre-rendered pages are served directly from the CDN with no origin round-trip. Dynamic requests (comment submissions, form webhooks, and search index queries) go to Workers running in V8 isolates at the edge instead of a distant data center.
 
 The key insight is that **Workers are not a backend**. They are edge functions that run in the same network location as the CDN. A Worker handling a comment submission in Frankfurt runs in Frankfurt, not in a US-East origin. That changes the latency profile entirely.
 
@@ -337,7 +337,7 @@ jobs:
           command: pages deploy dist --project-name=leaseinvietnam
 ```
 
-The deploy step uses Wrangler's `pages deploy` command, which uploads the `dist/` directory to Cloudflare Pages and triggers a new deployment. The entire pipeline — install, build, index, deploy — runs in under 2 minutes for a site with ~200 pages.
+The deploy step uses Wrangler's `pages deploy` command, which uploads the `dist/` directory to Cloudflare Pages and triggers a new deployment. Install, build, index, and deploy all finish in under 2 minutes for a site with roughly 200 pages.
 
 ## Caching Strategy
 
@@ -378,13 +378,13 @@ Operating a full-stack web application on Cloudflare's serverless edge infrastru
 | Image Transformations | ~100k transforms | ~$5/month |
 | **Total** | | **~$5.08/month** |
 
-Image Transformations is the only meaningful cost driver. If you pre-generate image variants at build time instead of transforming on demand, you can eliminate this cost entirely — at the expense of longer build times and more R2 storage.
+Image Transformations is the only meaningful cost driver. Pre-generating image variants at build time removes that bill entirely, though it increases build duration and R2 storage usage.
 
 ## Bonus: Putting WordPress Behind Cloudflare
 
 Legacy monoliths like WordPress can leverage Cloudflare edge caching and security controls to achieve modern response speeds without requiring immediate re-architecture. Proxying traffic through Cloudflare offloads compute overhead from origin servers, mitigating traffic spikes while securing backend databases behind edge WAF protections. The setup steps below explain how to configure origin caching:
 
-### The Architecture
+### WordPress Edge Caching Topology
 
 The architecture diagram below depicts how Cloudflare CDN intercepts incoming traffic, serving cached responses directly while routing uncached dynamic requests back to Nginx and PHP-FPM:
 
@@ -397,7 +397,7 @@ flowchart LR
     NGINX --> DB["(MySQL / MariaDB)"]
 ```
 
-Cloudflare sits in front of your origin. Most requests never reach the VPS — they are served from Cloudflare's edge cache. Only cache misses, admin requests, and POST requests hit the origin.
+Cloudflare sits in front of your origin. Most requests never reach the VPS because Cloudflare serves them directly from edge cache. Only cache misses, admin requests, and POST requests hit the origin.
 
 ### Step 1: Point DNS to Cloudflare
 
@@ -426,7 +426,7 @@ allow 131.0.72.0/22;
 deny all;
 ```
 
-### Step 2: SSL Mode — Full (Strict)
+### Step 2: SSL Mode: Full (Strict)
 
 In Cloudflare's SSL/TLS settings, set the mode to **Full (Strict)**. This means:
 
@@ -446,7 +446,7 @@ ssl_certificate_key /etc/ssl/cloudflare/origin-key.pem;
 
 ### Step 3: Cache Rules for WordPress
 
-WordPress is dynamic by default — every request hits PHP. The goal is to cache as much as possible at Cloudflare's edge while bypassing cache for logged-in users and POST requests.
+WordPress is dynamic by default, so every request hits PHP. The goal is to cache as much as possible at Cloudflare's edge while bypassing cache for logged-in users and POST requests.
 
 Create a Cache Rule in Cloudflare's dashboard (Rules → Cache Rules):
 
@@ -492,8 +492,8 @@ location / {
 
 Install the [Cloudflare WordPress plugin](https://wordpress.org/plugins/cloudflare/). It does two important things:
 
-1. **Restores real visitor IPs** — without it, all traffic appears to come from Cloudflare's IPs, breaking analytics, rate limiting, and comment spam detection
-2. **Automatic cache purge on publish** — when you publish or update a post, the plugin calls Cloudflare's API to purge the cached version immediately
+1. **Restores real visitor IPs**: without it, all traffic appears to come from Cloudflare's IPs, breaking analytics, rate limiting, and comment spam detection.
+2. **Automatic cache purge on publish**: when you publish or update a post, the plugin calls Cloudflare's API to purge the cached version immediately.
 
 ```php
 // wp-config.php — restore real IP from Cloudflare header
@@ -529,7 +529,7 @@ After this setup, a typical WordPress site goes from:
 
 The cached TTFB improvement is the headline number. A page that previously took 600ms to first byte now takes 20ms because it is served from a Cloudflare edge node 50km from the user, not from a VPS in a data center on the other side of the world.
 
-The uncached path — cache misses, admin, logged-in users — is unchanged. Cloudflare does not make your PHP faster. It just means most users never hit PHP at all.
+The uncached path (cache misses, admin screens, and logged-in users) stays unchanged. Cloudflare does not make your PHP faster. It just means most users never hit PHP at all.
 
 ### The Limits of This Approach
 
@@ -541,7 +541,7 @@ The right mental model: Cloudflare handles the 95% of traffic that is reading pu
 
 Deploying full-stack applications on serverless edge networks introduces architectural trade-offs that demand careful evaluation prior to production rollout. Memory allocations, database engine compatibility, and dynamic image execution limits require distinct optimization patterns compared to traditional cloud servers. Consider the primary operational constraints and resource boundaries outlined below when designing edge workloads:
 
-**D1 is not Postgres.** It does not support full-text search, JSON operators, or many Postgres-specific features. If your dynamic data needs are complex, D1 will frustrate you. For simple CRUD — comments, form submissions, view counts — it is excellent.
+**D1 is not Postgres.** It lacks full-text search, JSON operators, and many Postgres-specific features. Complex dynamic queries will quickly feel cramped on D1. For simple CRUD workloads like comments, form submissions, and view counts, it works very well.
 
 **Workers have a 128MB memory limit.** This is plenty for API routes, but if you are doing heavy computation in a Worker, you will hit it. Move heavy work to a background queue or a separate service.
 
@@ -559,16 +559,16 @@ For a content site where performance, cost, and operational simplicity matter mo
 
 ---
 
-*The full configuration for LeaseInVietnam's Cloudflare deployment — including the wrangler config, GitHub Actions workflow, and D1 schema migrations — is available in the [leaseinvietnam](https://github.com/vesviet/leaseinvietnam) repository.*
+*The full configuration for LeaseInVietnam's Cloudflare deployment (including the wrangler config, GitHub Actions workflow, and D1 schema migrations) is available in the [leaseinvietnam](https://github.com/vesviet/leaseinvietnam) repository.*
 
 ---
 
 **Continue Reading:**
-- [Complete Architecture Reading Map](/reading-map/) — comprehensive sitewide roadmap connecting all 10 Anchor Pillar Hubs.
-- [Cloudflare D1 & Durable Objects: Realtime Cart Architecture](/posts/cloudflare-d1-durable-objects-realtime-cart/) — building stateful edge e-commerce with transactional consistency.
-- [Serverless E-Commerce: Cloudflare Workers & D1 Architecture](/posts/serverless-ecommerce-cloudflare-d1/) — a deeper look at building a complete e-commerce backend on the Cloudflare edge stack.
-- [LeaseInVietnam: AI-Powered Expat Rental Intelligence System](/posts/leaseinvietnam-ai-powered-expat-rental-intelligence-system/) — the real production site built on this exact Cloudflare + Astro architecture.
-- [GitOps at Scale: Kubernetes & ArgoCD for Microservices](/posts/gitops-at-scale-kubernetes-argocd-microservices/) — when your stack grows beyond Cloudflare Workers, this is the deployment pipeline to graduate to.
+- [Complete Architecture Reading Map](/reading-map/): a sitewide guide connecting the core system design, cloud, and distributed architecture articles.
+- [Cloudflare D1 & Durable Objects: Realtime Cart Architecture](/posts/cloudflare-d1-durable-objects-realtime-cart/): building stateful edge e-commerce with transactional consistency.
+- [Serverless E-Commerce: Cloudflare Workers & D1 Architecture](/posts/serverless-ecommerce-cloudflare-d1/): a deeper look at building a complete e-commerce backend on the Cloudflare edge stack.
+- [LeaseInVietnam: AI-Powered Expat Rental Intelligence System](/posts/leaseinvietnam-ai-powered-expat-rental-intelligence-system/): the real production site built on this exact Cloudflare + Astro architecture.
+- [GitOps at Scale: Kubernetes & ArgoCD for Microservices](/posts/gitops-at-scale-kubernetes-argocd-microservices/): when your stack grows beyond Cloudflare Workers, this is the deployment pipeline to graduate to.
 
 {{< author-cta >}}
 
@@ -596,9 +596,9 @@ Cloudflare R2 provides full S3 API compatibility while eliminating all egress ba
 
 ## Explore by Category
 
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
-- [Cloudflare](/categories/cloudflare/) — every in-depth article I have published on this topic.
+- [Architecture](/categories/architecture/): all in-depth articles published on this topic.
+- [Engineering](/categories/engineering/): all in-depth articles published on this topic.
+- [Cloudflare](/categories/cloudflare/): all in-depth articles published on this topic.
 
 ### Related Edge AI & Compliance Briefings
-- [EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/) — serving ranked Markdown via `/.well-known/search`, ~100ms Clef 2 classification, and EU AI Act Art. 50 / C2PA provenance controls.
+- [EU AI Act C2PA, MCP Roadmap & Cloudflare Agent Search](/radar/2026-12/radar-2026-12-12-eu-ai-act-c2pa-mcp-roadmap-cf-agents/): serving ranked Markdown via `/.well-known/search`, ~100ms Clef 2 classification, and EU AI Act Art. 50 / C2PA provenance controls.

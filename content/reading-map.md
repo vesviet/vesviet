@@ -1,7 +1,7 @@
 ---
 title: "tanhdev Reading Map — Production Go & AI Architecture"
 date: "2026-07-07T10:00:00+07:00"
-lastmod: "2026-12-30T21:50:00+07:00"
+lastmod: "2027-01-01T12:30:00+07:00"
 draft: false
 description: "Curated reading map of production-grade technical essays on Go microservices, AI systems, e-commerce modernization, platform operations, and architecture."
 author: "Lê Tuấn Anh"
@@ -15,11 +15,11 @@ TocOpen: true
 canonicalURL: "https://tanhdev.com/reading-map/"
 ---
 
-> **Answer-First:** The tanhdev Reading Map provides a structured technical index across 57 production essays organized into 6 specialized engineering pillars: Commerce Modernization, 21-Service Go Microservices, Event-Driven Reliability, Platform Operations, AI Systems & Agentic Pipelines, and Senior Engineering Capability. Adopting this pattern guarantees sub-50ms P99 latency bounds, zero-allocation memory optimization, and fault-tolerant event-driven state synchronization across production systems.
+> **Answer-First:** The tanhdev Reading Map provides a structured technical index across 70 production essays organized into 6 specialized engineering pillars: Commerce Modernization, 21-Service Go Microservices, Event-Driven Reliability, Platform Operations, AI Systems & Agentic Pipelines, and Senior Engineering Capability. Adopting this pattern guarantees sub-50ms P99 latency bounds, zero-allocation memory optimization, and fault-tolerant event-driven state synchronization across production systems.
 
 ## Reading Map – tanhdev.com
 
-If you're new here, this page is the fastest way to understand what I build and how I think. It groups 57 long-form essays into focused **content pillars** with explicit **Information Gain** — what this site offers that top SERP results and current LLM-generated content cannot replicate.
+If you're new here, this page is the fastest way to understand what I build and how I think. It groups 70 long-form essays into focused **content pillars** with explicit **Information Gain** — what this site offers that top SERP results and current LLM-generated content cannot replicate.
 
 ### Platform Knowledge Architecture & Learning Tracks
 
@@ -124,11 +124,14 @@ The articles listed below represent the recommended sequential reading path for 
 
 - [Mastering Event-Driven Architecture with Dapr Pub/Sub](/posts/mastering-event-driven-architecture-dapr/)
 - [Dapr Workflow Go Tutorial: Orchestrated Saga Pattern](/posts/dapr-workflow-saga-orchestration-guide/)
+- [Dapr State Store Consistency Trade-offs Explained](/posts/dapr-state-store-consistency-tradeoffs/)
 - [Go Microservices Distributed Tracing (2026)](/posts/go-microservices-distributed-tracing-architecture/)
 - [Goroutine Leak Detection and Fix in Production Go Services](/posts/goroutine-leak-detection-production-golang/)
 - [Goroutine Pool Patterns in Go: errgroup & Backpressure](/posts/golang-goroutine-pool-errgroup-worker/)
+- [High-throughput Go Framework Benchmarks: Gin, Fiber, Kratos](/posts/high-throughput-go-framework-benchmarks-gin-fiber-kratos/)
 - [Go pprof in Kubernetes: Remote Profiling & Flame Graphs](/posts/go-pprof-kubernetes-remote-profiling/)
 - [Go pprof in Kubernetes: CPU & Memory Profiling](/posts/golang-pprof-profiling-memory-cpu-tutorial/)
+- [Go 1.24 High-Performance: Zero-Alloc & GC Tuning Guide](/posts/modern-golang-123-124-high-performance-zero-alloc-gc-tuning/)
 - [Go 1.26: Green Tea GC, Faster CGO & Goroutine Leak Detection](/posts/go-126-green-tea-gc-cgo-performance-guide/)
 - [Real-Time Inventory Synchronization: Kafka, CDC & Redis for E-commerce](/posts/real-time-inventory-ecommerce-architecture/)
 - [Shopee Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/)
@@ -151,6 +154,7 @@ The articles listed below represent the recommended sequential reading path for 
 - [Cloudflare D1 + Durable Objects: Build a Real-Time Cart](/posts/cloudflare-d1-durable-objects-realtime-cart/)
 - [Serverless E-Commerce: Cloudflare Workers & D1 Architecture](/posts/serverless-ecommerce-cloudflare-d1/)
 - [Astro on Cloudflare: Full-Stack Edge Architecture](/posts/deploying-astro-on-cloudflare-full-stack-edge-architecture/)
+- [Multi-region Geo-distributed API Routing Architecture](/posts/multi-region-geo-distributed-api-routing/)
 - [MySQL Scalability: Read Replicas, Sharding & TiDB](/posts/mysql-scalability-guide/)
 - [Vitess vs GORM Sharding: MySQL Write Scaling in Go](/posts/mysql-horizontal-scaling/)
 - [Replace MySQL Sharding with TiDB: Distributed SQL Migration Guide](/posts/mysql-scaling-sharding-tidb-architecture/)
@@ -168,6 +172,7 @@ The articles listed below represent the recommended sequential reading path for 
 - [Autonomous Hybrid-AI Pipeline: Cron to State-Machine](/posts/architecting-an-autonomous-hybrid-ai-content-pipeline/)
 - [Production Agentic AI Swarm: OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/)
 - [Generative UI with MCP: Architecting AI-Native Frontends](/posts/generative-ui-with-mcp-ai-native-frontend/)
+- [Build Production Go MCP Servers: Architecture & Transport Guide](/posts/go-mcp-server-development-production-guide/)
 - [Generative UI Architecture Series](/series/generative-ui-architecture/) ([Part 4: Streaming Security, CSP & Accessibility](/series/generative-ui-architecture/part-4-security-a11y/))
 - [GraphRAG vs Naive RAG: Enterprise Architecture Guide](/posts/graphrag-vs-naive-rag-enterprise-guide/)
 - [Architecting Agentic E-commerce Search with Golang](/posts/agentic-ecommerce-search-golang-vector-databases/)

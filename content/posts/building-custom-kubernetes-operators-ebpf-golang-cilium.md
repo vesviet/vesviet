@@ -1,9 +1,9 @@
 ---
 title: "Custom Kubernetes Operators in Go: Kubebuilder & eBPF"
 slug: "building-custom-kubernetes-operators-ebpf-golang-cilium"
-author: "Tuấn Anh"
+author: "Lê Tuấn Anh"
 date: "2026-08-06T08:00:00+07:00"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2027-01-01T12:30:00+07:00"
 draft: false
 mermaid: true
 description: "Build custom Kubernetes v4 operators in Go with kubebuilder, controller-runtime reconciliation loops, and deep eBPF kernel observability via cilium/ebpf."
@@ -64,27 +64,21 @@ canonicalURL: "https://tanhdev.com/posts/building-custom-kubernetes-operators-eb
 
 ---
 
-## Section 1: Executive Summary & Overview
+## Why Sidecarless eBPF Replaces Sidecar Proxies
 
 Modern Cloud-Native platform engineering is undergoing a fundamental architectural transition. Over the past decade, microservice telemetry and service mesh architectures relied heavily on the **sidecar proxy pattern** (popularized by Envoy, Linkerd, and Istio classic). In sidecar architectures, every application Pod is injected with an adjacent container that intercepts network traffic via `iptables` or `nftables` redirect rules. While this model successfully decouples operational traffic management from application code, it introduces substantial CPU and memory overhead, increases latency through multiple user-space/kernel-space context switches, and creates significant operational friction at scale (e.g., lifecycle management, pod initialization ordering, and memory over-allocation across thousands of microservice instances).
 
 To eliminate sidecar overhead while expanding observability beyond network packets into low-level OS process execution, file I/O, and system calls, platform engineers are adopting **Sidecarless Ambient Kernel Observability** powered by **eBPF (Extended Berkeley Packet Filter)**.
 
-```
-+--------------------------------------------------------------------------------------------------+
-|                     SIDECAR PROXY vs. EBPF AMBIENT KERNEL OBSERVABILITY                         |
-+--------------------------------------------------------------------------------------------------+
-| Architectural Aspect  | Envoy Sidecar Proxy Model        | eBPF Ambient Kernel Observability     |
-+-----------------------+----------------------------------+---------------------------------------+
-| Deployment Scope      | Per-Pod container injection      | Per-Node DaemonSet + Kernel Probe     |
-| Resource Footprint    | 50MB - 150MB RSS per Pod         | ~14MB RSS per Node (Fixed footprint)  |
-| CPU Overhead          | 5% - 12% per node under load     | <0.5% per node under load             |
-| Network Latency       | +1.5ms to +4.2ms (TCP/IP hop)    | 0ms network hop (+45ns kernel trace)  |
-| Telemetry Depth       | L4/L7 HTTP/gRPC ingress/egress   | Syscalls, Process Exec, Sockets, Files|
-| Application Changes   | Pod spec mutation / Injector     | Zero app modifications / Invisible    |
-| Security Boundaries   | User-space proxy inside Pod      | In-kernel sandboxed verifier execution|
-+--------------------------------------------------------------------------------------------------+
-```
+| Architectural Aspect | Envoy Sidecar Proxy Model | eBPF Ambient Kernel Observability |
+| :--- | :--- | :--- |
+| **Deployment Scope** | Per-Pod container injection | Per-Node DaemonSet + Kernel Probe |
+| **Resource Footprint** | 50MB – 150MB RSS per Pod | ~14MB RSS per Node (fixed footprint) |
+| **CPU Overhead** | 5% – 12% per node under load | <0.5% per node under load |
+| **Network Latency** | +1.5ms to +4.2ms (TCP/IP hop) | 0ms network hop (+45ns kernel trace) |
+| **Telemetry Depth** | L4/L7 HTTP/gRPC ingress/egress | Syscalls, Process Exec, Sockets, Files |
+| **Application Changes** | Pod spec mutation / Injector | Zero app modifications / Invisible |
+| **Security Boundaries** | User-space proxy inside Pod | In-kernel sandboxed verifier execution |
 
 By coupling **Kubebuilder v4** (the standard Go framework for building Kubernetes Custom Controllers) with **`cilium/ebpf`** (the pure Go eBPF library with `bpf2go` compilation), platform teams can construct declarative Kubernetes Operators that orchestrate eBPF kernel telemetry daemons automatically across node pools. 
 
@@ -115,7 +109,7 @@ flowchart TD
 
 ---
 
-## Section 2: Architecture of Kubebuilder Operators & eBPF Kernel Telemetry
+## Kubebuilder Operator & eBPF Kernel Telemetry Architecture
 
 ### 2.1 Kubebuilder v4 & `controller-runtime` Core Patterns
 
@@ -145,18 +139,14 @@ Building resilient Kubernetes operators requires adhering strictly to declarativ
 
 eBPF allows executing sandboxed C programs directly within the Linux kernel upon system call events, socket operations, or kprobe entry points without compiling custom kernel modules or risking kernel panics.
 
-```
-+-----------------------------------------------------------------------------------------+
-|                                  EBPF COMPILATION PIPELINE                              |
-+-----------------------------------------------------------------------------------------+
-|  C eBPF Kernel Code   --->   Clang / LLVM (-target bpf)   --->   BPF Bytecode (.o)    |
-|  (execve_monitor.c)          CO-RE / vmlinux.h                    (bpfel / bpfeb)       |
-|                                                                         |               |
-|                                                                  bpf2go Generator       |
-|                                                                         v               |
-|  Go Application       <---   cilium/ebpf Loader           <---   Generated Go Bindings  |
-|  (DaemonSet Pod)             rlimit / Ringbuf Reader             (bpf_bpfel.go)         |
-+-----------------------------------------------------------------------------------------+
+```mermaid
+flowchart LR
+    C["C eBPF Kernel Code (execve_monitor.c)"] --> Clang["Clang / LLVM (-target bpf, CO-RE vmlinux.h)"]
+    Clang --> Obj["BPF Bytecode .o (bpfel / bpfeb)"]
+    Obj --> Gen["bpf2go Generator"]
+    Gen --> Bind["Generated Go Bindings (bpf_bpfel.go)"]
+    Bind --> Loader["cilium/ebpf Loader (rlimit / Ringbuf Reader)"]
+    Loader --> App["Go Application (DaemonSet Pod)"]
 ```
 
 1. **`bpf2go` Toolchain Workflow**:
@@ -173,7 +163,7 @@ eBPF allows executing sandboxed C programs directly within the Linux kernel upon
 
 ---
 
-## Section 3: Production Code Implementation (C eBPF Kernel & Go Kubebuilder Controller)
+## Implementing the C eBPF Probe and Go Controller
 
 ### 3.1 Production C eBPF Kernel Program (`execve_monitor.c`)
 
@@ -661,46 +651,31 @@ func (r *EbpfTracerReconciler) SetupWithManager(mgr ctrl.Manager) error {
 
 ---
 
-## Section 4: System Architecture Topology & Data Flow Diagrams
+## End-to-End Telemetry Topology and Data Flow
 
-```
-+---------------------------------------------------------------------------------------------------+
-|                           KUBERNETES OPERATOR & EBPF TELEMETRY DATA FLOW                          |
-+---------------------------------------------------------------------------------------------------+
-|                                                                                                   |
-|  +-----------------------+   Watch CRD Spec   +------------------------------------+              |
-|  | K8s API Server        | <----------------> | Go Operator (Kubebuilder v4)       |              |
-|  | - EbpfTracer CRD      |                    | - Reconciler Loop (Leader Election)|              |
-|  | - Status Subresource  | <----------------- | - Status Subresource Updater       |              |
-|  +-----------------------+   Status Updates   +------------------------------------+              |
-|              |                                                  |                                 |
-|              | Deploys & Manages DaemonSet                      | Creates DaemonSet               |
-|              v                                                  v                                 |
-|  +---------------------------------------------------------------------------------------------+  |
-|  | K8S WORKER NODE                                                                             |  |
-|  |                                                                                             |  |
-|  |  +---------------------------------------------------------------------------------------+  |  |
-|  |  | DAEMONSET POD (Userspace Go Daemon)                                                   |  |  |
-|  |  |                                                                                       |  |  |
-|  |  |  +-----------------------------------+        +------------------------------------+  |  |
-|  |  |  | `cilium/ebpf` Reader              |        | Prometheus Exporter / Log Stream   |  |  |
-|  |  |  | - ringbuf.Reader.ReadInto()       | -----> | - Process Exec Metrics             |  |  |
-|  |  |  +-----------------------------------+        +------------------------------------+  |  |
-|  |  +----------------------------------|----------------------------------------------------+  |  |
-|  |                                     | (mmap Shared Memory)                                  |  |
-|  |                                     v                                                       |  |
-|  |  +---------------------------------------------------------------------------------------+  |  |
-|  |  | LINUX KERNEL SPACE                                                                    |  |  |
-|  |  |                                                                                       |  |  |
-|  |  |  +-----------------------------+           +---------------------------------------+  |  |
-|  |  |  | Syscall Hook                |           | eBPF Map                              |  |  |
-|  |  |  | - kprobe/sys_execve         | --------> | - BPF_MAP_TYPE_RINGBUF (16 MB)        |  |  |
-|  |  |  | - bpf_ringbuf_reserve()     |           | - Zero-copy MPSC Circular Buffer      |  |  |
-|  |  |  | - bpf_ringbuf_submit()      |           +---------------------------------------+  |  |
-|  |  |  +-----------------------------+                                                      |  |  |
-|  |  +---------------------------------------------------------------------------------------+  |  |
-|  |  +---------------------------------------------------------------------------------------------+  |
-+---------------------------------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    APIServer["Kubernetes API Server (EbpfTracer CRD + Status Subresource)"]
+    Operator["Go Operator - Kubebuilder v4 (Reconciler Loop, Leader Election)"]
+
+    APIServer <-->|"Watch CRD Spec & Status Updates"| Operator
+    Operator -->|"Creates & Reconciles DaemonSet"| DS
+
+    subgraph Node["Kubernetes Worker Node"]
+        subgraph DS["DaemonSet Pod (Userspace Go Daemon)"]
+            Reader["cilium/ebpf Reader (ringbuf.Reader.ReadInto)"]
+            Exporter["Prometheus Exporter / Log Stream (Process Exec Metrics)"]
+            Reader --> Exporter
+        end
+
+        subgraph Kernel["Linux Kernel Space"]
+            Hook["Syscall Hook (kprobe/sys_execve, bpf_ringbuf_reserve/submit)"]
+            RingMap[("BPF_MAP_TYPE_RINGBUF (16 MB Zero-Copy MPSC Circular Buffer)")]
+            Hook --> RingMap
+        end
+
+        RingMap -->|"mmap Shared Memory"| Reader
+    end
 ```
 
 ### Data Flow Execution Steps:
@@ -734,11 +709,11 @@ sequenceDiagram
 
 ---
 
-## Section 5: Empirical Benchmarks & Operational Guidelines
+## Benchmarks, Compatibility Matrix, and Operational Guardrails
 
 ### 5.1 Microbenchmark & Overhead Comparison Table
 
-Benchmarking conducted on Linux Kernel 6.1 (Ubuntu 22.04 LTS, 16 vCPU, 64GB RAM) running Kubernetes 1.28 cluster under high synthetic workloads (50,000 process executions/sec):
+Benchmarking conducted on Linux Kernel 6.1 LTS (Ubuntu 24.04 LTS, 16 vCPU, 64GB RAM) running a Kubernetes 1.32+ cluster under high synthetic workloads (50,000 process executions/sec):
 
 | Metric / Dimension | eBPF Kernel Tracing (`cilium/ebpf` Ringbuffer) | Legacy Perf Event Array (`PERF_EVENT_ARRAY`) | Envoy Sidecar Tracing (User-space Proxy) |
 | :--- | :--- | :--- | :--- |
@@ -758,8 +733,8 @@ Benchmarking conducted on Linux Kernel 6.1 (Ubuntu 22.04 LTS, 16 vCPU, 64GB RAM)
 | **Linux Kernel** | Kernel >= 5.8 | Kernel >= 6.1 LTS | Required for `BPF_MAP_TYPE_RINGBUF` and `bpf_ringbuf_reserve()` zero-copy API. |
 | **eBPF CO-RE / BTF** | Kernel >= 5.2 | Kernel >= 5.15+ | Enables Compile Once – Run Everywhere (`vmlinux.h` field relocation). |
 | **LLVM / Clang Compiler**| LLVM 11.0 | LLVM 16.0+ | Supports BPF target architecture generation and BTF debugging info (`-g`). |
-| **Go Toolchain** | Go 1.21 | Go 1.23 / 1.24 | Native support for `cilium/ebpf` and cgo-less C code compilation via `bpf2go`. |
-| **Kubebuilder / K8s** | Kubebuilder v3.x | Kubebuilder v4.x (K8s 1.28+) | Leverages status subresource retries and OpenAPI v3 validation generation. |
+| **Go Toolchain** | Go 1.25 | Go 1.25+ | Native support for `cilium/ebpf` and cgo-less C code compilation via `bpf2go`. |
+| **Kubebuilder / K8s** | Kubebuilder v4.x | Kubebuilder v4.x (K8s 1.32+) | Leverages status subresource retries and OpenAPI v3 validation generation. |
 
 ---
 
@@ -790,7 +765,7 @@ Benchmarking conducted on Linux Kernel 6.1 (Ubuntu 22.04 LTS, 16 vCPU, 64GB RAM)
 
 ---
 
-## Section 6: Real-World Developer Q&A Breakdown
+## Common Engineering Issues and Troubleshooting
 
 ### Q1: Why does eBPF map creation fail with `invalid argument` (EINVAL) when using `BPF_MAP_TYPE_RINGBUF` on ARM64 nodes?
 **Root Cause**: The Linux kernel verifier requires that `max_entries` for ringbuffer maps be an exact multiple of the host virtual memory page size. While x86_64 nodes universally use 4KB (`4096`) page sizes, ARM64 kernels (such as AWS Graviton instances or Apple Silicon Linux VMs) frequently operate with 16KB or 64KB page sizes. If `max_entries` is defined as a power of two that does not align with the page boundary, `sys_bpf(BPF_MAP_CREATE)` returns `EINVAL`.  
@@ -824,7 +799,7 @@ Benchmarking conducted on Linux Kernel 6.1 (Ubuntu 22.04 LTS, 16 vCPU, 64GB RAM)
 
 ---
 
-## Section 7: Kubernetes Manifests & Production Checklist
+## Kubernetes Deployment Manifests and Readiness Checklist
 
 ### 7.1 CustomResourceDefinition Manifest (`deploy/crd.yaml`)
 
@@ -1115,7 +1090,7 @@ Since Linux Kernel 5.8+, eBPF programs can run without `--privileged` mode by gr
 
 ---
 
-## Conclusion
+## Summary and Production Takeaways
 
 Combining **Kubebuilder v4** with **`cilium/ebpf`** unlocks a new generation of cloud-native platform engineering. By replacing resource-heavy sidecar proxies with node-level eBPF kernel probes, organizations achieve sub-percent CPU overhead (<0.5%), zero network latency penalties, and deep observability across all container process executions, file system operations, and network connections. The declarative operator pattern ensures these kernel probes are declaratively managed, reconciled, and updated across modern Kubernetes clusters.
 

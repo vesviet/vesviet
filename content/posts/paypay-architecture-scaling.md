@@ -3,7 +3,7 @@ title: "PayPay Architecture: Scaling Payments to 70M Users"
 slug: "paypay-architecture-scaling"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-06-01T10:00:00+07:00"
+lastmod: "2027-01-01T14:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -28,26 +28,28 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/paypay-architecture-scaling/"
 ---
 
-**Answer-first:** PayPay's payment architecture scales to 70M users and 100k TPS using microservice domain isolation, distributed transaction Saga patterns, and multi-region database sharding. 
+> **Answer-first:** PayPay scales to 70 million registered users, 7.8 billion annual transactions, and 100k+ peak TPS by standardizing 200+ Kubernetes microservices under ArgoCD GitOps, partitioning Kafka payment events by user ID, enforcing atomic Redis 7.4 Lua idempotency guards, and running double-entry ledgers on TiDB NewSQL with Raft replication, Percolator transactions, and TiFlash HTAP fraud analytics.
 
-PayPay launched in October 2018 and grew to 10 million users in just 3 months — a growth rate that no Japanese fintech had ever seen. By 2025, the platform had crossed 70 million registered users and processed 7.8 billion payments per year. Behind this growth is an engineering team that has had to scale not just their infrastructure, but their entire engineering culture: from service standardization and GitOps-driven deployments to chaos engineering and AI-powered fraud detection.
+> **Prerequisite:** Experience with Go 1.25+, Kubernetes GitOps workflows, Apache Kafka consumer partitioning, Redis Lua scripting, and ACID relational database isolation fundamentals (`SELECT ... FOR UPDATE`, double-entry bookkeeping, and distributed transactions).
 
-This post is an engineering analysis of PayPay's platform based on their publicly shared engineering blog posts and conference talks. It covers their Kubernetes-first microservices architecture, Kafka-driven event sourcing, TiDB's role in replacing the relational ledger bottleneck, their SRE practices, and how they prepare for high-concurrency marketing campaigns like the famous "10 Billion Yen Giveaway."
+PayPay launched in October 2018 and grew to 10 million users in just three months, a pace no Japanese fintech had seen before. By 2025, the platform had crossed 70 million registered users and processed 7.8 billion payments per year. Behind that growth sits an engineering organization that scaled both its distributed infrastructure and its operational discipline: service standardization, GitOps deployments, chaos engineering GameDays, and low-latency fraud scoring.
+
+This engineering analysis examines PayPay's architecture based on their publicly shared technical blog posts and conference talks. It covers Kubernetes-first microservices, Kafka-driven event sourcing, TiDB's role in replacing the relational ledger bottleneck, production Go 1.25+ idempotency and sharded ledger patterns, SRE practices, and preparation protocols for high-concurrency campaigns such as the "10 Billion Yen Giveaway."
 
 For the complete technical series on PayPay's architecture, see the [Full PayPay Architecture Series](/series/paypay-architecture/).
 
 ---
 
-## PayPay's Hyper-Growth: The Challenge of 70 Million Users and 7.8B Transactions/Year
+## PayPay's Hyper-Growth: 70 Million Users and 7.8B Transactions/Year
 
-The "10 Billion Yen Giveaway" campaign in December 2018 — a marketing event where PayPay offered up to ¥1,000 cashback per transaction — brought the platform 1 million new users in a single day and caused the first major infrastructure stress test. The system experienced significant degradation. That incident became the forcing function for a complete architectural rethink.
+The "10 Billion Yen Giveaway" campaign in December 2018, offering cashback up to ¥1,000 per transaction, drew 1 million new users in a single day and triggered the platform's first major outage under load. That incident forced a complete architectural rethink.
 
-The decisions made in 2019–2020 — containerization on Kubernetes, event sourcing with Kafka, TiDB for the ledger, and investment in SRE practices — are the reason PayPay could handle 7.8 billion transactions in 2024 without comparable incidents.
+The choices made across 2019 and 2020 (Kubernetes containerization, Kafka event sourcing, TiDB for the payment ledger, and disciplined SRE testing) explain how PayPay sustained 7.8 billion annual transactions without repeating that meltdown.
 
 ### The Scale Numbers
 
 | Metric | 2019 (Post-launch) | 2025 |
-|---|---|---|
+| :--- | :--- | :--- |
 | Registered users | 5 million | 70+ million |
 | Annual transactions | ~200 million | 7.8 billion |
 | Daily peak TPS | ~1,000 | ~100,000+ |
@@ -58,24 +60,22 @@ The decisions made in 2019–2020 — containerization on Kubernetes, event sour
 
 ## Microservices on Kubernetes: Standardization and GitOps Deployment Flows
 
-PayPay's platform is a collection of 200+ microservices deployed across multiple Kubernetes clusters. The core challenge they solved is the same one every large microservices organization faces: **how do you maintain consistency and reliability across hundreds of services developed by dozens of teams?**
+PayPay runs 200+ microservices across multiple Kubernetes clusters. Every large microservices organization faces the same operational problem: how do you maintain consistency and reliability across dozens of autonomous teams?
 
 ### Service Standardization
 
-PayPay enforces a set of mandatory standards for every microservice:
+PayPay enforces mandatory standards for every microservice before production promotion:
 
-- **Language**: Primarily Kotlin (JVM) and Go for new services
-- **Observability**: Every service must expose structured JSON logs with a `trace_id`, Prometheus metrics on `/metrics`, and a health endpoint on `/health`
-- **Resource management**: CPU and memory requests/limits are mandatory — no service can be deployed without resource specifications
-- **Circuit breakers**: All inter-service HTTP and gRPC calls must be wrapped with Resilience4j (JVM) or the Go `circuitbreaker` package circuit breakers
+- **Language:** Primarily Kotlin (JVM) and Go for latency-sensitive or memory-constrained services (see [Building Production Go Microservices](/posts/go-microservices/)).
+- **Observability:** Structured JSON logs carrying `trace_id`, Prometheus metrics on `/metrics`, and health checks on `/health`.
+- **Resource management:** Explicit CPU and memory requests and limits on every deployment manifest; missing specs fail CI/CD.
+- **Circuit breakers:** All inter-service HTTP and gRPC calls wrapped with Resilience4j (JVM) or Go circuit breakers with bounded timeouts.
 
-Teams that do not meet these standards cannot deploy to production. The gating is enforced via CI/CD — the deployment pipeline fails if a service does not expose the required endpoints or if the Kubernetes manifests lack resource specifications.
+Teams that miss these gates cannot ship to production. Automated policy checks enforce compliance directly inside the deployment pipeline.
 
 ### GitOps with ArgoCD
 
-PayPay adopted GitOps for infrastructure and application deployment management. Every Kubernetes resource — deployments, ConfigMaps, Secrets (encrypted with SealedSecrets), NetworkPolicies — is version-controlled in Git. ArgoCD continuously reconciles the live cluster state with the Git-declared desired state.
-
-ArgoCD continuously reconciles live cluster state with Git-declared configuration manifests:
+Every Kubernetes resource (Deployments, ConfigMaps, SealedSecrets, NetworkPolicies) is version-controlled in Git. ArgoCD continuously reconciles live cluster state with the Git-declared desired state:
 
 ```mermaid
 graph LR
@@ -87,12 +87,12 @@ graph LR
     K8S -->|"health status"| ARGOCD
 ```
 
-The GitOps model provides PayPay with:
-- **Audit trail**: Every deployment is a Git commit — reviewable, revertable, attributable
-- **Drift detection**: ArgoCD alerts if a manual `kubectl apply` changes the cluster state without a corresponding Git commit
-- **Multi-cluster promotion**: The same manifests promote from `dev` → `staging` → `production` via branch merges and automated environment variable substitution
+This GitOps loop gives PayPay three concrete advantages:
+- **Audit trail:** Every change maps to a reviewed, revertible Git commit.
+- **Drift detection:** ArgoCD flags manual `kubectl apply` drift immediately.
+- **Multi-cluster promotion:** Identical manifests promote from `dev` to `staging` to `production` through reviewed branch merges.
 
-For a detailed architecture breakdown on this GitOps pattern, see [GitOps at Scale: Kubernetes & ArgoCD for Microservices](/posts/gitops-at-scale-kubernetes-argocd-microservices/).
+For a deeper look at this deployment pattern, see [GitOps at Scale: Kubernetes & ArgoCD for Microservices](/posts/gitops-at-scale-kubernetes-argocd-microservices/).
 
 ---
 
@@ -100,83 +100,298 @@ For a detailed architecture breakdown on this GitOps pattern, see [GitOps at Sca
 
 ### The Idempotency Problem in Financial Kafka Consumers
 
-In Kafka, consumer group rebalancing and broker leader elections can cause a message to be delivered more than once. For most applications, this is acceptable. For financial payment events, it is catastrophic — a duplicated "payment authorized" event could credit a user's account twice.
+Kafka broker elections and consumer group rebalances guarantee at-least-once delivery, meaning duplicate messages happen routinely. For financial payment events, processing a duplicate authorization twice creates real balance discrepancies.
 
-PayPay solves message duplication with an **idempotency key pattern** at the consumer level:
+PayPay prevents double processing with an **idempotency key guard** at the consumer edge:
 
 ```mermaid
 sequenceDiagram
     participant KAFKA as Kafka Topic: payment-events
     participant CONSUMER as Payment Consumer
-    participant REDIS as Redis: idempotency-keys
-    participant DB as TiDB: transactions
+    participant REDIS as Redis 7.4: idempotency-keys
+    participant DB as TiDB: ledger_transactions
 
     KAFKA->>CONSUMER: PaymentEvent {id: "PAY-001", type: "AUTHORIZED", amount: 1500}
-    CONSUMER->>REDIS: SETNX "PAY-001:AUTHORIZED" TTL 24h
-    alt Key already exists (duplicate message)
-        REDIS-->>CONSUMER: 0 (key exists)
-        CONSUMER->>KAFKA: ACK (skip processing)
-    else Key is new
-        REDIS-->>CONSUMER: 1 (key set)
-        CONSUMER->>DB: INSERT INTO transactions ...
+    CONSUMER->>REDIS: Lua Script: SET NX PX 24h (state + payload hash)
+    alt Key already exists (duplicate or in-flight)
+        REDIS-->>CONSUMER: IN_FLIGHT or COMPLETED
+        CONSUMER->>KAFKA: ACK (skip duplicate side effect)
+    else Key is newly acquired
+        REDIS-->>CONSUMER: ACQUIRED
+        CONSUMER->>DB: INSERT balanced ledger entries (ACID)
         DB-->>CONSUMER: Success
+        CONSUMER->>REDIS: Mark COMPLETED + cache response
         CONSUMER->>KAFKA: ACK
     end
 ```
 
-The `SETNX` (Set if Not Exists) Redis operation is atomic — exactly one consumer wins the race in the event of concurrent delivery to multiple replicas. The TTL is set to 24 hours (beyond the maximum message retention period), ensuring the idempotency key outlives any possible duplicate delivery window.
-
 ### Kafka Topic Design for Payment Events
 
-PayPay partitions payment topics by `user_id` (or a hash of it). This ensures all events for a single user are processed in order by a single consumer instance — critical for state machine transitions (a refund must not be processed before the original payment is settled).
+Payment topics are partitioned by `user_id` (or its hash) so every state transition for a single customer lands on the same consumer in strict order. A refund can never overtake the capture event that precedes it.
 
-Key topics in the payment pipeline:
-- `payment-initiated`: User has confirmed a payment
-- `payment-authorized`: Issuing bank/card network has authorized the charge
-- `payment-captured`: Funds have been captured (T+1 or T+0 for direct debit)
-- `payment-settled`: Net settlement to merchant has completed
-- `payment-reversed`: Refund or chargeback has been processed
+Core topics in the payment pipeline:
+- `payment-initiated`: User confirmed the payment request.
+- `payment-authorized`: Issuing bank or card rail authorized funds.
+- `payment-captured`: Funds captured (T+0 direct debit or T+1 card settlement).
+- `payment-settled`: Net merchant settlement finalized.
+- `payment-reversed`: Refund or chargeback posted as a compensating entry.
 
-This event sourcing model provides a complete audit trail: the current state of any transaction can be reconstructed by replaying its events from the beginning. This is a hard regulatory requirement for licensed payment service providers in Japan.
-
-For a similar event-driven architecture implemented using Dapr Pub/Sub in a Go stack, see [Mastering Event-Driven Architecture with Dapr](/posts/mastering-event-driven-architecture-dapr/).
+This event-sourced log reconstructs any transaction's exact lifecycle on demand, satisfying financial audit requirements in Japan. For a comparable Go implementation using Dapr Pub/Sub, see [Mastering Event-Driven Architecture with Dapr](/posts/mastering-event-driven-architecture-dapr/).
 
 ---
 
-## Database Scaling: How TiDB Solved the Relational Ledger Bottleneck
+## Database Scaling: Why TiDB Replaced Sharded MySQL
 
-The payment ledger has demanding requirements:
+A payment ledger demands simultaneous high write throughput, strict zero-sum consistency ($\sum \text{Debits} \equiv \sum \text{Credits}$), multi-row ACID commits, and historical queryability. PayPay's initial MySQL setup hit write saturation during peak campaigns, and application-level MySQL sharding made cross-shard transfers brittle.
 
-- **High write throughput**: Every payment generates 2–6 ledger entries (debit, credit, fee, tax, etc.)
-- **Strong consistency**: A ledger debit without a corresponding credit is a financial error
-- **ACID transactions**: Multi-row updates must be atomic
-- **Historical queries**: Regulatory requirements mandate querying millions of historical records
+### Sharded MySQL (Vitess) vs. TiDB Distributed NewSQL
 
-PayPay initially used MySQL. By 2020, the MySQL cluster was approaching write saturation during peak events. Vertical scaling was reaching physical limits, and horizontal MySQL sharding would break cross-shard transactions.
+| Dimension | Application Sharding / Vitess | TiDB Distributed NewSQL |
+| :--- | :--- | :--- |
+| **Cross-Shard Transactions** | Complex, slower (app-level 2PC) | **Transparent distributed 2PC (Percolator)** |
+| **Schema Resharding** | High-risk manual cutovers | **Automatic background 96 MB Region splits** |
+| **Cross-Table Joins** | Heavily restricted or banned | **Supported natively via TiDB SQL engine** |
+| **Single-Row Latency** | Ultra-fast single shard (< 2ms) | Slightly higher Raft overhead (3–6ms) |
+| **Real-Time Fraud HTAP** | Requires separate CDC warehouse | **Built-in TiFlash columnar replicas** |
 
-### Why TiDB
+TiDB also speaks the MySQL wire protocol, allowing PayPay's Kotlin services to retain existing JDBC drivers and MyBatis mappers during the migration.
 
-PayPay chose TiDB (NewSQL, Raft-based) as the replacement for their payment ledger. TiDB provides:
+### Zero-Downtime Dual-Write Migration
 
-**Horizontal scalability with ACID**: Unlike MySQL sharding (which breaks cross-shard transactions), TiDB uses distributed transactions with Percolator-style two-phase commit. A single SQL transaction can span data across multiple TiKV storage nodes.
+PayPay moved from MySQL to TiDB across six weeks using dual writes:
+1. Mirror every new transaction to both MySQL and TiDB simultaneously.
+2. Run continuous reconciliation jobs comparing row counts and account balances.
+3. Shift read traffic gradually to TiDB (replicas first, then primary reads).
+4. After 30 days of zero-drift reconciliation, flip off the MySQL write path behind a feature-flag kill switch.
 
-**MySQL compatibility**: TiDB speaks the MySQL protocol. PayPay's Kotlin services continued using their existing JDBC drivers and ORM (MyBatis) without changes — the migration was transparent to the application layer.
+For a deeper architectural comparison across NewSQL engines, see [MySQL Database Scaling: Sharding and TiDB Architecture](/posts/mysql-scaling-sharding-tidb-architecture/) and [Alipay Double 11: 544,000 TPS Architecture Explained](/posts/alipay-double-11-architecture-tps/). For domain boundary decomposition patterns in regulated fintech platforms, see [Banking Microservices in Go: Saga & Event Sourcing](/posts/banking-microservices-architecture/).
 
-**HTAP via TiFlash**: TiFlash is TiDB's columnar storage engine for analytical queries. PayPay uses TiFlash for real-time fraud scoring (comparing current payment velocity to historical baseline) without impacting the OLTP write path.
+---
 
-**Raft-based replication**: TiKV replicates data across 3 replicas using Raft consensus. A write is acknowledged only when 2 of 3 replicas confirm receipt — providing durability guarantees equivalent to a synchronous multi-master MySQL setup, but at horizontal scale.
+## Production Implementation: Atomic Idempotency & Sharded Double-Entry Ledger
 
-### The Migration Strategy
+### TiDB / MySQL 8.4 Hot-Account Sub-Ledger Schema
 
-PayPay migrated from MySQL to TiDB using a dual-write strategy:
-1. Write all new transactions to both MySQL and TiDB simultaneously
-2. Run reconciliation queries to verify consistency between the two systems
-3. Switch read traffic to TiDB (read replicas first, then primary reads)
-4. After 30 days of consistent reconciliation, stop MySQL writes and decommission
+Mega-merchant settlement accounts and campaign cashback pools become severe lock convoys when modeled as single rows. Partitioning hot accounts into $N=16$ virtual sub-ledger buckets keyed by `(account_id, bucket_id)` keeps concurrent writes spread across disjoint row locks while preserving exact zero-sum accounting in minor currency units (`BIGINT`):
 
-The dual-write phase lasted 6 weeks. During this phase, the application code added a `WriteTiDB` flag that could be toggled via a feature flag without deployment — a kill switch in case TiDB showed unexpected behavior.
+```sql
+CREATE TABLE account_sub_buckets (
+    account_id      VARBINARY(16) NOT NULL, -- Monotonic UUIDv7
+    bucket_id       TINYINT UNSIGNED NOT NULL, -- 0..15 virtual shards
+    currency        CHAR(3) NOT NULL,
+    available_minor BIGINT NOT NULL DEFAULT 0,
+    posted_minor    BIGINT NOT NULL DEFAULT 0,
+    version         BIGINT NOT NULL DEFAULT 1,
+    updated_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (account_id, bucket_id),
+    CHECK (bucket_id < 16),
+    CHECK (available_minor >= 0)
+) ENGINE=InnoDB;
 
-For a deeper comparison of TiDB, MySQL sharding, and OceanBase in the payment context, see [MySQL Database Scaling: Sharding and TiDB Architecture](/posts/mysql-scaling-sharding-tidb-architecture/). For the complementary view from Alipay's similar architectural journey, see [Alipay Double 11: 544,000 TPS Architecture Explained](/posts/alipay-double-11-architecture-tps/).
+CREATE TABLE ledger_transactions (
+    transaction_id  VARBINARY(16) PRIMARY KEY,
+    idempotency_key VARCHAR(64) NOT NULL UNIQUE,
+    currency        CHAR(3) NOT NULL,
+    total_minor     BIGINT NOT NULL CHECK (total_minor > 0),
+    payload_hash    VARBINARY(32) NOT NULL,
+    status          VARCHAR(16) NOT NULL,
+    created_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB;
+
+CREATE TABLE journal_entries (
+    entry_id        VARBINARY(16) PRIMARY KEY,
+    transaction_id  VARBINARY(16) NOT NULL,
+    account_id      VARBINARY(16) NOT NULL,
+    bucket_id       TINYINT UNSIGNED NOT NULL,
+    direction       CHAR(6) NOT NULL CHECK (direction IN ('DEBIT', 'CREDIT')),
+    amount_minor    BIGINT NOT NULL CHECK (amount_minor > 0),
+    created_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    INDEX idx_journal_tx (transaction_id),
+    INDEX idx_journal_acct_bucket (account_id, bucket_id)
+) ENGINE=InnoDB;
+```
+
+### Redis 7.4 Lua Idempotency Guard & Canonical Lock-Ordered Posting (Go 1.25+)
+
+The Go implementation below combines two non-negotiable invariants: an atomic Redis Lua state machine rejecting payload-tampered duplicate keys, and deterministic lexicographical lock sorting `(account_id ASC, bucket_id ASC)` to eliminate AB-BA deadlocks during multi-leg postings:
+
+```go
+package paymentledger
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"hash/fnv"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
+)
+
+var (
+	ErrDuplicateInFlight = errors.New("payment already in flight")
+	ErrPayloadMismatch   = errors.New("idempotency key reused with different payload")
+	ErrImbalancedJournal = errors.New("zero-sum invariant violated: debits != credits")
+)
+
+var acquireIdempotencyLua = redis.NewScript(`
+local key = KEYS[1]
+local reqHash = ARGV[1]
+local ttlMs = tonumber(ARGV[2])
+
+local current = redis.call('GET', key)
+if not current then
+	redis.call('SET', key, 'IN_FLIGHT:' .. reqHash, 'PX', ttlMs)
+	return {1, 'ACQUIRED'}
+end
+
+local sep = string.find(current, ':')
+if not sep then
+	return {0, 'CORRUPTED'}
+end
+
+local state = string.sub(current, 1, sep - 1)
+local storedHash = string.sub(current, sep + 1)
+if storedHash ~= reqHash then
+	return {0, 'PAYLOAD_MISMATCH'}
+end
+if state == 'IN_FLIGHT' then
+	return {0, 'IN_FLIGHT'}
+end
+local cached = redis.call('GET', key .. ':result')
+return {2, cached or ''}
+`)
+
+type PostingLeg struct {
+	AccountID  uuid.UUID
+	ShardCount uint8 // 1 for normal users, 16 for hot merchant/clearing accounts
+	Direction  string
+	Amount     int64 // Minor currency units (JPY, cents)
+}
+
+type bucketTarget struct {
+	AccountID uuid.UUID
+	BucketID  uint8
+	Direction string
+	Amount    int64
+}
+
+func AcquireIdempotency(ctx context.Context, rdb *redis.Client, key string, payload []byte, ttl time.Duration) (cached string, acquired bool, err error) {
+	sum := sha256.Sum256(payload)
+	reqHash := hex.EncodeToString(sum[:])
+
+	raw, err := acquireIdempotencyLua.Run(ctx, rdb, []string{"pay:idemp:" + key}, reqHash, ttl.Milliseconds()).Result()
+	if err != nil {
+		return "", false, fmt.Errorf("redis idempotency script: %w", err)
+	}
+	res := raw.([]any)
+	code, msg := res[0].(int64), res[1].(string)
+	switch code {
+	case 1:
+		return "", true, nil
+	case 2:
+		return msg, false, nil
+	default:
+		if msg == "PAYLOAD_MISMATCH" {
+			return "", false, ErrPayloadMismatch
+		}
+		return "", false, ErrDuplicateInFlight
+	}
+}
+
+func PostBalancedTransfer(ctx context.Context, db *sql.DB, idempKey, currency string, legs []PostingLeg) (uuid.UUID, error) {
+	var debits, credits int64
+	targets := make([]bucketTarget, len(legs))
+
+	for i, leg := range legs {
+		if leg.Amount <= 0 {
+			return uuid.Nil, errors.New("leg amount must be positive")
+		}
+		if leg.Direction == "DEBIT" {
+			debits += leg.Amount
+		} else {
+			credits += leg.Amount
+		}
+		var bucket uint8
+		if leg.ShardCount > 1 {
+			h := fnv.New64a()
+			_, _ = h.Write([]byte(idempKey))
+			_, _ = h.Write(leg.AccountID[:])
+			bucket = uint8(h.Sum64() % uint64(leg.ShardCount))
+		}
+		targets[i] = bucketTarget{AccountID: leg.AccountID, BucketID: bucket, Direction: leg.Direction, Amount: leg.Amount}
+	}
+	if debits == 0 || debits != credits {
+		return uuid.Nil, ErrImbalancedJournal
+	}
+
+	// Sort composite lock targets canonically to prevent AB-BA deadlocks.
+	slices.SortFunc(targets, func(a, b bucketTarget) int {
+		if c := bytes.Compare(a.AccountID[:], b.AccountID[:]); c != 0 {
+			return c
+		}
+		return int(a.BucketID) - int(b.BucketID)
+	})
+
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	txID, err := uuid.NewV7()
+	if err != nil {
+		return uuid.Nil, err
+	}
+	payloadHash := sha256.Sum256(fmt.Appendf(nil, "%s|%s|%d", idempKey, currency, debits))
+
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO ledger_transactions (transaction_id, idempotency_key, currency, total_minor, payload_hash, status)
+		VALUES (?, ?, ?, ?, ?, 'POSTED')
+	`, txID[:], idempKey, currency, debits, payloadHash[:]); err != nil {
+		return uuid.Nil, fmt.Errorf("insert ledger tx: %w", err)
+	}
+
+	for _, t := range targets {
+		delta := t.Amount
+		if t.Direction == "DEBIT" {
+			delta = -t.Amount
+		}
+		var current int64
+		if err := tx.QueryRowContext(ctx, `
+			SELECT available_minor FROM account_sub_buckets
+			WHERE account_id = ? AND bucket_id = ? FOR UPDATE
+		`, t.AccountID[:], t.BucketID).Scan(&current); err != nil {
+			return uuid.Nil, fmt.Errorf("lock bucket: %w", err)
+		}
+		if current+delta < 0 {
+			return uuid.Nil, errors.New("insufficient bucket balance")
+		}
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE account_sub_buckets
+			SET available_minor = available_minor + ?, posted_minor = posted_minor + ?, version = version + 1
+			WHERE account_id = ? AND bucket_id = ?
+		`, delta, delta, t.AccountID[:], t.BucketID); err != nil {
+			return uuid.Nil, fmt.Errorf("update bucket: %w", err)
+		}
+		entryID, _ := uuid.NewV7()
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO journal_entries (entry_id, transaction_id, account_id, bucket_id, direction, amount_minor)
+			VALUES (?, ?, ?, ?, ?, ?)
+		`, entryID[:], txID[:], t.AccountID[:], t.BucketID, t.Direction, t.Amount); err != nil {
+			return uuid.Nil, fmt.Errorf("insert journal entry: %w", err)
+		}
+	}
+
+	return txID, tx.Commit()
+}
+```
 
 ---
 
@@ -184,91 +399,74 @@ For a deeper comparison of TiDB, MySQL sharding, and OceanBase in the payment co
 
 ### Failure Injection Scenarios
 
-PayPay uses Litmus Chaos (a CNCF-graduated chaos engineering tool for Kubernetes) to inject failures:
+PayPay uses Litmus Chaos (CNCF-graduated) on Kubernetes to validate resilience against real failure modes:
 
-- **Pod Kill**: Randomly terminate pods to verify that Kubernetes restarts them within SLA and that the service degrades gracefully (returning errors, not crashing entirely)
-- **Network Latency**: Add 500ms–2000ms latency to traffic between specific service pairs to verify timeout handling and circuit breaker activation
-- **Node Drain**: Evict all pods from a worker node to simulate a hardware failure — verifying that PodDisruptionBudgets are configured correctly and that critical services maintain availability
-- **Kafka Broker Failure**: Kill a Kafka broker to verify that producers handle leader election delays gracefully without losing messages
+- **Pod Kill:** Terminate random pods to confirm fast replacement and graceful degradation.
+- **Network Latency:** Inject 500ms to 2,000ms latency between service pairs to verify timeouts and circuit breaker trips.
+- **Node Drain:** Evict all pods from a worker node to test `PodDisruptionBudgets` and multi-zone failover.
+- **Kafka Broker Failure:** Drop a broker to verify producers survive leader election delays without data loss.
 
 ### The GameDay Model
 
-Rather than running chaos experiments continuously (which can interfere with production traffic), PayPay runs quarterly "GameDay" events: scheduled 2-hour windows where the SRE and on-call teams deliberately inject failures and verify that detection and response procedures work as designed.
+Rather than leaving destructive experiments running continuously on live traffic, PayPay schedules quarterly two-hour GameDays:
+1. **Announce:** Notify stakeholders 48 hours ahead.
+2. **Inject:** Trigger a pre-approved fault scenario.
+3. **Observe:** Verify alerts fire inside SLA thresholds.
+4. **Respond:** On-call engineers execute runbooks independently.
+5. **Retrospect:** Convert monitoring or runbook gaps into next-sprint work.
 
-The GameDay format:
-1. **Announce**: All stakeholders are notified 48 hours in advance
-2. **Inject**: SRE injects a pre-defined failure scenario
-3. **Observe**: Monitoring teams verify that alerts fire within SLA
-4. **Respond**: On-call engineers execute runbooks without guidance from the SRE team
-5. **Retrospect**: Identify gaps in monitoring coverage, runbook clarity, or system resilience
-
-Each GameDay generates improvement items that feed into the next sprint's engineering work. This structured approach is how PayPay progressively hardened their platform across 20+ quarterly GameDays since 2020.
+Across 20+ GameDays since 2020, this loop systematically retired hidden failure paths before real peaks hit them.
 
 ---
 
-## High-Concurrency Campaigns: Preparing PayPay for "10 Billion Yen Giveaways"
+## High-Concurrency Campaigns: Preparing for "10 Billion Yen Giveaways"
 
-PayPay's marketing campaigns — particularly the legendary "10 Billion Yen Giveaways" — are engineering challenges of the same class as Alipay's Double 11. The core problem: millions of users simultaneously attempt to use PayPay during a campaign announcement, creating traffic spikes that dwarf the normal daily load.
+Major cashback campaigns produce traffic spikes resembling Alipay's Double 11. Before each launch, PayPay runs a five-step readiness protocol:
 
-### Pre-Campaign Engineering Protocol
+1. **Traffic forecast modeling:** Convert expected participation into peak TPS using historical funnel conversion rates.
+2. **Capacity testing:** Load-test production-identical staging at 150% of projected peak and scale any saturating tier.
+3. **Graceful degradation testing:** Inject artificial latency into non-critical features (loyalty points, search history) and confirm clean fallback UIs.
+4. **Rate limit tuning:** Recalibrate per-user and per-IP throttles for campaign burst behavior.
+5. **Rollback preparation:** Verify feature-flag kill switches disable campaign logic within 60 seconds.
 
-Before each major campaign, PayPay runs a structured preparation protocol:
-
-**1. Traffic forecast modeling**: The marketing team provides expected user participation numbers. The engineering team converts this to a TPS model using historical conversion rates (announcement → app open → payment).
-
-**2. Capacity testing**: Load tests at 150% of forecast peak are run against a production-identical staging environment. Any service that saturates below the 150% threshold is scaled up.
-
-**3. Graceful degradation testing**: Non-critical features (loyalty point displays, historical transaction search) are tested with artificially induced latency. Degraded mode (hiding non-critical UI) is confirmed to work correctly.
-
-**4. Rate limit adjustment**: Per-user and per-IP rate limits are tuned for campaign traffic patterns — campaign users are expected to attempt payments faster than normal users.
-
-**5. Rollback preparation**: A rollback plan is documented and tested. If the campaign feature itself causes unexpected issues, it can be disabled via feature flag within 60 seconds.
-
-### The Cache-Aside Campaign Counter
-
-Campaign cashback offers (e.g., "first 1 million users get 10% cashback") require an atomic global counter. PayPay implements this using the same Redis DECR pattern described in [Shopee Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/):
-
-1. Pre-populate a Redis counter with the campaign quota (e.g., `SET campaign:10B_giveaway:quota 1000000`)
-2. For each eligible payment, atomically decrement: `DECR campaign:10B_giveaway:quota`
-3. If the result is >= 0, the user qualifies for cashback; if < 0, the campaign has ended
-4. Asynchronously persist the eligibility result to TiDB for the settlement process
+Campaign quota tracking relies on atomic Redis decrements, following the same edge protection pattern detailed in [Shopee Flash Sale Architecture: Rate Limiting & Redis](/posts/shopee-flash-sale-architecture/): pre-populate a quota key, decrement atomically with `DECRBY` in Lua, reject when below zero, and settle eligibility asynchronously into TiDB.
 
 ---
 
-## AI and PayPay's Next-Generation Routing and Fraud Systems
+## AI and PayPay's Real-Time Fraud Systems
 
-### ML-Based Fraud Detection
+PayPay evaluates every payment in under 10ms using an XGBoost gradient boosting service fed by five feature families:
+- **Velocity features:** Transaction counts over rolling 1-hour, 6-hour, and 24-hour windows.
+- **Amount anomaly:** Deviation from the user's historical spend distribution.
+- **Device fingerprint:** Newly seen devices or fingerprints shared across accounts.
+- **Merchant category:** Departure from usual spending categories.
+- **Network signals:** Known VPN, proxy, or datacenter IP ranges.
 
-PayPay's fraud detection system uses a gradient boosting model (XGBoost) deployed as a low-latency inference service. The model evaluates each payment in under 10ms, considering:
-
-- **Velocity features**: How many payments has this user made in the last 1 hour, 6 hours, 24 hours?
-- **Amount anomaly**: Is this amount significantly larger than the user's historical transactions?
-- **Device fingerprint**: Is the device new? Was the fingerprint recently associated with another account?
-- **Merchant category**: Is this merchant category consistent with the user's historical preferences?
-- **Network features**: Is the user's IP in a known VPN or proxy range?
-
-The model outputs a fraud probability score. Transactions above a threshold (tuned to minimize false positives at each risk band) are rejected or routed to a manual review queue.
-
-### Feature Store Architecture
-
-Real-time feature computation (velocity counts, amount statistics) is handled by a Kafka Streams application that maintains rolling window aggregations in Redis. The XGBoost inference service reads from this feature store at sub-millisecond latency.
-
-This pattern — Kafka Streams for real-time feature aggregation, Redis for low-latency feature serving, and a batch-trained model for inference — is the standard architecture for production ML-powered fraud detection in fintech.
+Kafka Streams computes rolling aggregations into a low-latency Redis feature store, while TiFlash supplies analytical history without stealing CPU from OLTP ledger writes.
 
 ---
 
 ## Frequently Asked Questions
 
-### What database does PayPay use for transaction ledger?
-PayPay migrated from MySQL to TiDB (v5.x → v7.x) for their payment transaction ledger. TiDB provides horizontal scalability with ACID distributed transactions (via Percolator two-phase commit), MySQL protocol compatibility (no application-layer changes required), and HTAP capabilities via TiFlash for real-time analytical queries alongside the OLTP write path.
+{{< faq q="What database does PayPay use for its payment transaction ledger?" >}}
+PayPay migrated from MySQL to TiDB for its payment transaction ledger. TiDB provides horizontal scaling with distributed ACID transactions via Percolator two-phase commit, MySQL wire-protocol compatibility for minimal application changes, and HTAP analytics via TiFlash columnar replicas isolated from OLTP writes.
+{{< /faq >}}
 
-### How does PayPay guarantee transaction idempotency with Kafka?
-PayPay uses Redis `SETNX` (Set if Not Exists) with a 24-hour TTL as an idempotency key store. Each Kafka message has a unique event ID. Before processing, the consumer atomically tries to set the event ID in Redis. If the key already exists (a duplicate delivery), the consumer acknowledges the message without processing it. If the key is new, processing proceeds. This guarantees exactly-once processing semantics at the consumer level, regardless of Kafka's at-least-once delivery guarantee.
+{{< faq q="How does PayPay guarantee transaction idempotency with Kafka?" >}}
+Consumers execute an atomic Redis Lua script that sets an idempotency key with a 24-hour TTL and stores a SHA-256 hash of the request payload. Duplicate keys in `IN_FLIGHT` or `COMPLETED` states skip re-execution, while mismatched payload hashes fail immediately to prevent tampering or silent corruption during Kafka rebalances.
+{{< /faq >}}
 
-### How does PayPay scale during high-concurrency marketing campaigns?
-PayPay runs a structured pre-campaign protocol: traffic forecast modeling, capacity testing at 150% of peak forecast, graceful degradation testing, rate limit tuning, and rollback preparation. Campaign eligibility tracking uses Redis atomic DECR counters (pre-populated with the quota) to eliminate database contention for the campaign counter. TiDB's horizontal scaling handles the surge in transaction writes. The combination of pre-scaling, rate limiting, and atomic counter patterns allows PayPay to sustain millions of concurrent payment attempts during campaign events.
+{{< faq q="How do hot-account sub-ledger buckets prevent database lock convoys during campaigns?" >}}
+High-velocity merchant settlement or cashback pool accounts are partitioned into 16 virtual `(account_id, bucket_id)` rows. Inflows hash deterministically across buckets, while multi-leg transactions acquire row locks in strict ascending `(account_id, bucket_id)` order, cutting lock contention and eliminating AB-BA deadlocks without breaking zero-sum double-entry accounting.
+{{< /faq >}}
 
-For a different scale of fintech engineering — how microfinance institutions apply similar double-entry ledger, JLG loan engine, and batch processing patterns at community banking level — see [Microfinance Core Banking System: Architecture & Engineering Guide](/posts/deconstructing-microfinance-core-banking-architecture/). For the full architectural framework behind modern Core Banking systems from ISO standards to Microservices deployment, see the [Core Banking Architecture series](/series/core-banking-architecture/) and the [Learning Path to Core Banking Developer](/series/core-banking-developer/).
+{{< faq q="How does PayPay scale during high-concurrency marketing campaigns?" >}}
+Teams run capacity tests at 150% of forecast peak TPS, keep 60-second feature-flag kill switches ready, throttle non-critical UI surfaces gracefully, and absorb quota spikes with atomic Redis `DECRBY` counters before asynchronously settling eligible rewards into TiDB.
+{{< /faq >}}
+
+---
+
+For a community-banking perspective applying the same double-entry ledger and batch invariants, see [Microfinance Core Banking System: Architecture & Engineering Guide](/posts/deconstructing-microfinance-core-banking-architecture/). For the broader architecture path across ISO standards and composable cores, explore the [Core Banking Architecture series](/series/core-banking-architecture/) and the [Learning Path to Core Banking Developer](/series/core-banking-developer/).
 
 {{< author-cta >}}
 
@@ -276,4 +474,4 @@ For a different scale of fintech engineering — how microfinance institutions a
 
 - [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
 - [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Kiến Trúc Thanh Toán & Giao Dịch Phân Tán (Payments)](/categories/payments/) — every in-depth article I have published on this topic.
+- [Payments](/categories/payments/) — every in-depth article I have published on this topic.

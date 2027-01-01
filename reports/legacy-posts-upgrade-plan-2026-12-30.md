@@ -1,25 +1,25 @@
 # Master Technical Upgrade Plan — 2027 SOTA Corpus Prioritization & Execution Roadmap
 
-> **Epoch:** 2026-12-30T06:35:00+07:00  
+> **Epoch:** 2027-01-01T12:40:00+07:00  
 > **Domain:** `vesviet` — English Flagship (`https://tanhdev.com/`)  
-> **Scope:** 23 Remaining Standalone Posts (Batches 13–17; Batches 9–12 Complete), 25 Technical Series (226 Chapters), and Tech Radar Triage (46 EN / 82 VI Editions)  
+> **Scope:** Standalone Posts **70/70 COMPLETED** (Batches 9–17 + Wave A1 done; 0 remaining `<7/7`), 25 Technical Series (226 Chapters), and Tech Radar Triage (46 EN / 82 VI Editions)  
 > **Audit Reference:** `reports/posts-corpus-audit-2026-12-30.md` (supersedes `reports/archive/historical-audits/legacy-posts-upgrade-plan-2026-10-05.md`)  
 > **Knowledge Base Reference:** `reports/KNOWLEDGE_INDEX.md` (43 Knowledge Cards, 100% SHA-256 twin parity)
 
 ---
 
-## 1. Executive Summary & Live Baseline (2026-12-30)
+## 1. Executive Summary & Live Baseline (2027-01-01)
 
-With all **10/10 Anchor Pillar Hubs** certified and **46/69 standalone posts (66.7%)** passing strict 7/7 2027 SOTA gates across both repositories (Batches 9–12 complete), two-thirds of the standalone corpus is complete and continues through targeted spoke elevation, series label/diagram hygiene, and Tech Radar lifecycle triage.
+With all **10/10 Anchor Pillar Hubs** certified and **70/70 standalone posts (100.0%)** passing strict 7/7 2027 SOTA gates across both repositories (Batches 9–17 + Wave A1 complete; editorial disposition: **`editorial_approved`**, release/commit pending user confirmation), the entire standalone portfolio is complete and focus shifts solely to series label/diagram hygiene and Tech Radar lifecycle triage.
 
 | Corpus Segment | Total Assets | `vesviet` Strict 7/7 | `learn` Strict 7/7 | Strategic Priority |
 | :--- | :---: | :---: | :---: | :--- |
-| **Standalone Posts** | 69 (100% twin parity) | **46/69 (66.7%)** | **46/69 (66.7%)** | **P0/P1** — 23 remaining posts in Batches 13–17 (Batches 9–12 ✅) |
+| **Standalone Posts** | 70 (100% twin parity) | **70/70 (100.0%)** | **70/70 (100.0%)** | **COMPLETED ✅** — Batches 9–17 + Wave A1 done (0 remaining `<7/7`) |
 | **Anchor Pillar Hubs** | 10 (8 posts + 2 root) | **10/10 (100.0%)** | **10/10 (100.0%)** | Maintain & protect backbone equity |
 | **Technical Series** | 25 series / 226 ch | **162/226 (71.7%)** | **130/226 (57.5%)** | **P1/P2** — 2 legacy baselines + fast G2/G3/G4/G6/G7 sweep |
 | **Tech Radar** | 46 EN / 82 VI editions | **27/46 (58.7%)** | **27/82 (32.9%)** | **Maintain** — 100% of `2026-09`–`2026-12` at 7/7; archive `04`–`07` |
 
-**Standalone Post Gate Breakdown (`vesviet` 69 posts):** G1 Depth `54/69` · G2 Answer-First `50/69` · G3 Prerequisite `47/69` · G4 Mermaid `57/69` · G5 FAQ `53/69` · G6 Code Realism `67/69` · G7 Authority/Topology `61/69`.
+**Standalone Post Gate Breakdown (`vesviet` 70 posts):** G1 Depth `70/70` · G2 Answer-First `70/70` · G3 Prerequisite `70/70` · G4 Mermaid `70/70` · G5 FAQ `70/70` · G6 Code Realism `70/70` · G7 Authority/Topology `70/70`.
 
 ---
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ---
 
-## 3. Prioritized Standalone Posts Roadmap (Batches 9–17 · 21 Completed, 23 Remaining)
+## 3. Prioritized Standalone Posts Roadmap (Batches 9–17 · All 44 Completed ✅ · 0 Remaining)
 
 ### Batch 9 — Tier 1: Quick-Win Near-SOTA Polish (6 Posts · ✅ COMPLETED 2026-12-30)
 
@@ -97,7 +97,7 @@ All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown
 | `mastering-event-driven-architecture-dapr.md` | **7/7** ✅ | **7/7** ✅ | — | — | `kratos-dapr-microservices-resilience` | Fixed invalid `secretKeyRef` YAML VI, unused imports, replaced ASCII diagram, converted 5 FAQs EN, scrubbed hype & standardized author. |
 | `microservices-delusion-why-golang-modular-monolith-is-the-destination.md` | **7/7** ✅ | **7/7** ✅ | — | — | `modular-monolith-vs-microservices` | Fixed broken migration-playbook link & duplicate Related Reading, added SpinKube note, fixed unused `"errors"` VI, scrubbed hype & updated G2/G3. |
 
-### Batch 13 — Tier 3: E-Commerce & Database Scale (5 Posts)
+### Batch 13 — Tier 3: E-Commerce & Database Scale (5 Posts · ✅ COMPLETED 2027-01-01)
 
 | Post Filename | EN Score | VI Score | EN Missing | VI Missing | Target Knowledge Cards | Remediation Actions |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
@@ -107,7 +107,7 @@ All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown
 | `serverless-ecommerce-cloudflare-d1.md` | 5/7 | 4/7 | G1, G4 | G2, G3, G4 | `cloudflare-astro-edge-fullstack`, `cart-checkout-redis-lua` | Expand EN depth; add ≥2 Mermaids EN/VI; add G2/G3 VI. |
 | `cloudflare-zero-devops-ecommerce.md` | 3/7 | 5/7 | G2, G3, G4, G5 | G2, G3 | `cloudflare-astro-edge-fullstack` | Add G2–G5 EN; tune G2 & G3 VI. |
 
-### Batch 14 — Tier 3: Geospatial, Ride-Hailing & FinTech (5 Posts)
+### Batch 14 — Tier 3: Geospatial, Ride-Hailing & FinTech (5 Posts · ✅ COMPLETED 2027-01-01)
 
 | Post Filename | EN Score | VI Score | EN Missing | VI Missing | Target Knowledge Cards | Remediation Actions |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
@@ -117,7 +117,7 @@ All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown
 | `paypay-architecture-scaling.md` | 2/7 | 5/7 | G1, G2, G3, G5, G6 | G2, G3 | `mysql-sharding-vs-tidb-newsql`, `composable-banking-hot-account-ledger-sharding` | Expand EN depth; remove pseudocode marker; add G2, G3, G5 EN; G2/G3 VI. |
 | `deconstructing-microfinance-core-banking-architecture.md` | 2/7 | 5/7 | G1, G2, G3, G4, G5 | G2, G3 | `microfinance-event-sourcing`, `core-banking-double-entry-ledger` | Expand EN depth; add G2–G5 EN; tune G2/G3 VI. |
 
-### Batch 15 — Tier 3: Cloud Native, K8s & Distributed Tracing (5 Posts)
+### Batch 15 — Tier 3: Cloud Native, K8s & Distributed Tracing (5 Posts · ✅ COMPLETED 2027-01-01)
 
 | Post Filename | EN Score | VI Score | EN Missing | VI Missing | Target Knowledge Cards | Remediation Actions |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
@@ -127,7 +127,7 @@ All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown
 | `gitops-at-scale-kubernetes-argocd-microservices.md` | 2/7 | 5/7 | G1, G2, G3, G4, G5 | G2, G3 | `aws-eks-vs-ecs-architectural-decision` | Expand EN depth; add G2–G5 EN; tune G2/G3 VI. |
 | `argo-cd-updates-2026.md` | 2/7 | 5/7 | G1, G2, G3, G4, G5 | G2, G3 | `kubernetes-1-38-dra-cilium-1-19` | Expand EN depth; consolidate 2026 updates; add G2–G5 EN; G2/G3 VI. |
 
-### Batch 16 — Tier 4: AI Engineering & Web Frontier (4 Posts)
+### Batch 16 — Tier 4: AI Engineering & Web Frontier (4 Posts · ✅ COMPLETED 2027-01-01)
 
 | Post Filename | EN Score | VI Score | EN Missing | VI Missing | Target Knowledge Cards | Remediation Actions |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
@@ -136,7 +136,7 @@ All 5 posts reached **7/7 Twin SOTA** on both `vesviet` and `learn` (10 markdown
 | `production-ai-apis-oauth-versioning-meta-predictions.md` | 2/7 | 5/7 | G2, G3, G4, G5, G7 | G2, G3 | `mcp-stateless-http-a2a-v1-wire-protocol` | Add G2–G5 & G7 EN; tune G2/G3 VI. |
 | `architecting-an-autonomous-hybrid-ai-content-pipeline.md` | 2/7 | 4/7 | G1, G2, G3, G5, G7 | G2, G3, G6 | `autonomous-agent-swarms-litellm` | Expand EN depth; remove VI pseudocode marker (G6); add G2, G3, G5, G7 EN. |
 
-### Batch 17 — Tier 4: Reference, Case Study & Ecosystem (4 Posts)
+### Batch 17 — Tier 4: Reference, Case Study & Ecosystem (4 Posts · ✅ COMPLETED 2027-01-01)
 
 | Post Filename | EN Score | VI Score | EN Missing | VI Missing | Target Knowledge Cards | Remediation Actions |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |

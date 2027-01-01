@@ -3,9 +3,9 @@ title: "Kubernetes In-Place Pod Resizing: No-Restart Scaling"
 slug: "kubernetes-in-place-pod-resizing-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-12T14:00:00+07:00"
-lastmod: "2026-07-08T18:21:00+07:00"
+lastmod: "2027-01-01T14:00:00+07:00"
 draft: false
-description: "Kubernetes in-place pod resizing guide: verify version support, configure safe resource policies, and validate VPA behavior before production rollout."
+description: "Scale CPU and memory live with Kubernetes In-Place Pod Resizing (v1.35 GA) and K8s 1.38 KEP-2837 pod-level budgets, VPA InPlace, and safe Go patching."
 ShowToc: true
 TocOpen: true
 mermaid: true
@@ -24,197 +24,165 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/kubernetes-in-place-pod-resizing-guide/"
 ---
 
-**Answer-first:** Kubernetes in-place pod resizing allows dynamic CPU and memory limit adjustments without restarting pod containers, preventing application disruption during traffic surges. 
+> **Answer-first:** Kubernetes In-Place Pod Resizing, GA since Kubernetes v1.35 and complemented by KEP-2837 pod-level resources in v1.38 GA, mutates container CPU and memory limits live through Linux cgroups v2 without restarting pods. Combined with VPA `updateMode: "InPlace"` and explicit `resizePolicy` rules, it eliminates cold-start downtime for AI inference, stateful databases, and long-running batch workloads.
 
-Before this feature, changing a container's resource allocation required deleting and recreating the pod. For a stateful database holding connections, an AI model with 30GB of weights loaded in memory, or a long-running batch job — that restart is catastrophic. In-Place Pod Resize finally decouples resource management from pod lifecycle.
+> **Prerequisite:** Working knowledge of Kubernetes Pod specs, Linux cgroups v2 basics, QoS classes (`Guaranteed`, `Burstable`), Vertical Pod Autoscaler concepts, and CRI runtimes (`containerd` >= 1.6.9 or `CRI-O` >= 1.25).
 
-This post is the production guide: what it is, how to use it, and where the sharp edges are. For the broader Kubernetes deployment context, see our [GitOps at Scale](/posts/gitops-at-scale-kubernetes-argocd-microservices/) guide. If you're also upgrading your Go services, the [Go 1.26 Green Tea GC improvements](/posts/go-126-green-tea-gc-cgo-performance-guide/) pair well with in-place resizing for memory-efficient workloads.
+Historically, changing a container's CPU or memory requests meant deleting and recreating the pod. For a database holding thousands of client connections, an LLM inference pod with 70 GB of weights mapped into memory, or a four-hour batch ETL job nearing completion, a forced restart drops in-flight work and causes severe cold-start latency.
 
----
-
-## 1. What Is In-Place Pod Resizing?
-
-In-place pod resizing applies dynamic cgroup modifications instead of pod evictions. Live resource updates happen without container restarts, letting you adjust CPU and memory for stateful services, AI inference workloads, and high-concurrency microservices while preserving TCP connections and cached state.
-
-### Before vs. After
-
-Comparison illustrates operational behavior when adjusting resources under traditional eviction versus in-place resizing.
-
-| Scenario | Without in-place resize support | With verified in-place resize support |
-|----------|-------------|-------------|
-| AI inference pod needs more memory during peak | Recreate or reschedule according to controller behavior | Request a resize; observe status and retain a restart fallback |
-| Database needs CPU burst for overnight batch | Controller may recreate the pod | Resize only after validating workload and provider behavior |
-| Development pod needs temporary resources | Edit the controller template or recreate the pod | Use the supported resize API and reconcile the controller template |
-| Idle pods wasting resources overnight | Scale replicas or change the template | Resize down only when current usage makes the reduction safe |
-
-### The Journey to GA
-
-Ensure your control plane and node pools meet the minimum version requirements before attempting live resource mutation.
-
-| Version | Status | Validation required |
-|---------|--------|-------|
-| Any cluster version | Varies by Kubernetes release and provider | Confirm the Kubernetes feature documentation and control-plane, kubelet, and runtime versions |
+In-Place Pod Resizing decouples resource allocation from pod lifecycle. With **Kubernetes v1.35** graduating the feature to **Stable (GA)** in December 2025, and **Kubernetes v1.38 GA** (December 2026) stabilizing `KEP-2837` **Pod-Level Resources** alongside Dynamic Resource Allocation (DRA), platform teams can now tune both individual containers and shared sidecar budgets cleanly without disruptive evictions. For broader deployment automation, pair this with our [GitOps at scale with Kubernetes and Argo CD](/posts/gitops-at-scale-kubernetes-argocd-microservices/) guide and evaluate managed control planes in [AWS EKS vs ECS comparison](/posts/aws-eks-vs-ecs-comparison/).
 
 ---
 
-## 2. Requirements
+## Why In-Place Resizing Matters (And How v1.38 Expands It)
 
-### Infrastructure Checklist
+Traditional scaling trades downtime for capacity. In-place resizing updates Linux cgroup limits directly on the running container, keeping TCP sockets, mmap weights, and warm caches intact.
 
-Verify that all cluster infrastructure components meet the prerequisites for in-place pod resizing.
+| Scenario | Legacy Evict & Recreate | In-Place Pod Resizing (v1.35+ GA) |
+| :--- | :--- | :--- |
+| **LLM inference peak burst** | Evict pod, reload 30 to 140 GB weights (45s to 5m) | Patch `/resize` live in under 1 second |
+| **Database batch CPU burst** | Failover or dropped TCP connections | Scale CPU live via `cpu.max` |
+| **Sidecar burst (Envoy / OTel / SPIRE)** | Fixed per-container OOM or throttling | Pair with K8s 1.38 `KEP-2837` pod-level shared budget |
+| **Long-running Go ETL job** | Abort job and re-run from checkpoint | Increase memory limit mid-run with zero progress loss |
+| **VPC IP exhaustion** | Temporary double-IP during handover | Retains single pod IP address |
 
-| Component | Minimum Version | Notes |
-|-----------|----------------|-------|
-| Kubernetes | Provider-supported version | Confirm feature state and API availability in the installed version |
-| Container runtime | Provider-supported version | Confirm the runtime can update requested resources safely |
-| Kubelet | Compatible with control plane | Test resize status transitions on a representative node pool |
-| kubectl | Compatible client | Use the cluster's supported API or documented command |
+### Release Maturity Timeline
 
-### Managed Kubernetes Support
+| Release | Status & Production Implications |
+| :--- | :--- |
+| **Kubernetes v1.33 to v1.34** | Beta maturity with refined `status.resize` condition tracking and VPA testing. |
+| **Kubernetes v1.35 (Dec 2025)** | **Stable (GA)** enabled by default on compliant clusters with `containerd` >= 1.6.9 or `CRI-O` >= 1.25. |
+| **Kubernetes v1.38 GA (Dec 2026)** | Adds **GA `KEP-2837` Pod-Level Resources** (total CPU/memory/hugepage caps shared across sidecars and app containers), **DRA Stable** for accelerator bindings, **Gang Scheduling Beta**, and tighter `cgroup v1` deprecation forcing production nodes onto `cgroup v2`. |
 
-Check managed Kubernetes cloud provider documentation to confirm platform support for live pod resizing.
+> **Kubernetes 1.38 Preflight Note:** Before upgrading node pools to v1.38, remove deprecated `--feature-gates` flags (which now hard-exit `kube-apiserver`), verify every node runs `cgroup v2`, and check Cilium 1.19 `policy-default-local-cluster` allowlists if running cross-cluster workloads.
 
-| Provider | Validation question | Notes |
-|----------|-----------|-------|
-| **EKS** | Does the chosen version and node runtime document support? | Verify against the current EKS release notes. |
-| **GKE** | Is the feature enabled in the selected channel and node image? | Verify against the current GKE documentation. |
-| **AKS** | Is the feature available in the selected region and tier? | Verify against the current AKS documentation. |
-| **K3s** | Does the bundled Kubernetes/runtime combination support the workflow? | Test it on the target distribution. |
+If you run Envoy, OpenTelemetry Collector, or SPIRE agents alongside your [Go microservices](/posts/go-microservices/) and [zero-trust SPIFFE/SPIRE service mesh](/posts/zero-trust-service-mesh-security-spiffe-spire-istio-golang/), `KEP-2837` pod-level budgets prevent a busy sidecar from starving or OOM-killing while idle capacity sits unused in the primary application container. Combining that with [Go 1.26 Green Tea GC improvements](/posts/go-126-green-tea-gc-cgo-performance-guide/) gives tight memory efficiency across dense nodes.
 
 ---
 
-## 3. How It Works: Resize Policy and Pod Status
+## Requirements and Managed Provider Checks
 
-The resize workflow coordinates between the API server, kubelet, and container runtime. The control plane evaluates `resizePolicy` declarations, tracks pod status transitions, and applies cgroup updates based on node capacity and namespace quotas.
+Before rolling out live resizing across production namespaces, confirm every layer in the node stack:
 
-### Resize Flow
+| Component | Requirement | Verification Step |
+| :--- | :--- | :--- |
+| **Control plane** | Kubernetes v1.35+ (v1.38+ for `KEP-2837` pod-level caps) | Confirm API server serves the `pods/resize` subresource |
+| **Container runtime** | `containerd` >= 1.6.9 or `CRI-O` >= 1.25 | Confirm CRI `UpdateContainerResources` works without restart |
+| **Kernel cgroups** | `cgroup v2` (required for v1.38 hardening) | Check `/sys/fs/cgroup/cgroup.controllers` on node pool |
+| **VPA Controller** | VPA release supporting `updateMode: "InPlace"` | Validate in staging before enabling on stateful workloads |
 
-The sequence diagram below traces the interaction between the Kubernetes API server, kubelet, CRI container runtime, and cgroup controller during an in-place pod resize operation:
+Managed Kubernetes providers (EKS, GKE, AKS, K3s) vary on node image rollout timing and default VPA versions. Always run a staging smoke test patching `pods/resize` on the exact AMI or COS image version running in production.
+
+---
+
+## How Resize Policy, CRI, and cgroups v2 Cooperate
+
+When a client or VPA patches a pod's `/resize` subresource, the control plane validates the request against `LimitRange`, `ResourceQuota`, and QoS immutability before handing execution off to the node kubelet.
 
 ```mermaid
 sequenceDiagram
-    participant User as kubectl / VPA
-    participant API as API Server
-    participant Kubelet as Kubelet
+    participant Client as kubectl / VPA / Go Controller
+    participant API as Kubernetes API Server
+    participant Kubelet as Node Kubelet
     participant CRI as containerd / CRI-O
-    participant Container as Running Container
+    participant Kernel as Linux Kernel (cgroups v2)
 
-    User->>API: PATCH /api/v1/namespaces/ns/pods/name/resize
-    API->>API: Validate new resources against LimitRange/Quota
-    API->>Kubelet: Watch notifies of spec change
-    Kubelet->>Kubelet: Compare spec.resources vs status.resources
-    Kubelet->>CRI: UpdateContainerResources(newCPU, newMemory)
-    CRI->>Container: Adjust cgroup limits (cpu.max, memory.max)
-    Container-->>CRI: OK (no restart)
-    CRI-->>Kubelet: Success
-    Kubelet->>API: Update pod.status.containerStatuses[].resources
-    Kubelet->>API: Set pod.status.resize = ""  (complete)
+    Client->>API: PATCH /api/v1/namespaces/ns/pods/name/resize
+    API->>API: Validate LimitRange, Quota, and QoS class
+    API->>Kubelet: Watch delivers updated spec.resources
+    Kubelet->>Kubelet: Check node allocatable headroom
+    alt Insufficient node capacity
+        Kubelet->>API: Set status.resize = Deferred
+    else Capacity available
+        Kubelet->>API: Set status.resize = InProgress
+        Kubelet->>CRI: UpdateContainerResources(containerID, newLimits)
+        CRI->>Kernel: Write cgroup cpu.max and memory.max
+        Kernel-->>CRI: Applied live (no SIGTERM)
+        CRI-->>Kubelet: Success
+        Kubelet->>API: Update containerStatuses[].resources
+        Kubelet->>API: Clear status.resize (complete)
+    end
 ```
 
-### Resize Policy Options
+Inside Linux `cgroups v2`:
 
-To specify whether CPU or memory changes require a container restart, define explicit `resizePolicy` controls within your container specification:
+- **CPU (`cpu.max`):** Contains `quota` and `period` (typically `100000` microseconds). Doubling CPU writes a larger quota value immediately picked up by the scheduler on the next slice.
+- **Memory (`memory.max`):** Raising memory raises the OOM threshold cleanly. Lowering memory below current Resident Set Size (RSS) forces kernel page reclamation and risks an immediate OOM kill if anonymous heap cannot shrink.
+
+### `resizePolicy` Options
+
+Declare restart behavior explicitly on every container:
 
 ```yaml
-spec:
-  containers:
-  - name: inference
-    resizePolicy:
-    - resourceName: cpu
-      restartPolicy: NotRequired      # CPU resize: no restart needed
-    - resourceName: memory
-      restartPolicy: RestartContainer  # Memory resize: requires container restart
+resizePolicy:
+  - resourceName: cpu
+    restartPolicy: NotRequired
+  - resourceName: memory
+    restartPolicy: RestartContainer
 ```
 
-| `restartPolicy` | Behavior | Use When |
-|-----------------|----------|----------|
-| `NotRequired` | Resize happens live via cgroup adjustment | CPU (always safe), Memory (if app can handle growing memory limit) |
-| `RestartContainer` | Container is restarted after resize | Memory decrease (app may have allocated up to old limit), or apps that read memory limit at startup |
+| Policy | Runtime Behavior | Recommended Use |
+| :--- | :--- | :--- |
+| `NotRequired` | Live cgroup update with zero restart | CPU increases/decreases; memory increases on elastic runtimes |
+| `RestartContainer` | Graceful container restart after update | Memory decreases or apps reading fixed limits at startup (PostgreSQL `shared_buffers`, JVM `-Xmx`) |
 
-> **Production recommendation:** For most services, set CPU to `NotRequired` and memory to `NotRequired` for increases only. Memory decreases on apps with large heap allocations may OOM if the app doesn't release memory.
+### Interpreting `status.resize`
 
-### Pod Status During Resize
-
-Inspect the pod status object to monitor the state of pending or completed resource resize operations.
-
-```yaml
-status:
-  resize: InProgress  # or: Proposed, Deferred, Infeasible, ""
-  containerStatuses:
-  - name: inference
-    resources:
-      requests:
-        cpu: "4"       # actual current allocation
-        memory: "8Gi"
-    allocatedResources:
-      cpu: "4"
-      memory: "8Gi"
-```
-
-| `status.resize` | Meaning |
-|-----------------|---------|
-| `""` (empty) | Resize complete or no resize pending |
-| `Proposed` | Resize accepted by API server, kubelet hasn't acted yet |
-| `InProgress` | Kubelet is applying the resize |
-| `Deferred` | Node doesn't have enough resources right now; will retry |
-| `Infeasible` | Resize cannot be fulfilled (exceeds node capacity) |
+| Value | Meaning | Operator Action |
+| :--- | :--- | :--- |
+| `""` (empty) | Resize finished or no mutation pending | Healthy steady state |
+| `Proposed` | Accepted by API server; kubelet has not acted yet | Normal transient state (< 1s) |
+| `InProgress` | Kubelet is invoking CRI `UpdateContainerResources` | Wait for completion |
+| `Deferred` | Node lacks allocatable headroom right now | Alert if stuck > 10m; trigger node autoscaling |
+| `Infeasible` | Requested allocation exceeds total node capacity | Move pod to a larger instance class |
 
 ---
 
-## 4. Production YAML Examples
+## Production YAML Manifests
 
-### Example 1: AI Inference Pod with Live CPU/Memory Scaling
-
-An AI inference container with `NotRequired` restart policies for live scaling:
+### AI Inference Pod with Live Scaling
 
 ```yaml
 apiVersion: v1
 kind: Pod
 metadata:
   name: llm-inference
+  namespace: ai-inference
   labels:
     app: llm-inference
-    model: llama-3-70b
 spec:
   containers:
-  - name: inference
-    image: ghcr.io/yourorg/llm-server:v2.1
-    resources:
-      requests:
-        cpu: "4"
-        memory: "32Gi"
-      limits:
-        cpu: "8"
-        memory: "64Gi"
-    resizePolicy:
-    - resourceName: cpu
-      restartPolicy: NotRequired
-    - resourceName: memory
-      restartPolicy: NotRequired  # Safe: model weights are mmap'd, not heap
-    ports:
-    - containerPort: 8080
-    readinessProbe:
-      httpGet:
-        path: /health
-        port: 8080
-      periodSeconds: 5
+    - name: inference
+      image: vllm/vllm-openai:v0.6.2
+      resources:
+        requests:
+          cpu: "4"
+          memory: "32Gi"
+        limits:
+          cpu: "8"
+          memory: "64Gi"
+      resizePolicy:
+        - resourceName: cpu
+          restartPolicy: NotRequired
+        - resourceName: memory
+          restartPolicy: NotRequired
+      ports:
+        - containerPort: 8000
+      readinessProbe:
+        httpGet:
+          path: /health
+          port: 8000
+        periodSeconds: 5
 ```
 
-**Resize during peak inference load:**
+Patch CPU live during peak demand windows using the `resize` subresource:
 
 ```bash
-# Scale up CPU during peak hours (no restart)
-kubectl patch pod llm-inference --subresource resize --type merge -p \
+kubectl -n ai-inference patch pod llm-inference --subresource resize --type merge -p \
   '{"spec":{"containers":[{"name":"inference","resources":{"requests":{"cpu":"8"},"limits":{"cpu":"16"}}}]}}'
-
-# Scale back down during off-peak
-kubectl patch pod llm-inference --subresource resize --type merge -p \
-  '{"spec":{"containers":[{"name":"inference","resources":{"requests":{"cpu":"4"},"limits":{"cpu":"8"}}}]}}'
 ```
 
-### Example 2: Database Pod — CPU Live, Memory Restart
-
-Configure a database container with live CPU scaling while enforcing container restart on memory changes to safely reload shared buffers.
+### Database Pod: Live CPU, Safe Restart for Memory
 
 ```yaml
 apiVersion: v1
@@ -223,261 +191,336 @@ metadata:
   name: postgres-primary
 spec:
   containers:
-  - name: postgres
-    image: postgres:16
-    resources:
-      requests:
-        cpu: "2"
-        memory: "4Gi"
-      limits:
-        cpu: "4"
-        memory: "8Gi"
-    resizePolicy:
-    - resourceName: cpu
-      restartPolicy: NotRequired      # CPU can scale live
-    - resourceName: memory
-      restartPolicy: RestartContainer  # PostgreSQL reads shared_buffers at startup
-    env:
-    - name: POSTGRES_SHARED_BUFFERS
-      value: "2GB"
-```
-
-### Example 3: Batch Job — Resize During Execution
-
-Job spec allows a long-running batch ETL workload to receive additional CPU and memory mid-execution without losing job progress.
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: data-pipeline
-spec:
-  template:
-    spec:
-      containers:
-      - name: etl
-        image: yourorg/etl-runner:latest
-        resources:
-          requests:
-            cpu: "2"
-            memory: "8Gi"
-          limits:
-            cpu: "8"
-            memory: "32Gi"
-        resizePolicy:
+    - name: postgres
+      image: postgres:16
+      resources:
+        requests:
+          cpu: "2"
+          memory: "4Gi"
+        limits:
+          cpu: "4"
+          memory: "8Gi"
+      resizePolicy:
         - resourceName: cpu
           restartPolicy: NotRequired
         - resourceName: memory
-          restartPolicy: NotRequired
-      restartPolicy: Never
+          restartPolicy: RestartContainer
+      env:
+        - name: POSTGRES_SHARED_BUFFERS
+          value: "2GB"
 ```
 
-If the ETL job hits a memory-intensive phase, an external controller (or VPA) can resize it mid-execution without losing hours of progress. For services with [goroutine leak issues](/posts/goroutine-leak-detection-production-golang/) causing gradual memory growth, in-place resizing can buy time while the leak is diagnosed — but it's not a substitute for fixing the root cause.
-
----
-
-## 5. VPA Integration: Automatic In-Place Resizing
-
-Integrating the Vertical Pod Autoscaler with in-place resizing capabilities enables fully automated resource management without incurring workload downtime. By configuring VPA update policies to patch pod resize subresources directly, engineering teams eliminate cold-start latencies and State loss while optimizing cluster resource utilization across variable production demand patterns.
-
-### VPA and In-Place Resize Compatibility
-
-Configure a VerticalPodAutoscaler resource with auto-update policies to automatically resize pod containers without evictions.
+### VPA Integration (`updateMode: "InPlace"`)
 
 ```yaml
 apiVersion: autoscaling.k8s.io/v1
 kind: VerticalPodAutoscaler
 metadata:
   name: llm-inference-vpa
+  namespace: ai-inference
 spec:
   targetRef:
     apiVersion: apps/v1
     kind: Deployment
     name: llm-inference
   updatePolicy:
-    # Select only a mode documented by the VPA version installed in this cluster.
-    # Verify whether that version can request in-place resizing before enabling it.
-    updateMode: "Auto"
+    updateMode: "InPlace"
   resourcePolicy:
     containerPolicies:
-    - containerName: inference
-      minAllowed:
-        cpu: "2"
-        memory: "16Gi"
-      maxAllowed:
-        cpu: "32"
-        memory: "128Gi"
-      controlledResources: ["cpu", "memory"]
+      - containerName: inference
+        minAllowed:
+          cpu: "4"
+          memory: "24Gi"
+        maxAllowed:
+          cpu: "32"
+          memory: "128Gi"
+        controlledResources: ["cpu", "memory"]
+        controlledValues: RequestsAndLimits
 ```
-
-### Intended VPA + In-Place Resize Flow
-
-The flowchart below shows how the VPA Updater applies recommended resource changes via in-place patch requests.
 
 ```mermaid
 flowchart TD
-    VPA["VPA Recommender"] -->|"Analyzes metrics"| REC["Recommendation: CPU 8 → 12"]
-    REC --> UPDATER["VPA Updater"]
-    UPDATER -->|"Check updateMode"| MODE{"InPlace?"}
-    MODE -->|"Yes"| PATCH["PATCH pod /resize subresource"]
-    MODE -->|"No"| EVICT["Evict pod → new pod with new resources"]
-    PATCH --> KUBELET["Kubelet adjusts cgroup"]
-    KUBELET --> DONE["Running pod with new resources ✅"]
+    VPA["VPA Recommender"] -->|"Analyzes usage history"| REC["Recommend CPU 8 to 16"]
+    REC --> UPD["VPA Updater"]
+    UPD --> MODE{"updateMode == InPlace?"}
+    MODE -- "Yes" --> PATCH["PATCH pods/resize subresource"]
+    MODE -- "No" --> EVICT["Evict and recreate pod"]
+    PATCH --> KUB["Kubelet updates cgroups v2"]
+    KUB --> OK["Running pod scaled with zero downtime"]
 ```
 
-### Cost Optimization Pattern: Time-Based Resizing
+### Batch ETL Job: Mid-Run Memory Expansion
 
-For AI inference that has predictable load patterns (heavy during business hours, idle overnight):
+Long-running ETL workers often hit memory spikes only during join or aggregation stages. Declaring `NotRequired` on both CPU and memory lets an external monitor or VPA expand headroom mid-flight without losing hours of progress:
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ledger-reconciliation-etl
+  namespace: data-platform
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: etl-runner
+          image: ghcr.io/yourorg/etl-runner:v3.2.0
+          resources:
+            requests:
+              cpu: "2"
+              memory: "8Gi"
+            limits:
+              cpu: "8"
+              memory: "32Gi"
+          resizePolicy:
+            - resourceName: cpu
+              restartPolicy: NotRequired
+            - resourceName: memory
+              restartPolicy: NotRequired
+```
+
+### Time-Based Resizing for Predictable AI Traffic
+
+Internal copilots and regional checkout assistants often peak sharply during business hours and sit idle overnight. Scheduled `CronJob` resizes keep weights warm in memory while trimming excess CPU reservation during off-peak windows:
 
 ```yaml
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: inference-scaleup
+  namespace: ai-inference
 spec:
-  schedule: "0 8 * * 1-5"  # 8 AM weekdays
+  schedule: "0 8 * * 1-5"
   jobTemplate:
     spec:
       template:
         spec:
-          containers:
-          - name: resizer
-            image: bitnami/kubectl:1.35
-            command:
-            - /bin/sh
-            - -c
-            - |
-              kubectl get pods -l app=llm-inference -o name | while read pod; do
-                kubectl patch $pod --subresource resize --type merge -p \
-                  '{"spec":{"containers":[{"name":"inference","resources":{"requests":{"cpu":"16","memory":"64Gi"},"limits":{"cpu":"32","memory":"128Gi"}}}]}}'
-              done
+          serviceAccountName: pod-resizer-sa
           restartPolicy: OnFailure
+          containers:
+            - name: resizer
+              image: bitnami/kubectl:1.35
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  kubectl -n ai-inference get pods -l app=llm-inference -o name | while read -r pod; do
+                    kubectl -n ai-inference patch "$pod" --subresource resize --type merge -p \
+                      '{"spec":{"containers":[{"name":"inference","resources":{"requests":{"cpu":"16","memory":"64Gi"},"limits":{"cpu":"32","memory":"128Gi"}}}]}}'
+                  done
 ---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: inference-scaledown
+  namespace: ai-inference
 spec:
-  schedule: "0 22 * * 1-5"  # 10 PM weekdays
+  schedule: "0 22 * * 1-5"
   jobTemplate:
     spec:
       template:
         spec:
-          containers:
-          - name: resizer
-            image: bitnami/kubectl:1.35
-            command:
-            - /bin/sh
-            - -c
-            - |
-              kubectl get pods -l app=llm-inference -o name | while read pod; do
-                kubectl patch $pod --subresource resize --type merge -p \
-                  '{"spec":{"containers":[{"name":"inference","resources":{"requests":{"cpu":"4","memory":"32Gi"},"limits":{"cpu":"8","memory":"64Gi"}}}]}}'
-              done
+          serviceAccountName: pod-resizer-sa
           restartPolicy: OnFailure
+          containers:
+            - name: resizer
+              image: bitnami/kubectl:1.35
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  kubectl -n ai-inference get pods -l app=llm-inference -o name | while read -r pod; do
+                    kubectl -n ai-inference patch "$pod" --subresource resize --type merge -p \
+                      '{"spec":{"containers":[{"name":"inference","resources":{"requests":{"cpu":"4","memory":"32Gi"},"limits":{"cpu":"8","memory":"64Gi"}}}]}}'
+                  done
 ```
 
-**Cost validation:** Estimate savings from the actual node or accelerator allocation, purchase model, autoscaler behavior, utilization, and minimum replica count. Resizing a pod does not itself move it to a cheaper instance type or guarantee that a node can be removed.
+Grant `pod-resizer-sa` minimal RBAC targeting only the `pods/resize` subresource in the `ai-inference` namespace rather than cluster-wide pod write access. Remember also that shrinking pod requests frees allocatable slots on the existing node; actual cloud spend only drops when Karpenter or Cluster Autoscaler consolidates fewer nodes or packs additional replicas onto those freed slots.
+
+### Accelerator Scheduling in Kubernetes 1.38 (`DRA` and Gang Scheduling)
+
+For multi-GPU inference clusters, Kubernetes v1.38 stabilizes **Dynamic Resource Allocation (DRA)** (`ResourceClaim` device status and extended resource mapping without legacy duplicate device plugins) alongside **Gang Scheduling Beta** for atomic multi-pod scheduling. In-place resizing still handles host CPU and system RAM elasticity cleanly, while DRA manages GPU slicing and hardware bindings.
 
 ---
 
-## 6. Limitations and Gotchas
+## Programmatic Resizing in Go (`client-go`)
 
-Navigating platform constraints and operational edge cases is vital when adopting live pod resizing across production Kubernetes clusters. Architectural limitations surrounding Quality of Service class immutability, node capacity exhaustion, and memory reduction risks require careful monitoring and workload design to prevent unexpected container Out-Of-Memory terminations.
+Automated platform operators can trigger in-place mutations directly via `k8s.io/client-go` using the `"resize"` subresource argument and poll `status.resize` cleanly until convergence:
 
-### Hard Limitations
+```go
+package resizer
 
-Consider these platform constraints when designing applications for in-place pod resizing.
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
 
-| Limitation | Explanation | Workaround |
-|-----------|-------------|------------|
-| **Cannot cross QoS boundaries** | A Guaranteed pod (requests=limits) cannot be resized to Burstable (requests<limits) or vice versa | Design pods in the target QoS class from the start |
-| **Node resource scarcity** | If the node doesn't have free resources, resize status becomes `Deferred` | Use Pod Disruption Budgets + cluster autoscaler |
-| **Memory decrease risk** | Reducing memory limit below current RSS triggers OOM kill | Only decrease memory on pods with controlled heap (e.g., JVM with -Xmx) |
-| **Init containers excluded** | Cannot resize init containers (they've already completed) | N/A — init containers are short-lived |
-| **ResourceQuota enforcement** | Resize must fit within namespace ResourceQuota | Pre-allocate quota headroom for resize scenarios |
-| **LimitRange validation** | New values must satisfy LimitRange constraints | Ensure LimitRange allows your resize range |
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/kubernetes"
+)
 
-### Common Pitfalls
+var (
+	ErrResizeDeferred   = errors.New("pod resize deferred: insufficient node headroom")
+	ErrResizeInfeasible = errors.New("pod resize infeasible: exceeds node capacity")
+)
 
-**1. Memory decrease + OOM:**
-```bash
-# ❌ DANGEROUS: reducing memory below what the app has allocated
-kubectl patch pod myapp --subresource resize --type merge -p \
-  '{"spec":{"containers":[{"name":"app","resources":{"limits":{"memory":"2Gi"}}}]}}'
-# If app RSS is 3Gi → immediate OOM kill
+type Target struct {
+	Container  string
+	CPURequest string
+	CPULimit   string
+	MemRequest string
+	MemLimit   string
+}
+
+func PatchPodResources(ctx context.Context, client kubernetes.Interface, ns, name string, t Target) error {
+	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+
+	payload, err := json.Marshal(map[string]any{
+		"spec": map[string]any{
+			"containers": []map[string]any{{
+				"name": t.Container,
+				"resources": map[string]any{
+					"requests": map[string]string{"cpu": t.CPURequest, "memory": t.MemRequest},
+					"limits":   map[string]string{"cpu": t.CPULimit, "memory": t.MemLimit},
+				},
+			}},
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("marshal resize patch: %w", err)
+	}
+
+	if _, err := client.CoreV1().Pods(ns).Patch(
+		ctx,
+		name,
+		types.MergePatchType,
+		payload,
+		metav1.PatchOptions{FieldManager: "capacity-controller"},
+		"resize",
+	); err != nil {
+		return fmt.Errorf("patch pods/resize: %w", err)
+	}
+
+	wantCPU := resource.MustParse(t.CPULimit)
+	wantMem := resource.MustParse(t.MemLimit)
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("wait for resize completion: %w", ctx.Err())
+		case <-ticker.C:
+			pod, err := client.CoreV1().Pods(ns).Get(ctx, name, metav1.GetOptions{})
+			if err != nil {
+				continue
+			}
+			switch pod.Status.Resize {
+			case corev1.PodResizeStatusDeferred:
+				return ErrResizeDeferred
+			case corev1.PodResizeStatusInfeasible:
+				return ErrResizeInfeasible
+			}
+			for _, cs := range pod.Status.ContainerStatuses {
+				if cs.Name != t.Container {
+					continue
+				}
+				gotCPU := cs.Resources.Limits[corev1.ResourceCPU]
+				gotMem := cs.Resources.Limits[corev1.ResourceMemory]
+				if gotCPU.Cmp(wantCPU) == 0 && gotMem.Cmp(wantMem) == 0 && pod.Status.Resize == "" {
+					return nil
+				}
+			}
+		}
+	}
+}
 ```
 
-**2. Forgetting resizePolicy:**
-Do not rely on an assumed default `resizePolicy`. Check the API documentation for the installed Kubernetes version and explicitly declare restart behavior for CPU and memory. Apps that read limits at startup, such as JVM workloads using `-XX:MaxRAMPercentage`, need workload-level validation.
+---
 
-**3. Deployment rollout overrides resize:**
-A normal Deployment rollout creates new pods with the Deployment's `spec.template.resources`. Any in-place resize on the old pods is lost. For persistent resizes, update the Deployment spec too.
+## Operational Limitations and Monitoring
 
-**4. Monitoring stale `status.resize: Deferred`:**
-If a node is persistently full, resizes stay `Deferred` forever with no alerting. Monitor this:
+Keep four hard constraints in mind during production rollouts:
+
+| Constraint | Impact | Mitigation |
+| :--- | :--- | :--- |
+| **QoS immutability** | Cannot change `Guaranteed` (`requests == limits`) into `Burstable` (`requests < limits`) | Design target QoS class upfront |
+| **Memory decrease OOM risk** | Setting `memory.max` below live RSS triggers OOM kill | Use `RestartContainer` for shrink windows or cap heap flags (`-Xmx`, `GOMEMLIMIT`) |
+| **Deployment rollout overwrite** | Rolling a new ReplicaSet resets resources back to `spec.template` | Reconcile updated values back into GitOps manifests |
+| **Stale `Deferred` state** | Full nodes silently postpone resizes indefinitely | Alert when `kube_pod_status_resize{resize="Deferred"} > 0` for > 10 minutes |
+
+Track resize drift and capacity headroom using `kube-state-metrics` v2.13+ in Prometheus:
 
 ```promql
-# Alert if any pod has been in Deferred resize state for > 10 minutes
+# Alert on pods stuck waiting for node capacity
 kube_pod_status_resize{resize="Deferred"} > 0
-```
 
----
-
-## 7. Monitoring and Observability
-
-Establishing continuous observability for in-place pod resizing operations requires tracking Prometheus metrics for pod resize status, cgroup quota adjustments, and node allocatable headroom. Integrating kube-state-metrics with Grafana dashboards allows platform teams to detect deferred resize requests, identify memory limits, and verify cost optimization benefits in real time.
-
-### Key Metrics to Watch
-
-Monitor these Prometheus metrics to track pod resize status, cgroup resource limits, and node capacity headroom.
-
-```promql
-# Pod resize state (requires kube-state-metrics v2.13+)
-kube_pod_status_resize{namespace="inference", resize!=""}
-
-# Actual vs requested resources (detect drift)
-container_spec_cpu_quota / container_spec_cpu_period  # actual CPU limit in cores
-container_memory_working_set_bytes                      # actual memory usage
-
-# Node allocatable headroom (for Deferred prevention)
+# Node CPU headroom remaining before scheduling/resize stalls
 sum(kube_node_status_allocatable{resource="cpu"}) - sum(kube_pod_resource_request{resource="cpu"})
+
+# Effective cgroup CPU quota vs working-set memory
+container_spec_cpu_quota / container_spec_cpu_period
+container_memory_working_set_bytes
 ```
 
-### Grafana Dashboard Panels
+### Recommended Grafana Dashboard Panels
 
-Track these per pod/namespace:
-1. **Resize events timeline** — when resizes were applied
-2. **Spec vs actual resources** — detect "resize drift" (resize applied but app didn't benefit)
-3. **Deferred/Infeasible counts** — cluster capacity issues
-4. **Cost savings** — actual resource reduction from resizes × hourly rate
+1. **Resize events timeline:** Correlate patch timestamps with P99 latency and CPU throttling drops (`container_cpu_cfs_throttled_periods_total`).
+2. **Spec vs. allocated drift:** Compare `spec.resources` against `status.containerStatuses[].resources` to spot delayed kubelet updates.
+3. **Deferred and Infeasible counters:** Surface node pools hitting capacity ceilings before peak traffic arrives.
+4. **Node consolidation ratio:** Track actual node count reduction after off-peak scale-down windows so finops savings reflect real billing rather than theoretical request deltas.
+
+### Pre-Rollout Validation Checklist
+
+- Verify `pods/resize` works in staging using the exact production AMI, kernel, and `containerd`/`CRI-O` version.
+- Confirm every pod keeps the same QoS class across minimum and maximum resize boundaries.
+- Confirm GitOps controllers ignore or sync back mutated resource fields intentionally so `selfHeal: true` does not immediately revert automated VPA patches.
+- Set alerts on `status.resize == "Deferred"` lasting longer than 10 minutes.
+
+Resizing pods buys temporary breathing room during leaks, though it never substitutes for diagnosing the root cause. See [goroutine leak detection in production Go](/posts/goroutine-leak-detection-production-golang/) if pod RSS climbs continuously.
 
 ---
 
 ## Frequently Asked Questions
 
-Addressing key operational questions regarding Kubernetes in-place pod resizing helps infrastructure teams safely adopt no-restart scaling policies across critical production workloads. The following answers clarify version prerequisites, container restart policies, Vertical Pod Autoscaler integration rules, and node capacity handling strategies for modern enterprise Kubernetes deployments.
+{{< faq q="When did Kubernetes In-Place Pod Resizing reach GA?" >}}
+In-Place Pod Resizing reached Stable (GA) in Kubernetes v1.35 (December 2025), enabled by default on clusters with CRI runtimes supporting `UpdateContainerResources` (`containerd` >= 1.6.9 or `CRI-O` >= 1.25). Kubernetes v1.38 GA (December 2026) adds complementary `KEP-2837` pod-level resource budgets for sidecar sharing.
+{{< /faq >}}
 
-### What is In-Place Pod Resizing in Kubernetes?
-In-Place Pod Resizing is a Kubernetes feature that allows you to modify CPU and memory requests and limits on a running container without restarting the pod. The kubelet adjusts the container's Linux cgroup limits (`cpu.max`, `memory.max`) in-place. This eliminates cold-start disruptions for stateful workloads like databases, AI inference pods, and long-running batch jobs.
+{{< faq q="Does in-place resizing require restarting the container?" >}}
+It depends on `resizePolicy`. Setting `restartPolicy: NotRequired` updates Linux cgroups v2 (`cpu.max` and `memory.max`) live without sending SIGTERM. Setting `restartPolicy: RestartContainer` triggers a clean restart after updating limits, which is safer for memory decreases or databases reading limits once at startup.
+{{< /faq >}}
 
-### Does In-Place Pod Resizing require a container restart?
-It depends on the `resizePolicy` configuration in your container spec. If set to `NotRequired`, the resize happens live with no container restart. If set to `RestartContainer`, the container is restarted after the resource update, which is useful for applications that read memory limits at startup.
+{{< faq q="What happens when a node lacks free capacity for an in-place resize?" >}}
+The kubelet leaves the pod running at its current allocation and sets `status.resize` to `Deferred`, retrying automatically when other pods release capacity on the node. If the request exceeds the node's total physical capacity, the status transitions to `Infeasible`.
+{{< /faq >}}
 
-### What Kubernetes version supports In-Place Pod Resizing?
-In-place pod resizing requires feature enablement on modern Kubernetes releases with CRI runtime support. The container runtime must support live cgroup updates via containerd or CRI-O. Verify that your control plane and node kubelets have feature support enabled before relying on no-restart scaling.
+{{< faq q="How does KEP-2837 in Kubernetes 1.38 relate to in-place pod resizing?" >}}
+In-place pod resizing mutates per-container requests and limits without restarts. `KEP-2837` Pod-Level Resources lets you define total CPU, memory, and hugepage caps shared across all containers in a pod, allowing Envoy, OpenTelemetry, or SPIRE sidecars to borrow unused slack from the main app container without triggering premature OOMs.
+{{< /faq >}}
 
-### Can VPA use In-Place Pod Resizing instead of restarting pods?
-Yes, supported Vertical Pod Autoscaler (VPA) controllers can apply resource recommendations in-place. By patching the pod's resize subresource instead of evicting the pod, VPA avoids downtime for latency-sensitive applications.
+{{< faq q="Why is lowering memory limits riskier than raising CPU limits?" >}}
+Lowering CPU quota simply throttles scheduler time slices cleanly. Lowering `memory.max` below the process's active resident set size forces kernel page reclaim and can immediately invoke the Linux OOM killer if heap memory cannot be released in time.
+{{< /faq >}}
 
-### What happens if the node doesn't have enough resources for the resize?
-The pod's `status.resize` field will be set to `Deferred`, meaning the kubelet acknowledged the request but cannot fulfill it immediately. The resize will be retried when node capacity becomes available. If the requested increase exceeds total node capacity, the status is set to `Infeasible`.
+## Related Reading
 
-### How does In-Place Pod Resizing help with AI inference costs?
-AI inference workloads often experience fluctuating CPU and memory demands during peak traffic windows. By resizing resource requests live without unloading model weights from memory, teams can avoid costly cold starts and maintain strict SLOs.
+- [GitOps at Scale with Kubernetes & Argo CD](/posts/gitops-at-scale-kubernetes-argocd-microservices/) for reconciling persistent resource updates back into Git.
+- [AWS EKS vs ECS Comparison](/posts/aws-eks-vs-ecs-comparison/) for managed control-plane trade-offs and Karpenter scaling.
+- [Go Microservices Production Guide](/posts/go-microservices/) for sizing stateless and stateful Go services.
+- [Zero-Trust Service Mesh Security with SPIFFE/SPIRE](/posts/zero-trust-service-mesh-security-spiffe-spire-istio-golang/) for managing sidecar budgets safely.
+
+{{< author-cta >}}
 
 ## Explore by Category
 
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [DevOps](/categories/devops/) — every in-depth article I have published on this topic.
+- [Engineering](/categories/engineering/) — every in-depth article published on this topic.
+- [Architecture](/categories/architecture/) — every in-depth article published on this topic.
+- [DevOps](/categories/devops/) — every in-depth article published on this topic.

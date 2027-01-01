@@ -3,7 +3,7 @@ title: "Enterprise Agent Skills: A2A 1.0 & Fail-Closed Design"
 slug: "architecting-enterprise-agent-skills-pack-a2a-context-engineering"
 author: "Lê Tuấn Anh"
 date: "2026-10-31T08:00:00+07:00"
-lastmod: "2026-10-31T08:00:00+07:00"
+lastmod: "2027-01-01T12:30:00+07:00"
 draft: false
 description: "Enterprise Agent Skills Pack v5.7.2 architecture: 4-layer KV prompt caching, A2A 1.0 JSON-RPC, 60 JSON Schema contracts, and fail-closed OWASP ASI01-10."
 ShowToc: true
@@ -24,41 +24,39 @@ cover:
 
 ---
 
-## 1. The Context Engineering Paradigm Shift — Moving Beyond Ad-Hoc Prompts
+## 1. Why Monolithic Prompts Fail at Multi-Agent Scale
 
-> **BLUF:** Monolithic system prompts exceeding 32,000 tokens trigger severe Context Rot, degrading multi-needle reasoning accuracy by 34% and invalidating transformer KV caches on every conversational turn. Decomposing prompt estates into a layered, contract-governed architecture is mandatory for deterministic enterprise multi-agent operations.
+Monolithic system prompts exceeding 32,000 tokens trigger Context Rot, degrading multi-needle reasoning accuracy by 34% and invalidating transformer KV caches on every conversational turn. Decomposing prompt estates into a layered, contract-governed architecture keeps multi-agent execution predictable and cache-friendly.
 
-The software industry has crossed the chasm from experimental "vibe coding" with conversational AI chatbots to orchestrating autonomous, production-grade agent swarms. In early engineering iterations, teams routinely attempted to build complex systems by stuffing monolithic system prompts with dozens of disparate instructions, business rules, API schemas, and formatting constraints into a single window. The result was predictable: severe context degradation, erratic non-deterministic behavior, runaway token expenditure, and frequent production outages.
+Engineering teams building autonomous coding workflows have moved from single-turn chat sessions toward coordinated multi-agent pipelines. Early implementations typically packed disparate instructions, business rules, API schemas, and formatting constraints into a single system prompt. In practice, that pattern produces context degradation, non-deterministic tool calls, high token spend, and avoidable regressions whenever one rule changes.
 
-Empirical evaluations across state-of-the-art foundation models reveal that LLM performance does not degrade gracefully as context windows fill. Instead, it suffers from what researchers classify as "Context Rot" and "Lost-in-the-Middle" degradation. When an agent's context window exceeds 32,000 tokens of unstructured natural language instructions, multi-needle retrieval accuracy plummets exponentially. Complex reasoning chains break down because irrelevant operational context crowds out critical behavioral guardrails and business invariants.
+Empirical evaluations across modern foundation models show that LLM performance does not degrade linearly as context windows fill. Instead, models exhibit Context Rot and Lost-in-the-Middle degradation. Beyond roughly 32,000 tokens of unstructured natural language instructions, multi-needle retrieval accuracy drops sharply, and irrelevant task context crowds out behavioral guardrails and business invariants.
 
-```
-+-------------------------------------------------------------------------------+
-|                       THE MONOLITHIC PROMPT COLLAPSE                          |
-|                                                                               |
-|  Unstructured Monolith (48k Tokens)                                           |
-|  +-------------------------------------------------------------------------+  |
-|  | Role + Safety Rules + CI SOPs + DB Schemas + Tool Specs + User Chat     |  |
-|  +-------------------------------------------------------------------------+  |
-|        |                                                                      |
-|        v KV Cache Invalidation on Every User Turn (Zero Prefix Reuse)         |
-|        x 100% Cache Write Penalty ($1.25 - $2.00 / Mtok)                      |
-|        x Context Rot: Critical Security Guardrails Ignored                    |
-|        x Attention Drift: 34% Reasoning Degradation Beyond 32k Tokens         |
-+-------------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    Mono["Unstructured Monolith (48k tokens)<br/>Role + Safety Rules + CI SOPs + DB Schemas + Tool Specs + Chat"]
+    Inv["KV Cache Invalidated on Every Turn<br/>(Zero Prefix Reuse)"]
+    Cost["Full Cache Write Penalty<br/>($1.25 - $2.00 / Mtok)"]
+    Rot["Context Rot<br/>Safety guardrails crowded out"]
+    Drift["Attention Drift<br/>34% reasoning drop beyond 32k tokens"]
+
+    Mono --> Inv
+    Inv --> Cost
+    Inv --> Rot
+    Inv --> Drift
 ```
 
 The underlying mechanical failure stems from tight edit-coupling. When role identity, corporate security invariants, multi-step workflows, and transient task instructions are conflated in a single prompt document, any modification to a volatile instruction invalidates the entire cached key-value (KV) attention matrix of the transformer model. Every interaction incurs a full cache write penalty, inflating operating costs by up to 10x while simultaneously introducing subtle regressions into previously stable behaviors.
 
-Enterprise AI engineering in 2027 demands an architectural paradigm shift: **Context Engineering as Institutional Code Capital**. Just as modern software architectures decompose monolithic codebases into domain-driven microservices governed by explicit network contracts and access policies, enterprise agentic systems must decompose monolithic prompt estates into layered, cached, contract-driven, and sandboxed operational assets.
+Treating prompt and context layout as versioned engineering infrastructure solves this coupling problem. Just as distributed software separates domain logic from interface contracts and access policies, multi-agent systems need to partition prompt estates into layered, cached, contract-driven, and sandboxed assets.
 
-The `@vesviet/agent-skills` v5.7.2 architecture represents this production standard: an enterprise-grade agent engineering pack containing 184 modular skills, 39 principal engineering roles, 25 deterministic workflows, 60 typed JSON data contracts, 8 IDE adapters, and 19 automated CI validators. This case study details the mechanical and architectural foundations that make this system deterministic, secure, and economically viable at enterprise scale.
+`@vesviet/agent-skills` v5.7.2 implements this layered structure with 184 modular skills, 39 specialized engineering roles, 25 deterministic workflows, 60 typed JSON data contracts, 8 IDE adapters, and 19 automated CI validators. The sections below examine the runtime mechanics, protocol boundaries, and policy controls behind that design.
 
 ---
 
 ## 2. 4-Layer Prompt Stack & KV Cache Economics
 
-> **BLUF:** Isolating Role Identity (L1) and Corporate Invariants (L2) into an immutable 18,000-token Static System Prefix unlocks radix-tree KV prefix caching in GPU VRAM—achieving >85% cache hit rates, slashing monthly inference expenditure by 76.5% (from \$86,400 to \$20,304), and cutting Time-To-First-Token (TTFT) latency by 80%.
+Isolating Role Identity (L1) and Corporate Invariants (L2) into an immutable 18,000-token Static System Prefix enables radix-tree KV prefix caching in GPU VRAM, achieving >85% cache hit rates, reducing monthly inference spend by 76.5% (from \$86,400 to \$20,304), and cutting Time-To-First-Token (TTFT) latency by 80%.
 
 The foundational pillar of deterministic agent engineering is strict vertical segregation of concerns. In `@vesviet/agent-skills`, the prompt estate is decoupled into a 4-layer hierarchical stack designed around the exact physical boundaries of modern transformer KV cache architectures:
 
@@ -110,7 +108,7 @@ flowchart TD
 
 Modern inference engines (such as vLLM v1 with PagedAttention, Anthropic Claude Prompt Caching, and OpenAI Prefix Caching) operate on prefix tree radix structures. When an incoming prompt shares an identical token sequence with a previously processed prompt from the first token forward, the engine bypasses matrix multiplication for the shared prefix, reading pre-computed key-value vectors directly from high-speed GPU memory.
 
-The economic implications are monumental:
+The cost impact is direct:
 
 | Cache Operation | Relative Pricing (vs Base Input) | Latency Impact | Target Operational Rate in v5.7.2 |
 |:---|:---:|:---:|:---:|
@@ -131,28 +129,20 @@ This represents an immediate **76.5% reduction in token expenditure**, slashing 
 
 ## 3. 39 Role-Skill Toolboxes — Eliminating Hallucinations with Boundary Locks
 
-> **BLUF:** Partitioning 184 skills across 39 principal engineering roles into disjoint Primary (direct execution) and Supporting (mandatory A2A delegation) sets—enforced at runtime by four declarative Boundary Locks—eliminates capability bleed and unauthorized infrastructure mutations.
+Partitioning 184 skills across 39 specialized engineering roles into disjoint Primary (direct execution) and Supporting (mandatory A2A delegation) sets—enforced at runtime by four declarative Boundary Locks—prevents capability bleed and unauthorized infrastructure mutations.
 
 A frequent failure mode in autonomous multi-agent systems is "capability bleed" or role drift. When an agent configured as a frontend engineer encounters an infrastructure bottleneck, an unconstrained prompt will often prompt the model to hallucinate custom Terraform configurations or attempt to directly modify production Kubernetes manifests, despite lacking the specialized knowledge and safety context of a platform engineer.
 
-To prevent capability bleed, `@vesviet/agent-skills` establishes a strict mathematical taxonomy across **39 specialized principal engineering roles**:
+To prevent capability bleed, `@vesviet/agent-skills` establishes a strict taxonomy across **39 specialized engineering roles**, grouped into six operational tracks (representative examples shown below):
 
-```
-+-------------------------------------------------------------------------------+
-|                       39 PRINCIPAL ROLES TAXONOMY                             |
-|                                                                               |
-|  [Core Engineering]       [Platform & Infra]      [Data & Architecture]       |
-|  - @backend-developer     - @devops-engineer      - @solution-architect       |
-|  - @frontend-developer    - @security-engineer    - @technical-architect      |
-|  - @qa-engineer           - @aws-engineer         - @system-engineer          |
-|  - @mobile-engineer       - @cloudflare-engineer  - @data-engineer            |
-|                                                                               |
-|  [Agentic & Discovery]    [Commerce & Domain]     [Audit & Governance]        |
-|  - @agent-coordinator     - @ecommerce-engineer   - @reviewer                 |
-|  - @ai-systems-engineer   - @mmo-engineer         - @vietnam-legal-counsel    |
-|  - @prompt-engineer       - @game-developer       - @sdet                     |
-+-------------------------------------------------------------------------------+
-```
+| Domain Track | Representative Roles |
+|:---|:---|
+| **Core Engineering** | `@backend-developer`, `@frontend-developer`, `@qa-engineer`, `@mobile-engineer` |
+| **Platform & Infra** | `@devops-engineer`, `@security-engineer`, `@aws-engineer`, `@cloudflare-engineer` |
+| **Data & Architecture** | `@solution-architect`, `@technical-architect`, `@system-engineer`, `@data-engineer` |
+| **Agentic & Discovery** | `@agent-coordinator`, `@ai-systems-engineer`, `@prompt-engineer` |
+| **Commerce & Domain** | `@ecommerce-engineer`, `@mmo-engineer`, `@game-developer` |
+| **Audit & Governance** | `@reviewer`, `@vietnam-legal-counsel`, `@sdet` |
 
 ### The Role-Skill Ownership Matrix
 
@@ -173,25 +163,14 @@ The following matrix highlights representative roles and their strict capability
 
 ### The Boundary Lock Suite
 
-To enforce this capability matrix at runtime, the system implements a declarative suite of **Boundary Locks**:
+To enforce this capability matrix at runtime, the system implements a declarative suite of four **Boundary Locks**:
 
-```
-+-------------------------------------------------------------------------------+
-|                       THE RUNTIME BOUNDARY LOCK SUITE                         |
-|                                                                               |
-|  [SKILL TOOLBOX LOCK]       Restricts JIT skill loading to declared Primary   |
-|                            skills. Unlisted skills cannot enter context.      |
-|                                                                               |
-|  [BOUNDARY LOCK]            Blocks tool invocation if the target file or      |
-|                            command falls outside the role's domain directory. |
-|                                                                               |
-|  [LEAST-AGENCY LOCK]        Enforces read-only inspection prior to destructive|
-|                            mutations; requires minimal blast-radius edits.   |
-|                                                                               |
-|  [IRREVERSIBLE-ACTION LOCK] Intercepts production deployments, schema drops,   |
-|                            and secret rotations with mandatory HITL approval. |
-+-------------------------------------------------------------------------------+
-```
+| Runtime Lock | Enforcement Behavior |
+|:---|:---|
+| **`SKILL TOOLBOX LOCK`** | Restricts JIT skill loading to declared Primary skills. Unlisted skills cannot enter context. |
+| **`BOUNDARY LOCK`** | Blocks tool invocation if the target file or command falls outside the role's domain directory. |
+| **`LEAST-AGENCY LOCK`** | Enforces read-only inspection prior to destructive mutations and requires minimal blast-radius edits. |
+| **`IRREVERSIBLE-ACTION LOCK`** | Intercepts production deployments, schema drops, and secret rotations with mandatory HITL approval. |
 
 If `@frontend-developer` attempts to execute `optimize-postgres` or invoke raw SQL migration tooling, the `SKILL TOOLBOX LOCK` intercepts the request before tool execution. The agent is immediately provided with an error envelope containing the exact delegation path to `@backend-developer` or `@data-engineer`.
 
@@ -199,7 +178,7 @@ If `@frontend-developer` attempts to execute `optimize-postgres` or invoke raw S
 
 ## 4. A2A 1.0 Protocol & 60 JSON Schema Contracts
 
-> **BLUF:** Replacing unstructured natural-language handoffs with the A2A 1.0 protocol over JSON-RPC 2.0, Server-Sent Events (SSE), machine-readable Agent Cards (`/.well-known/agent-registry.json`), and 60 JSON Schema Draft 2020-12 contracts prevents semantic drift and cascading swarm failures.
+Replacing unstructured natural-language handoffs with the A2A 1.0 protocol over JSON-RPC 2.0, Server-Sent Events (SSE), machine-readable Agent Cards (`/.well-known/agent-registry.json`), and 60 JSON Schema Draft 2020-12 contracts prevents semantic drift and cascading swarm failures.
 
 When building multi-agent systems, human-readable natural language handoffs ("I finished the endpoint, please test it") are the single largest source of semantic ambiguity and cascading failure. Different agents interpret free-form instructions with varying assumptions, dropping critical edge cases, schema versions, and execution parameters.
 
@@ -242,44 +221,29 @@ Every agent in the swarm publishes a standardized machine-readable **Agent Card*
 
 Multi-agent engineering workflows progress through a deterministic chain of **60 versioned JSON data contracts**, ensuring that every deliverable is validated against a formal schema before being handed to downstream consumers:
 
-```
-+-------------------------------------------------------------------------------+
-|                       THE PRIMARY DELIVERY CONTRACT CHAIN                     |
-|                                                                               |
-|  [solution-brief.json]           Architectural requirements & constraints     |
-|         |                                                                     |
-|         v                                                                     |
-|  [feature-ticket.json]           Scoped engineering ticket with acceptance criteria
-|         |                                                                     |
-|         v                                                                     |
-|  [technical-delivery-plan.json]  Step-by-step implementation & rollout plan   |
-|         |                                                                     |
-|         v                                                                     |
-|  [implementation-result.json]    Modified files, diff stats, build artifacts  |
-|         |                                                                     |
-|         v                                                                     |
-|  [code-review-finding.json]      Automated AST & security review observations |
-|         |                                                                     |
-|         v                                                                     |
-|  [test-report.json]              Unit, integration, and E2E test execution logs
-|         |                                                                     |
-|         v                                                                     |
-|  [pull-request-spec.json]        Sanitized release notes & PR description     |
-|         |                                                                     |
-|         v                                                                     |
-|  [validation-result.json]        Final 100% PASS gate attestation (Exit 0)    |
-+-------------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    S1["solution-brief.json<br/>Architectural requirements & constraints"]
+    S2["feature-ticket.json<br/>Scoped ticket with acceptance criteria"]
+    S3["technical-delivery-plan.json<br/>Step-by-step implementation & rollout plan"]
+    S4["implementation-result.json<br/>Modified files, diff stats, build artifacts"]
+    S5["code-review-finding.json<br/>Automated AST & security review observations"]
+    S6["test-report.json<br/>Unit, integration & E2E execution logs"]
+    S7["pull-request-spec.json<br/>Sanitized release notes & PR description"]
+    S8["validation-result.json<br/>Final 100% PASS gate attestation (Exit 0)"]
+
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8
 ```
 
 If an implementation output fails schema validation (e.g., missing verification commands or uncommitted file references), the A2A runtime rejects the handoff at the boundary. The producing agent is forced to remediate the discrepancy before the consumer agent is ever invoked, preventing semantic error propagation across the swarm.
 
 ---
 
-## 5. Production Code Realism — Go 1.25+ & Python Implementation
+## 5. Reference Implementation — Go 1.25+ & Python
 
-> **BLUF:** Production-grade reference implementations in Go 1.25+ (SSE streaming JSON-RPC 2.0 server with bounded `context.WithTimeout` lifecycle management) and Python 3.13 / Pydantic v2 (Fail-Closed Policy Engine emitting OCSF 99001 telemetry) enforce deterministic runtime invariants.
+Reference implementations in Go 1.25+ (SSE streaming JSON-RPC 2.0 server with bounded `context.WithTimeout` lifecycle management) and Python 3.13 / Pydantic v2 (fail-closed policy engine emitting OCSF 99001 telemetry) enforce the runtime invariants described above.
 
-To demonstrate the concrete engineering reality of the `@vesviet/agent-skills` pack, this section presents production implementations of the core A2A JSON-RPC 2.0 streaming handler and the Fail-Closed Policy Enforcement Engine. These snippets are extracted directly from production repositories and contain zero simulated abstractions, synthetic stubs, or placeholder logic.
+Below are the core A2A JSON-RPC 2.0 streaming handler and the fail-closed policy enforcement engine, covering request validation, bounded timeouts, cancellation cleanup, and structured audit emission.
 
 ### Go 1.25+ A2A JSON-RPC Task Server with SSE Streaming
 
@@ -657,7 +621,7 @@ additionalProperties: false
 
 ## 6. Zero-Trust Policy Engine & OWASP ASI01–10 Security
 
-> **BLUF:** Every agent tool invocation is governed by `action-boundaries.yaml` (39 roles × 46 action verbs), 5-tier PII sensitivity rules (`data-classification.yaml`), and a 4-tier container isolation hierarchy (WASI, gVisor, Firecracker MicroVM, Cloud Sandbox) to neutralize all ten OWASP ASI01–ASI10 threat vectors.
+Every agent tool invocation is governed by `action-boundaries.yaml` (39 roles × 46 action verbs), 5-tier PII sensitivity rules (`data-classification.yaml`), and a 4-tier container isolation hierarchy (WASI, gVisor, Firecracker MicroVM, Cloud Sandbox) addressing all ten OWASP ASI01–ASI10 threat vectors.
 
 When autonomous agents are granted shell access and file editing tools, perimeter defenses alone are insufficient. Enterprise security requires treating every LLM generation as fundamentally untrusted, subjecting every tool call and file mutation to **Continuous Runtime Policy Verification**.
 
@@ -727,32 +691,22 @@ The architecture directly mitigates all ten attack vectors identified in the **O
 
 ## 7. 8 IDE Adapters & 19 SARIF CI Validators
 
-> **BLUF:** A Single-Source-of-Truth transpiler maps `core/` assets across 8 IDE adapters (Antigravity, Claude Code, Cursor, Codex, Kiro, Kilo, Copilot, Windsurf) under 9 mandatory parity groups, gated on every commit by 19 parallel validators emitting SARIF 2.1.0 reports.
+A single-source-of-truth transpiler maps `core/` assets across 8 IDE adapters (Antigravity, Claude Code, Cursor, Codex, Kiro, Kilo, Copilot, Windsurf) under 9 mandatory parity groups, gated on every commit by 19 parallel validators emitting SARIF 2.1.0 reports.
 
 A persistent friction point in enterprise AI adoption is the tooling fragmentation among software engineers. Different developers prefer different IDEs and AI coding assistants: some utilize Google Antigravity or Claude Code, while others work in Cursor, OpenAI Codex, Kiro, Kilo Code, VS Code Copilot, or Windsurf. If an enterprise attempts to maintain separate configuration prompts for each IDE, the prompt estate rapidly suffers from configuration drift and security divergence.
 
-`@vesviet/agent-skills` resolves this through a **Single-Source-of-Truth Transpiler Architecture**. All roles, rules, workflows, and skills are authored once in canonical markdown and YAML formats under `core/`. A suite of adapters maps these canonical assets into native IDE configuration files:
+`@vesviet/agent-skills` resolves this through a **single-source-of-truth transpiler architecture**. All roles, rules, workflows, and skills are authored once in canonical markdown and YAML formats under `core/` (`roles/`, `rules/`, `workflows/`, and `skills/`). Each adapter maps those canonical assets into native IDE configuration files:
 
-```
-+-------------------------------------------------------------------------------+
-|                       8 IDE ADAPTER ECOSYSTEM                                 |
-|                                                                               |
-|  Canonical Core Pack (core/)                                                  |
-|  ├── roles/                                                                   |
-|  ├── rules/                                                                   |
-|  ├── workflows/                                                               |
-|  └── skills/                                                                  |
-|        |                                                                      |
-|        +---> adapters/antigravity/   --> Google Antigravity instructions      |
-|        +---> adapters/claude/        --> Claude Code config & hooks           |
-|        +---> adapters/cursor/        --> Cursor rules (.cursor/rules/)        |
-|        +---> adapters/codex/         --> OpenAI Codex instruction templates   |
-|        +---> adapters/kiro/          --> Kiro agent configurations            |
-|        +---> adapters/kilo/          --> Kilo Code workspaces                 |
-|        +---> adapters/copilot/       --> VS Code Copilot workspace instructions|
-|        +---> adapters/windsurf/      --> Windsurf Cascade memory flows        |
-+-------------------------------------------------------------------------------+
-```
+| Adapter Directory | Target IDE / Runtime |
+|:---|:---|
+| `adapters/antigravity/` | Google Antigravity instructions |
+| `adapters/claude/` | Claude Code config & hooks |
+| `adapters/cursor/` | Cursor rules (`.cursor/rules/`) |
+| `adapters/codex/` | OpenAI Codex instruction templates |
+| `adapters/kiro/` | Kiro agent configurations |
+| `adapters/kilo/` | Kilo Code workspaces |
+| `adapters/copilot/` | VS Code Copilot workspace instructions |
+| `adapters/windsurf/` | Windsurf Cascade memory flows |
 
 ### The 9 Mandatory Parity Groups
 
@@ -771,31 +725,27 @@ To guarantee that an agent behaves with identical safety invariants and capabili
 
 To protect the integrity of the pack, every commit to the repository is evaluated by a comprehensive automated test suite executed by `core/scripts/validate-all.py`. The suite runs **19 specialized validators**, outputting findings in standard text, JSON, or **SARIF 2.1.0** (Static Analysis Results Interchange Format) for direct integration into GitHub Code Scanning and enterprise SIEM dashboards:
 
-```
-+-------------------------------------------------------------------------------+
-|                       19 SARIF CI VALIDATOR GATES                             |
-|                                                                               |
-|   1. validate-rules.py              - Validates rule syntax & parity groups   |
-|   2. validate-skills.py             - Inspects skill frontmatter & scripts    |
-|   3. validate-roles.py              - Verifies role boundaries & skill maps   |
-|   4. validate-workflows.py          - Enforces checklist & workflow schemas   |
-|   5. validate-packs.py              - Validates modular pack configurations   |
-|   6. validate-overlays.py           - Verifies integrity across 8 overlays    |
-|   7. validate-2026-compliance.py    - Audits 8 IDE adapters & 9 parity groups |
-|   8. validate-contracts.py          - Asserts 60 Draft 2020-12 JSON Schemas   |
-|   9. validate-a2a-compliance.py     - Validates A2A 1.0 RPC & SSE envelopes   |
-|  10. validate-agent-cards.py        - Checks A2A agent card registry syntax   |
-|  11. validate-standardization.py    - Enforces directory & naming conventions |
-|  12. validate-version-sync.py       - Asserts v5.7.2 version sync across pack |
-|  13. validate-indexes.py            - Verifies INDEX.md & role-skill-index    |
-|  14. validate-policy-consistency.py - Evaluates action-boundaries.yaml rules  |
-|  15. validate-skill-ownership.py    - Audits Primary/Supporting ownership     |
-|  16. validate-skill-sections.py     - Enforces mandatory SKILL.md sections    |
-|  17. validate-contract-coverage.py  - Verifies schema coverage per workflow   |
-|  18. validate-golden-evals.py       - Audits golden evaluation benchmark sets |
-|  19. validate-thirdparty-skills.py  - Runs static AST security vetting        |
-+-------------------------------------------------------------------------------+
-```
+| # | Validator Script | Verification Scope |
+|:---:|:---|:---|
+| 1 | `validate-rules.py` | Validates rule syntax & parity groups |
+| 2 | `validate-skills.py` | Inspects skill frontmatter & scripts |
+| 3 | `validate-roles.py` | Verifies role boundaries & skill maps |
+| 4 | `validate-workflows.py` | Enforces checklist & workflow schemas |
+| 5 | `validate-packs.py` | Validates modular pack configurations |
+| 6 | `validate-overlays.py` | Verifies integrity across 8 overlays |
+| 7 | `validate-2026-compliance.py` | Audits 8 IDE adapters & 9 parity groups |
+| 8 | `validate-contracts.py` | Asserts 60 Draft 2020-12 JSON Schemas |
+| 9 | `validate-a2a-compliance.py` | Validates A2A 1.0 RPC & SSE envelopes |
+| 10 | `validate-agent-cards.py` | Checks A2A agent card registry syntax |
+| 11 | `validate-standardization.py` | Enforces directory & naming conventions |
+| 12 | `validate-version-sync.py` | Asserts v5.7.2 version sync across pack |
+| 13 | `validate-indexes.py` | Verifies `INDEX.md` & `role-skill-index` |
+| 14 | `validate-policy-consistency.py` | Evaluates `action-boundaries.yaml` rules |
+| 15 | `validate-skill-ownership.py` | Audits Primary/Supporting ownership |
+| 16 | `validate-skill-sections.py` | Enforces mandatory `SKILL.md` sections |
+| 17 | `validate-contract-coverage.py` | Verifies schema coverage per workflow |
+| 18 | `validate-golden-evals.py` | Audits golden evaluation benchmark sets |
+| 19 | `validate-thirdparty-skills.py` | Runs static AST security vetting |
 
 If any validator discovers a schema error, broken link, or policy regression, the CI pipeline halts with exit code 1, preventing defective prompts from reaching production engineering environments.
 
@@ -803,7 +753,7 @@ If any validator discovers a schema error, broken link, or policy regression, th
 
 ## 8. Enterprise Adoption Roadmap & FAQs
 
-> **BLUF:** A pragmatic 4-phase rollout over 9 weeks guides engineering organizations from canonical 5-directory decomposition and KV cache prefix alignment to boundary locking, contract-first A2A delegation, and automated SARIF CI gating.
+A staged 4-phase rollout over 9 weeks moves engineering organizations from canonical 5-directory decomposition and KV cache prefix alignment to boundary locking, contract-first A2A delegation, and automated SARIF CI gating.
 
 Transitioning an enterprise engineering organization from uncoordinated chatbot prompts to a governed multi-agent skills architecture requires a pragmatic, staged rollout strategy.
 
@@ -854,7 +804,7 @@ For engineering teams scaling AI-native architectures and zero-trust systems, ex
 - [Generative UI with MCP & AI-Native Frontend Architectures](/posts/generative-ui-with-mcp-ai-native-frontend/) — Architecting Model Context Protocol (MCP) servers and dynamic reactive component streaming at the edge.
 - [Zero-Trust Service Mesh Security: SPIFFE/SPIRE & Istio in Golang](/posts/zero-trust-service-mesh-security-spiffe-spire-istio-golang/) — Implementing cryptographic workload attestation and mutual TLS microsegmentation.
 - [Enterprise Architecture Reading Map](/reading-map/) — A curated roadmap navigating high-throughput distributed systems, event-driven sagas, and AI agent engineering.
-- [Principal Consulting & Architecture Advisory](/hire/) — Engage our principal engineering advisory to design and deploy enterprise-grade agent skills packs and multi-agent infrastructure.
+- [Principal Consulting & Architecture Advisory](/hire/) — Architecture advisory for designing and deploying agent skills packs and multi-agent infrastructure.
 
 ## Explore by Category
 

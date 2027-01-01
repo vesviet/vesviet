@@ -3,9 +3,9 @@ title: "Building a Custom Go Vector DB Engine with HNSW & SIMD"
 slug: "building-custom-golang-vector-database-engine-hnsw"
 author: "Lê Tuấn Anh"
 date: "2026-07-23T08:00:00+07:00"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2027-01-01T12:30:00+07:00"
 draft: false
-description: "Systems engineering guide to building a production-grade, Go-native vector search engine featuring HNSW graphs, SIMD cosine distance, and lock-free concurrency."
+description: "Systems engineering guide to building a Go-native vector search engine featuring HNSW graphs, SIMD cosine distance, and lock-free concurrency."
 ShowToc: true
 TocOpen: true
 mermaid: true
@@ -65,39 +65,21 @@ Many Go microservices integrate vector search by wrapping C/C++ libraries such a
 2. **Goroutine Stack Preemption & Pinning**: CGO forces the Go scheduler (`g0`) to lock OS threads (`M`), preventing goroutines from being preempted dynamically.
 3. **Memory Management Friction**: Allocating memory in C bypasses Go's runtime, creating potential memory leaks and cross-boundary allocation complexity.
 
-```
-+-----------------------------------------------------------------------+
-|                         Go Application Space                           |
-|  +---------------------+                       +-------------------+  |
-|  |  Goroutine (g1)     |                       |  Goroutine (g2)   |  |
-|  +----------+----------+                       +---------+---------+  |
-|             |                                            |            |
-|             | CGO Bridge Call (30-100ns Latency Penalty) |            |
-|             v                                            v            |
-|  +---------------------+                       +-------------------+  |
-|  | C-Thread (pthread)  |                       | C-Thread (pthread)|  |
-|  +----------+----------+                       +---------+---------+  |
-|             |                                            |            |
-|             +---------------------+----------------------+            |
-|                                   |                                   |
-|                                   v                                   |
-|                       +-----------------------+                       |
-|                       | Native C++ Faiss Engine|                       |
-|                       +-----------------------+                       |
-+-----------------------------------------------------------------------+
-                                   VS
-+-----------------------------------------------------------------------+
-|                    Pure Go Vector Database Engine                     |
-|  +---------------------+                       +-------------------+  |
-|  |  Goroutine (g1)     |                       |  Goroutine (g2)   |  |
-|  +----------+----------+                       +---------+---------+  |
-|             |                                            |            |
-|             | Direct Inlined Call (0ns Transition Cost)  |            |
-|             v                                            v            |
-|  +-----------------------------------------------------------------+  |
-|  | Pure Go Vector Engine (HNSW + Unsafe SIMD + mmap Off-Heap Memory) |  |
-|  +-----------------------------------------------------------------+  |
-+-----------------------------------------------------------------------+
+```mermaid
+flowchart TB
+    subgraph CGO["Go + CGO Wrapper Path"]
+        direction TB
+        G1["Goroutine (g1)"] -->|"CGO Call (30-100ns Penalty)"| T1["C-Thread (pthread)"]
+        G2["Goroutine (g2)"] -->|"CGO Call (30-100ns Penalty)"| T2["C-Thread (pthread)"]
+        T1 --> Faiss["Native C++ Faiss Engine"]
+        T2 --> Faiss
+    end
+
+    subgraph PureGo["Pure Go Vector Database Engine"]
+        direction TB
+        PG1["Goroutine (g1)"] -->|"Direct Inlined Call (0ns Overhead)"| Engine["HNSW + Unsafe SIMD + mmap Off-Heap Memory"]
+        PG2["Goroutine (g2)"] -->|"Direct Inlined Call (0ns Overhead)"| Engine
+    end
 ```
 
 Building a custom **Go-native vector database engine** eliminates CGO bridges entirely, allowing vector index traversals and SIMD math functions to execute directly on goroutine stacks with zero-overhead inlining.
@@ -167,7 +149,7 @@ During a search query for vector $\mathbf{q}$:
 
 ### Production-Ready Go HNSW Graph Implementation
 
-Implementing a production-grade HNSW graph engine in Go requires constructing core vector nodes, concurrent priority queues, multi-layer traversal, node insertion logic, and heuristic neighbor selection algorithms.
+Implementing an HNSW graph engine in Go requires constructing core vector nodes, concurrent priority queues, multi-layer traversal, node insertion logic, and heuristic neighbor selection algorithms.
 
 ```go
 package vectorDB
@@ -904,7 +886,6 @@ The persistent file manager implementation below uses POSIX `syscall.Mmap` to pr
 package vectorDB
 
 import (
-	"encoding/binary"
 	"fmt"
 	"os"
 	"syscall"
@@ -1077,18 +1058,14 @@ The metrics below are from running the Go-native HNSW engine under concurrent qu
 | **OpenAI Text-3** | 1536 | Flat `float32` | 6.14 GB | 97.8% | 7,100 | 0.65 ms | 1.45 ms |
 | **OpenAI Text-3** | 1536 | **PQ-64 (`uint8`)** | **0.32 GB** | 93.8% | 12,400 | 0.38 ms | 0.96 ms |
 
-```
-Recall@10 vs QPS (768-dim Cohere Embeddings)
+**Recall@10 vs QPS (768-dim Cohere Embeddings)**
 
-QPS
- ^
-18,000 |-------------------------*  (efSearch=32, Recall=96.1%)
-14,200 |-----------------------------------*  (efSearch=64, Recall=98.4%)
- 9,500 |--------------------------------------------*  (efSearch=128, Recall=99.3%)
- 5,100 |-----------------------------------------------------*  (efSearch=256, Recall=99.8%)
-       +-------------------------------------------------------------> Recall@10
-       0.90      0.92      0.94      0.96      0.98      1.00
-```
+| `efSearch` | Recall@10 | QPS (64 Threads) |
+| :--- | :--- | :--- |
+| 32 | 96.1% | 18,000 |
+| 64 | 98.4% | 14,200 |
+| 128 | 99.3% | 9,500 |
+| 256 | 99.8% | 5,100 |
 
 ### Production Latency Profile Analysis
 
@@ -1100,27 +1077,20 @@ Profile traces gathered using `go tool pprof` demonstrate the CPU execution time
 
 ---
 
-## 9. Conclusion & Systems Engineering Roadmap
+## 9. Scaling Beyond a Single Node
 
-Building a custom Go-native vector search engine demonstrates that Go can achieve high-performance numerical systems performance comparable to C++ when engineered with microarchitectural awareness. By coupling **HNSW multi-layer graph topologies**, **256-bit AVX2 SIMD pointer unrolling**, **Product Quantization compression**, and **off-heap `mmap` zero-copy persistence**, you build a production-grade vector database that avoids CGO friction and Go runtime garbage collection overhead.
+Building a custom Go-native vector search engine shows that Go can match C++ numerical throughput when designed around CPU caches and GC boundaries. Coupling **HNSW multi-layer graph topologies**, **256-bit AVX2 SIMD pointer unrolling**, **Product Quantization compression**, and **off-heap `mmap` zero-copy persistence** eliminates both CGO friction and garbage collection pauses.
 
-### Next-Generation Engine Roadmap
+### Follow-On Engineering Milestones
 
-To extend this engine toward multi-billion scale enterprise workloads, consider implementing these advanced systems enhancements:
+To extend this engine toward multi-billion-vector workloads, these four components sit next on the critical path:
 
-```
-                  +----------------------------------------------+
-                  | Enterprise Go Vector Engine System Roadmap    |
-                  +----------------------------------------------+
-                                         |
-         +-------------------------------+-------------------------------+
-         |                               |                               |
-         v                               v                               v
-+------------------+           +------------------+           +------------------+
-| IVF-HNSW Hybrid  |           | GPU Accelerators |           | Distributed Shard|
-| Inverted Index   |           | Vulkan Compute / |           | Partitioning     |
-| Pre-filtering    |           | WebGPU Offload   |           | Consistent Hash  |
-+------------------+           +------------------+           +------------------+
+```mermaid
+flowchart TD
+    Root["Enterprise Go Vector Engine Extensions"] --> IVF["IVF-HNSW Hybrid: Inverted Index Pre-filtering"]
+    Root --> SQ8["Scalar Quantization: SQ8 (int8)"]
+    Root --> GPU["GPU Compute Offload: Vulkan / WebGPU"]
+    Root --> Shard["Distributed Shard Partitioning: Consistent Hashing"]
 ```
 
 1. **IVF-HNSW Hybrid Indexing**: Pre-partition vectors into coarse Voronoi cells using an Inverted File (IVF) index, running HNSW graphs locally within each cluster to scale capacity to billions of vectors.

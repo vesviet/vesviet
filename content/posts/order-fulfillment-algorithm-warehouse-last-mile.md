@@ -3,7 +3,7 @@ title: "Order Fulfillment Algorithm: Warehouse to Last-Mile"
 slug: "order-fulfillment-algorithm-warehouse-last-mile"
 author: "Lê Tuấn Anh"
 date: "2026-06-01T10:00:00+07:00"
-lastmod: "2026-09-06T15:45:00+07:00"
+lastmod: "2027-01-01T14:00:00+07:00"
 draft: false
 mermaid: true
 categories:
@@ -24,7 +24,9 @@ cover:
 canonicalURL: "https://tanhdev.com/posts/order-fulfillment-algorithm-warehouse-last-mile/"
 ---
 
-**Answer-first:** E-commerce order fulfillment engines optimize cross-regional delivery through a **4-stage algorithmic pipeline**: real-time Available-to-Promise (ATP) soft reservations in Redis, multi-warehouse constraint optimization minimizing distance and split-shipment penalties in Go, warehouse wave picking route heuristics, and last-mile Capacitated Vehicle Routing (CVRP) with Time Windows via Google OR-Tools.
+> **Answer-first:** E-commerce order fulfillment engines optimize cross-regional delivery through a four-stage algorithmic pipeline: atomic Available-to-Promise soft reservations in Redis Lua scripts, multi-warehouse cost optimization balancing freight distance and split-shipment penalties in Go, warehouse wave picking heuristics with 3D cartonization, and last-mile Capacitated Vehicle Routing with Time Windows solved via Google OR-Tools search metaheuristics.
+
+> **Prerequisite:** Working knowledge of Go 1.25+, Redis 7.4 Lua scripting, Python 3.11+ with Google OR-Tools, and combinatorial optimization fundamentals.
 
 ```mermaid
 graph TD
@@ -56,7 +58,7 @@ When an order is confirmed, the fulfillment system executes a multi-step decisio
 
 ---
 
-## Step 1 — Real-Time Inventory & Available-to-Promise (ATP)
+## Real-Time Inventory & Available-to-Promise (ATP)
 
 Physical stock on hand does not equal sellable stock. Fulfillment systems distinguish between raw inventory counts and uncommitted inventory:
 
@@ -137,7 +139,7 @@ func (e *InventoryEngine) ReserveATP(ctx context.Context, warehouseID, sku, orde
 
 ---
 
-## Step 2 — Multi-Warehouse Selection Cost Function & Go Allocation Solver
+## Multi-Warehouse Selection Cost Function & Go Allocation Solver
 
 When an order contains multiple SKUs distributed across national fulfillment centers, selecting which warehouse ships which item is an NP-hard combinatorial optimization challenge (a variant of the Multi-Knapsack Problem with Distance Penalties).
 
@@ -349,7 +351,7 @@ func (s *Solver) Solve(ctx context.Context, customerLoc GeoLocation, cart []Cart
 
 ---
 
-## Step 3 — Warehouse Wave & Batch Picking Heuristics
+## Warehouse Wave & Batch Picking Heuristics
 
 Once an order is assigned to a specific warehouse, internal warehouse management systems (WMS) optimize picker travel paths across warehouse storage racks. Walking between aisles accounts for over **50% of total order fulfillment time**.
 
@@ -369,7 +371,7 @@ graph TD
 
 ---
 
-## Step 4 — Amazon CONDOR & Anticipatory Predictive Pre-Positioning
+## Amazon CONDOR & Anticipatory Predictive Pre-Positioning
 
 Amazon's **CONDOR (Continuous Optimization and Network Distribution of Resources)** operates at an echelon above individual checkout algorithms. Rather than reacting after an order is placed, CONDOR uses machine learning demand forecasts to rebalance physical stock ahead of time:
 
@@ -379,7 +381,7 @@ Amazon's **CONDOR (Continuous Optimization and Network Distribution of Resources
 
 ---
 
-## Step 5 — Last-Mile Capacitated Vehicle Routing Problem (CVRP)
+## Last-Mile Capacitated Vehicle Routing Problem (CVRP)
 
 The final leg from the regional hub to the customer's front door is solved as a **Capacitated Vehicle Routing Problem with Time Windows (CVRPTW)**. Beyond simple distance minimization, enterprise logistics engines enforce physical fleet payload weight limits, driver duty hour limits, and customer delivery appointment windows.
 
@@ -460,7 +462,7 @@ def solve_capacitated_vrp(
 
 ---
 
-## Step 6 — Multi-Criteria Algorithmic Comparison & Benchmarks
+## Multi-Criteria Algorithmic Comparison & Benchmarks
 
 The table below contrasts fulfillment allocation algorithms across key operational dimensions:
 

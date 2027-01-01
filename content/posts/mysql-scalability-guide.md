@@ -3,8 +3,9 @@ title: "MySQL Scalability & Sharding: Vitess vs TiDB (10k+ TPS)"
 slug: "mysql-scalability-guide"
 author: "Lê Tuấn Anh"
 date: "2026-06-10T14:30:00+07:00"
-lastmod: "2026-08-23T08:30:00+07:00"
+lastmod: "2027-01-01T14:00:00+07:00"
 draft: false
+mermaid: true
 description: "Comprehensive guide to scaling MySQL: InnoDB buffer pool tuning, ProxySQL pooling, Vitess middleware sharding, and zero-downtime TiDB NewSQL migration."
 ShowToc: true
 TocOpen: true
@@ -29,9 +30,20 @@ canonicalURL: "https://tanhdev.com/posts/mysql-scalability-guide/"
 
 > **Answer-first:** Scaling MySQL requires a phased architectural progression: optimizing InnoDB buffer pools (100–500 TPS), implementing ProxySQL read/write splitting (500–3,000 TPS), and migrating to horizontal sharding or TiDB Distributed SQL (3,000–10,000+ TPS). TiDB serves as the premier MySQL sharding alternative, eliminating manual application-level partitioning through stateless SQL compute nodes and Raft-replicated distributed TiKV storage.
 
-MySQL scalability is the ability to increase database throughput — reads per second, writes per second, or data volume — without rewriting your application. The critical distinction: **read scaling** (adding replicas) and **write scaling** (sharding or distributed SQL) require completely different architectural approaches. Choosing the wrong path creates technical debt that takes months to unwind.
+> **Prerequisite:** Working knowledge of MySQL 8.4/InnoDB internals, indexing fundamentals, Go `database/sql` pooling, and primary-replica replication concepts.
 
-This guide walks through every stage of the MySQL scaling ladder — InnoDB buffer pool tuning, ProxySQL pooling, async read replicas, Vitess/GORM sharding for write-heavy data, and TiDB migration — with Go-specific implementation patterns at each step.
+MySQL scalability is the ability to increase database throughput (reads per second, writes per second, or data volume) without rewriting your application. The critical distinction: **read scaling** (adding replicas) and **write scaling** (sharding or distributed SQL) require completely different architectural approaches. Choosing the wrong path creates technical debt that takes months to unwind.
+
+This guide walks through every stage of the MySQL scaling ladder: InnoDB buffer pool tuning, ProxySQL pooling, async read replicas, Vitess/GORM sharding for write-heavy data, and TiDB migration, with Go implementation patterns at each step.
+
+```mermaid
+flowchart TD
+    S1["Stage 1: Single Node Tuning<br/>(100-500 TPS)<br/>Buffer Pool 75% RAM + Indexes"] --> S2["Stage 2: Query Tuning<br/>(500-1,500 TPS)<br/>pt-query-digest + Instant DDL"]
+    S2 --> S3["Stage 3: ProxySQL R/W Split<br/>(1,500-3,000 TPS)<br/>transaction_persistent = 1 + WRITESET"]
+    S3 --> Decision{"Write IOPS Saturated<br/>or Table > 500 GB?"}
+    Decision -- "Small SRE team, cross-shard ACID" --> TiDB["Stage 4A: TiDB NewSQL<br/>(3,000-100k+ TPS)<br/>Auto 96MB Region Splits + Percolator"]
+    Decision -- "Keep MySQL InnoDB nodes" --> Vitess["Stage 4B: Vitess Sharding<br/>(3,000-50k+ TPS)<br/>VTGate + VSchema + VReplication"]
+```
 
 ---
 
@@ -90,9 +102,9 @@ pt-query-digest /var/log/mysql/slow.log > analysis_report.txt
 ```
 
 Key output columns to prioritize:
-- **Exec Time** (total) — largest value = biggest optimization opportunity
-- **Rows Examine / Rows Sent ratio** — 1,000,000 examined / 1 sent = missing index
-- **Lock Time** — high values signal transaction contention, not missing indexes
+- **Exec Time** (total): largest value represents the biggest optimization opportunity
+- **Rows Examine / Rows Sent ratio**: 1,000,000 examined / 1 sent indicates a missing index
+- **Lock Time**: high values signal transaction contention, not missing indexes
 
 To identify high-latency statements on live servers, query performance schema:
 
@@ -123,7 +135,7 @@ WHERE SERVICE_STATE = 'ON'
 ORDER BY lag_seconds DESC;
 ```
 
-> ⚠️ **Check `SERVICE_STATE = 'ON'`** — if a worker thread is stopped, its lag metric is frozen. You will see zero lag while replication has actually halted.
+> **Check `SERVICE_STATE = 'ON'`** before trusting lag numbers. If a worker thread is stopped, its lag metric freezes at zero while replication has actually halted.
 
 ### Signal 3: EXPLAIN Shows Full Table Scans
 
@@ -134,7 +146,7 @@ Before adding replicas, inspect query execution plans for unindexed full table s
 EXPLAIN SELECT * FROM orders WHERE customer_id = 12345;
 ```
 
-EXPLAIN `type` hierarchy: `const` > `eq_ref` > `ref` > `range` > **`ALL`** (full scan — address immediately). Adding sharding on top of a full-table-scan workload multiplies the problem across every shard.
+EXPLAIN `type` hierarchy: `const` > `eq_ref` > `ref` > `range` > **`ALL`** (full scan: address immediately). Adding sharding on top of a full-table-scan workload multiplies the problem across every shard.
 
 Also check if `ALGORITHM=INSTANT` can handle your schema change before scheduling a maintenance window:
 
@@ -150,12 +162,12 @@ ALTER TABLE orders ADD COLUMN coupon_code VARCHAR(64), ALGORITHM=INSTANT;
 **Stage 1 scales read operations by deploying asynchronous MySQL read replicas. A Go microservice routes SELECT queries to replicas via connection pooling, while INSERT and UPDATE operations target the primary master node to ensure transactional consistency.**
 
 
-### WRITESET vs. LOGICAL_CLOCK — The Parallel Replication Setting No One Explains
+### WRITESET vs. LOGICAL_CLOCK Parallel Replication
 
 MySQL 8.4 LTS (released April 30, 2024) defaults to **WRITESET** parallel replication. Here is what that actually means:
 
 - **LOGICAL_CLOCK** schedules transactions based on when they committed on the primary (group-commit timestamps). Parallelism is limited by how many transactions committed simultaneously.
-- **WRITESET** hashes the primary key of every modified row using XXHASH64 and compares the hashes. If two transactions touch different rows, they run in parallel on the replica — regardless of commit order.
+- **WRITESET** hashes the primary key of every modified row using XXHASH64 and compares the hashes. If two transactions touch different rows, they run in parallel on the replica regardless of commit order.
 
 **The critical gotcha:** WRITESET silently falls back to serial replication for any table without a `PRIMARY KEY` or `UNIQUE KEY`. Tables that look fine on the primary become replication bottlenecks. Audit before enabling:
 
@@ -208,9 +220,18 @@ db.SetMaxIdleConns(25)           // Equal to MaxOpenConns to avoid reconnect ove
 db.SetConnMaxLifetime(5 * time.Minute) // Recycle before DB-side timeout fires
 ```
 
-Monitor `db.Stats().WaitCount` — if non-zero, increase the pool.
+Monitor `db.Stats().WaitCount`; if non-zero, increase the pool.
 
-### ProxySQL Read/Write Split — The One Setting Teams Get Wrong
+### ProxySQL Read/Write Split Architecture
+
+```mermaid
+flowchart LR
+    App["Go Microservices"] --> Proxy["ProxySQL (:6033)<br/>Connection Multiplexing"]
+    Proxy --> Rule{"Open transaction?<br/>(transaction_persistent = 1)"}
+    Rule -- "Yes / Write" --> Primary[("MySQL 8.4 Primary<br/>Hostgroup 10")]
+    Rule -- "No, plain SELECT" --> Replicas[("Read Replicas<br/>Hostgroup 20")]
+    Primary -.->|"WRITESET binlog"| Replicas
+```
 
 ProxySQL routes reads to replicas and writes to the primary. The critical setting most teams miss:
 
@@ -224,7 +245,7 @@ SAVE MYSQL USERS TO DISK;
 
 Without `transaction_persistent = 1`, a `SELECT` inside an open transaction can route to a replica, reading stale data written moments earlier by the same transaction. This causes subtle race conditions in checkout flows and payment processing.
 
-> 💡 **Read-after-write pattern without ProxySQL:** Use two separate `*sql.DB` pools (primary and replica). After a write, set a short TTL flag in Redis — for that duration, route reads for that user session to the primary pool.
+> **Read-after-write pattern without ProxySQL:** Use two separate `*sql.DB` pools (primary and replica). After a write, set a short TTL flag in Redis so reads for that user session route to the primary pool during the replication lag window.
 
 ---
 
@@ -276,11 +297,11 @@ For full implementation details and the common `ErrMissingShardingKey` pitfall, 
 
 ### Vitess — Middleware Sharding for Large Scale
 
-Vitess routes queries through `VTGate` → `VTablet` → physical MySQL shard. The VSchema defines the Primary Vindex (sharding key). Resharding is managed via `VReplication` — a production-safe streaming migration that keeps both old and new shards in sync during the cutover.
+Vitess routes queries through `VTGate` -> `VTablet` -> physical MySQL shard. The VSchema defines the Primary Vindex (sharding key). Resharding is managed via `VReplication`, a streaming migration that keeps both old and new shards in sync during the cutover.
 
 Vitess 24 (April 2026) added a `--shards` flag for `MoveTables` and `Reshard`, allowing you to migrate specific shard subsets rather than the entire keyspace.
 
-**PlanetScale** is managed Vitess — it removed its free tier in early 2024.
+**PlanetScale** is managed Vitess; it removed its free tier in early 2024.
 
 ### Zero-Downtime Schema Migration on Large Tables
 
@@ -293,9 +314,9 @@ Before reaching for sharding, many teams discover the schema migration problem. 
 | Pause/resume | Yes (Unix socket) | No |
 | Overhead | Low (decoupled from writes) | Higher (trigger per-write overhead) |
 
-gh-ost is preferred for high-write tables. But check `ALGORITHM=INSTANT` first — many MySQL 8.0+ column additions are instant and require neither tool.
+gh-ost is preferred for high-write tables. Check `ALGORITHM=INSTANT` first: many MySQL 8.0+ and 8.4 column additions are instant and require neither tool.
 
-> 🔥 **[Production Failure]: The Maintenance Event Horizon**
+> **[Production Failure]: The Maintenance Event Horizon**
 > **Symptom:** Adding a nullable column to the `events` table caused a 6-hour replication lag spike across all 12 replicas.
 > **Root Cause:** The `ALTER TABLE` on a 400M-row table triggered a full table rebuild. Because it used `ALGORITHM=COPY` (not `ALGORITHM=INSTANT`), every replica had to re-apply every row write during the rebuild window.
 > **Impact:** Read traffic degraded to primary-only for 6 hours; primary CPU reached 95%.
@@ -335,7 +356,7 @@ For TiDB architecture (TiKV, Raft consensus, Percolator ACID, TiFlash HTAP), see
 
 TiDB 8.5 LTS (released December 19, 2024, latest patch v8.5.6 in April 2026) introduced a DDL optimization that changes the migration calculus:
 
-**Lossy DDL speedup (v8.5.5+):** When a schema change like `BIGINT → INT` or `CHAR(255) → VARCHAR(128)` results in no data truncation, TiDB executes it in **milliseconds instead of hours** — a 460,000x improvement on tables with hundreds of millions of rows.
+**Lossy DDL speedup (v8.5.5+):** When a schema change like `BIGINT → INT` or `CHAR(255) → VARCHAR(128)` results in no data truncation, TiDB executes it in **milliseconds instead of hours** (a 460,000x improvement on tables with hundreds of millions of rows).
 
 This means schema migrations that blocked MySQL shard migrations for months are now effectively free on TiDB.
 
@@ -456,7 +477,7 @@ UPDATE job_queue SET status = 'processing' WHERE id = ?;
 COMMIT;
 ```
 
-`SKIP LOCKED` is non-deterministic — each worker gets a different available row. Requires an index on `(status, created_at)`. *(For a broader discussion on handling database locks under high load without deadlocks, explore our [High Concurrency Systems](/series/high-concurrency-systems/) masterclass).*
+`SKIP LOCKED` is non-deterministic: each worker gets a different available row. Requires an index on `(status, created_at)`. *(For a broader discussion on handling database locks under high load without deadlocks, explore the [High Concurrency Systems](/series/high-concurrency-systems/) series).*
 
 ### Go Deadlock Retry Pattern
 
@@ -537,6 +558,6 @@ MySQL 8.4 LTS makes WRITESET parallel replication the default setting, significa
 
 ## Explore by Category
 
-- [Database](/categories/database/) — every in-depth article I have published on this topic.
-- [Architecture](/categories/architecture/) — every in-depth article I have published on this topic.
-- [Engineering](/categories/engineering/) — every in-depth article I have published on this topic.
+- [Database](/categories/database/) — every article on this topic.
+- [Architecture](/categories/architecture/) — every article on this topic.
+- [Engineering](/categories/engineering/) — every article on this topic.
