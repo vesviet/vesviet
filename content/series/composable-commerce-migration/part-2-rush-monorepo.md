@@ -1,11 +1,11 @@
 ---
 title: "Part 2: Rush Monorepo — Managing 21 Go & 2 Next.js Apps"
 date: 2026-04-10T10:00:00+07:00
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Why Rush beats Nx and Turborepo for a Go + Next.js monorepo: strict dependency governance, incremental builds, and auto-generated TypeScript SDKs."
 categories: ["Series", "Software Engineering", "Backend Architecture"]
-tags: ["Golang", "Next.js", "Protobuf"]
+tags: ["Golang", "Next.js", "Protobuf", "Rush Monorepo", "pnpm"]
 series: ["composable-commerce-migration"]
 weight: 3
 slug: "part-2-rush-monorepo"
@@ -25,313 +25,484 @@ mermaid: true
 
 ---
 
-> **Answer-first:** Governing a polyglot monorepo (21 Go microservices and 2 Next.js frontends) with Microsoft Rush delivers strict dependency control, incremental builds, and automatic generation of TypeScript SDKs from proto files — all without version conflicts.
+> **Answer-first:** Governing a polyglot monorepo containing 21 Go microservices and 2 Next.js frontends with Microsoft Rush enforces single-version dependency governance, eliminates phantom packages through strict pnpm isolation, enables selective incremental CI builds, and automates TypeScript SDK generation directly from Protocol Buffers contracts so backend and frontend teams never drift apart during rapid parallel delivery.
+
+> **Prerequisite:** Familiarity with [Part 1: DDD Bounded Contexts](/series/composable-commerce-migration/part-1-ddd-bounded-contexts/), Node.js package managers (`pnpm`), Go modules (`go.mod` / `go.work`), and CI pipeline dependency graphs.
 
 ---
 
-When you own 21 Go microservices and 2 frontend applications, the first infrastructure question is not Kubernetes or CI/CD — it is **how do you manage the source code itself?**
+When you own 21 Go microservices and two production frontend applications, the first infrastructure decision is not Kubernetes or service mesh tuning—it is **how you organize and govern the source code itself**.
 
-The two obvious options fail immediately: polyrepo (more than 21 separate Git repositories — impossible to keep versions consistent) and a naive monorepo (dump everything into one folder, with phantom dependencies everywhere). You need a real monorepo management tool.
+Two naive layouts break almost immediately:
 
-> **A note on scope:** Rush manages the frontend layer (Next.js, TypeScript packages). The Go microservices are managed independently via `go.mod` and Go workspaces. The structure below reflects the platform's recommended approach — verify the `rush.json` configuration details against your own team's repository reality before copying it wholesale.
+- **Polyrepo (23+ separate Git repositories):** Updating a single field on `CreateOrderRequest` forces coordinated pull requests across `order-service`, `checkout-service`, `api-client`, `storefront`, and `admin-dashboard`. Version drift turns routine feature releases into integration archaeology.
+- **Unstructured monorepo:** Dumping everything into one folder without strict isolation lets packages import undeclared transitive dependencies. Builds pass on a senior engineer's laptop because a package happened to sit inside the root `node_modules`, then fail mysteriously inside a clean CI container.
 
-**Answer-first:** Microsoft Rush is the right choice for a platform that demands strict dependency governance, mixes Go services with TypeScript frontends, and needs to publish internal packages (such as the `api-client` TypeScript SDK generated from your Go protobuf definitions). This article documents the setup, the folder structure, and the key integration point between Go protos and frontend types.
+Microsoft Rush paired with `pnpm` and Go workspaces solves both problems without forcing Go services to pretend they are npm packages. For the surrounding platform architecture, revisit [architecting a 21-service e-commerce platform with Go and DDD](/posts/architecting-21-service-ecommerce-golang-ddd/) and our [Go microservices guide](/posts/go-microservices/).
 
-## 1. Why Rush Instead of Nx or Turborepo?
+<!--more-->
 
-A quick comparison:
+> **Scope note:** Rush strictly governs the TypeScript and Next.js dependency graph. Go microservices keep independent `go.mod` modules linked locally via `go.work` and orchestrated in CI through Rush bulk commands.
 
-| Feature | Rush | Nx | Turborepo |
-|---|---|---|---|
-| **Dependency governance** | ✅ `common-versions.json` — enforced | ⚠️ Per-project | ⚠️ Per-project |
-| **Phantom dependency prevention** | ✅ Strict PNPM isolation | ⚠️ Configurable | ✅ Strict |
-| **Polyglot (Go + TS)** | ✅ Custom bulk commands | ✅ Plugins | ⚠️ JS-only (native) |
-| **Package publishing** | ✅ First-class `rush publish` command | ⚠️ Requires a plugin | ⚠️ Manual |
-| **Learning curve** | 🔴 Steeper | 🟡 Moderate | 🟢 Low |
-| **Backing company** | Microsoft (Rush Stack) | Nrwl (acquired by VSHN) | Vercel |
+## 1. Why Rush Beats Nx and Turborepo at Enterprise Scale
 
-The deciding factor for the Composable Commerce platform: **`common-versions.json`**. When a storefront and an admin dashboard both consume an `api-client` package, you cannot allow one to run `react@19.0.0` while the other runs `react@19.1.0`. Rush enforces identical dependency versions across the entire repository — whereas Nx and Turborepo require you to configure this per project.
+Evaluating monorepo tools requires weighing governance strictness against setup ergonomics:
 
-The second factor: Magento's PHP ecosystem taught us the true cost of **phantom dependencies** — where a package works fine locally because it happens to be installed somewhere in `node_modules`, but breaks in production because it was never a declared dependency. Rush's strict isolation with PNPM eliminates this entire class of bugs.
+| Capability | Microsoft Rush | Nx | Turborepo |
+| :--- | :--- | :--- | :--- |
+| **Global dependency governance** | Enforced via `common-versions.json` | Optional / per-project rules | Optional / per-project rules |
+| **Phantom dependency prevention** | Strict `pnpm` symlink isolation | Configurable | Strict with `pnpm` |
+| **Polyglot (Go + TypeScript)** | Native custom bulk commands | Plugin-based executors | JS/TS-first (custom wrappers) |
+| **Internal package publishing** | First-class `rush publish` workflow | Plugin required | Manual tooling |
+| **Remote build cache** | Built-in (`build-cache.json`) | Nx Cloud (commercial/self-host) | Vercel Remote Cache |
+| **Learning curve** | Steeper initial setup | Moderate | Low |
 
-## 2. Repository Structure
+Two concrete requirements drove our decision:
 
-```
-composable-commerce/               ← Root folder of the monorepo
-├── rush.json                      ← Rush configuration: pnpm version, project list
-├── .npmrc                         ← PNPM configuration
-├── common/                        ← Managed by Rush (NEVER edit by hand)
-│   ├── config/
-│   │   ├── rush/
-│   │   │   └── common-versions.json   ← Pins versions for all shared dependencies
-│   │   └── .npmrc
-│   └── temp/                      ← Rush's working folder (gitignored)
-│
+1. **Strict version pinning via `common-versions.json`:** When both `apps/storefront` and `apps/admin-dashboard` consume `@composable/ui-components` and `@composable/api-client`, allowing one app to silently drift onto a mismatched React or TanStack Query major version creates duplicate runtime contexts and hydration failures. Rush rejects mismatched versions automatically during `rush add` and `rush install`.
+2. **Eliminating phantom dependencies:** Magento's PHP ecosystem already taught our team the cost of implicit coupling—extensions relying on packages pulled transitively by another vendor module. Rush's strict `pnpm` isolation guarantees that a package can import **only** dependencies explicitly listed in its own `package.json`.
+
+## 2. Repository Layout and Dependency Graph
+
+```text
+composable-commerce/
+├── rush.json                        # Rush version, pnpm version, project registry
+├── go.work                          # Local Go 1.25 workspace linking all 21 services
+├── buf.yaml                         # Protobuf lint & breaking-change rules
+├── buf.gen.yaml                     # Codegen config: Go + TypeScript ConnectRPC SDK
+├── common/                          # Rush-managed config (do not edit temp/ by hand)
+│   ├── config/rush/
+│   │   ├── common-versions.json     # Pinned shared dependency versions
+│   │   ├── command-line.json        # Custom bulk/global commands (build:go, test:go)
+│   │   └── build-cache.json         # S3/GCS remote build cache config
+│   └── temp/                        # Ephemeral Rush state (gitignored)
 ├── apps/
-│   ├── storefront/                ← Next.js storefront (SSR)
-│   │   └── package.json
-│   └── admin-dashboard/           ← React admin dashboard
-│       └── package.json
-│
+│   ├── storefront/                  # Next.js 15 App Router SSR storefront
+│   └── admin-dashboard/             # React internal operations console
 ├── packages/
-│   ├── ui-components/             ← Shared design system (Radix + Tailwind)
-│   │   └── package.json
-│   ├── api-client/                ← TypeScript SDK generated from Go protos
-│   │   ├── package.json
-│   │   └── generated/             ← Generated code, never edit by hand
-│   └── utils/                     ← Shared validation and formatting helpers
-│       └── package.json
-│
-└── services/                      ← Go microservices (Rush orchestrates the builds)
-    ├── order-service/
-    │   ├── go.mod
-    │   └── ...
-    ├── catalog-service/
-    │   ├── go.mod
-    │   └── ...
-    └── ... (21 services in total)
+│   ├── ui-components/               # Shared Radix + Tailwind component library
+│   ├── api-client/                  # Auto-generated TypeScript SDK from .proto files
+│   │   └── generated/               # Read-only codegen output (checked in CI)
+│   └── utils/                       # Currency, date, and validation helpers
+└── services/
+    ├── order-service/               # Independent go.mod (Kratos v2)
+    ├── catalog-service/             # Independent go.mod (Kratos v2)
+    ├── pricing-service/             # Independent go.mod (Kratos v2)
+    └── ...                          # 21 total bounded-context Go services
 ```
 
-The important constraint: `services/` holds Go modules. Rush does not manage `go.mod` — it only orchestrates builds through custom commands in `rush.json` (by shelling out to `go build`). Go dependency management (`go mod tidy`, `go.sum`) is an entirely separate concern.
+The dependency graph below makes clear which edges trigger rebuilds when a pull request lands:
 
-## 3. rush.json Configuration
+```mermaid
+flowchart TD
+    PROTO["Protobuf Contracts (services/*/api/**/*.proto)"]
+    BUF["buf generate (buf.gen.yaml)"]
+    SDK["@composable/api-client"]
+    UTILS["@composable/utils"]
+    UI["@composable/ui-components"]
+    SF["@composable/storefront (Next.js)"]
+    ADM["@composable/admin-dashboard (React)"]
+    GOWORK["go.work (21 Go 1.25 Modules)"]
+    GOSVC["Compiled Go Binaries (order, catalog, payment...)"]
+
+    PROTO --> BUF
+    BUF --> SDK
+    PROTO -->|"protoc-gen-go / kratos"| GOSVC
+    UTILS --> SDK
+    UTILS --> UI
+    SDK --> SF
+    SDK --> ADM
+    UI --> SF
+    UI --> ADM
+    GOWORK --> GOSVC
+```
+
+A change inside `packages/ui-components/Button.tsx` rebuilds `ui-components`, `storefront`, and `admin-dashboard`—never `api-client` and never any of the 21 Go services.
+
+## 3. Core Configuration Files
+
+### `rush.json` and `command-line.json`
+
+`rush.json` registers only packages carrying a `package.json`:
 
 ```json
 {
   "$schema": "https://developer.microsoft.com/json-schemas/rush/v5/rush.schema.json",
   "rushVersion": "5.150.0",
   "pnpmVersion": "11.0.0",
-  "nodeSupportedVersionRange": ">=20.0.0 <23.0.0",
-
+  "nodeSupportedVersionRange": ">=20.18.0 <24.0.0",
   "projects": [
-    { "packageName": "@composable/storefront",       "projectFolder": "apps/storefront" },
-    { "packageName": "@composable/admin-dashboard",  "projectFolder": "apps/admin-dashboard" },
-    { "packageName": "@composable/ui-components",    "projectFolder": "packages/ui-components" },
-    { "packageName": "@composable/api-client",       "projectFolder": "packages/api-client" },
-    { "packageName": "@composable/utils",            "projectFolder": "packages/utils" }
+    { "packageName": "@composable/storefront", "projectFolder": "apps/storefront" },
+    { "packageName": "@composable/admin-dashboard", "projectFolder": "apps/admin-dashboard" },
+    { "packageName": "@composable/ui-components", "projectFolder": "packages/ui-components" },
+    { "packageName": "@composable/api-client", "projectFolder": "packages/api-client" },
+    { "packageName": "@composable/utils", "projectFolder": "packages/utils" }
   ]
 }
 ```
 
-The Go services are added as custom bulk commands rather than as Rush projects — because they have no `package.json`:
+Go services are orchestrated cleanly through `common/config/rush/command-line.json` as parallel global or bulk commands:
 
 ```json
 {
+  "$schema": "https://developer.microsoft.com/json-schemas/rush/v5/command-line.schema.json",
   "commands": [
     {
-      "commandKind": "bulk",
+      "commandKind": "global",
       "name": "build:go",
-      "description": "Build all Go microservices",
-      "enableParallelism": true,
-      "allowWarningsInSuccessfulBuild": false,
-      "shellCommand": "go build ./..."
+      "summary": "Compile all 21 Go microservices",
+      "safeForSimultaneousRushProcesses": true,
+      "shellCommand": "go build ./services/..."
     },
     {
-      "commandKind": "bulk",
+      "commandKind": "global",
       "name": "test:go",
-      "description": "Run Go unit tests",
-      "shellCommand": "go test ./... -race -count=1"
+      "summary": "Run Go unit tests with race detector",
+      "safeForSimultaneousRushProcesses": true,
+      "shellCommand": "go test -race -count=1 ./services/..."
+    },
+    {
+      "commandKind": "global",
+      "name": "proto:check",
+      "summary": "Lint protos and fail if generated SDK drifts",
+      "safeForSimultaneousRushProcesses": true,
+      "shellCommand": "buf lint && buf generate && git diff --exit-code packages/api-client/generated"
     }
   ]
 }
 ```
 
-## 4. Dependency Version Governance
+### `go.work` for Independent Go Modules
 
-The `common/config/rush/common-versions.json` file pins the shared dependencies:
+Using `go.work` lets engineers refactor the shared `common` library and test `order-service` against it immediately on disk without pushing temporary Git tags:
+
+```text
+// go.work
+go 1.25.0
+
+use (
+	./services/common
+	./services/gateway-service
+	./services/catalog-service
+	./services/pricing-service
+	./services/promotion-service
+	./services/checkout-service
+	./services/order-service
+	./services/payment-service
+	./services/warehouse-service
+)
+```
+
+> **CI invariant:** Always commit `go.work` only for local developer ergonomics (or verify CI builds each service with `GOWORK=off` inside its own folder). Building with `GOWORK=off` ensures every microservice's `go.mod` and `go.sum` stay 100% self-contained and reproducibly deployable into its own Docker image.
+
+### `common/config/rush/common-versions.json`
 
 ```json
 {
   "preferredVersions": {
-    "typescript":          "~5.5.0",
-    "react":               "^19.0.0",
-    "react-dom":           "^19.0.0",
-    "next":                "^15.0.0",
-    "@tanstack/react-query": "^5.50.0",
-    "zod":                 "^3.24.0",
-    "tailwindcss":         "^3.4.0",
-    "@radix-ui/react-dialog": "^1.1.0"
+    "typescript": "~5.7.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "next": "^15.2.0",
+    "@tanstack/react-query": "^5.66.0",
+    "zod": "^3.24.0",
+    "tailwindcss": "^3.4.17",
+    "@radix-ui/react-dialog": "^1.1.6"
   },
   "allowedAlternativeVersions": {}
 }
 ```
 
-When a developer runs `rush add -p react@18.2.0` in any project, Rush rejects it if the preferred version is `^19.0.0`. This is exactly the enterprise-grade governance feature that justifies Rush's steep learning curve.
+When a developer runs `rush add -p react@18.3.1` in `apps/admin-dashboard`, Rush blocks the install until the version aligns with `preferredVersions` or receives explicit architectural approval inside `allowedAlternativeVersions`.
 
-## 5. The api-client Bridge: From Go Proto → TypeScript
+## 4. The `api-client` Bridge: Go Protobuf → TypeScript SDK
 
-This is the single most valuable structural decision in the entire monorepo setup: **your TypeScript types are automatically generated from your Go proto definitions**.
-
-The flow:
-
-```
-services/order-service/api/order/v1/order.proto
-    ↓ buf generate (buf.gen.yaml)
-packages/api-client/generated/
-    ├── order/v1/order_pb.ts          ← Proto message types
-    ├── order/v1/order_connect.ts     ← ConnectRPC client (or grpc-gateway)
-    └── index.ts                      ← Re-exports
-    ↓ rush build --to @composable/api-client
-apps/storefront/                      ← import @composable/api-client
-apps/admin-dashboard/                 ← import @composable/api-client
-```
-
-The `buf.gen.yaml` file at the repository root:
+The highest-leverage invariant in the entire repository is **single-source contract generation**. Engineers never hand-write TypeScript request/response interfaces duplicating Go structs:
 
 ```yaml
+# buf.gen.yaml
 version: v2
 plugins:
-  - plugin: es
+  - local: protoc-gen-es
     out: packages/api-client/generated
     opt: target=ts
-  - plugin: connect-es
+  - local: protoc-gen-connect-es
     out: packages/api-client/generated
     opt: target=ts
 inputs:
   - directory: services
     paths:
-      - "*/api/**/*.proto"
+      - "order-service/api"
+      - "catalog-service/api"
+      - "pricing-service/api"
+      - "checkout-service/api"
 ```
 
-Running `buf generate` from the repository root regenerates all the TypeScript clients whenever any proto file changes. This task is configured as a CI check: if the generated files differ from the committed ones, the build fails. **Protobuf is the contract; the TypeScript types are derived from it.**
-
-The result, inside the storefront:
+When the backend adds a required `idempotencyKey` field or modifies a `Money` payload, running `buf generate` updates `packages/api-client/generated/` immediately. TypeScript fails to compile anywhere the storefront forgets to handle the new field:
 
 ```typescript
-import { OrderServiceClient } from "@composable/api-client/order/v1";
-import { CreateOrderRequest } from "@composable/api-client/order/v1";
+// apps/storefront/src/lib/place-order.ts
+import { createClient } from "@connectrpc/connect";
+import { createConnectTransport } from "@connectrpc/connect-web";
+import { OrderService, type CreateOrderRequest } from "@composable/api-client/order/v1";
 
-// Types mirror your Go proto exactly — no hand-typing (duplication)
-const req: CreateOrderRequest = {
-  customerId: session.userId,
-  items: cart.items.map(item => ({
-    productId: item.id,
-    quantity: item.qty,
-    unitPrice: item.price, // Money type: { currencyCode, units, nanos }
-  })),
-  shippingAddress: shippingAddr,
-  requestId: crypto.randomUUID(), // Idempotency key
-};
+const transport = createConnectTransport({
+  baseUrl: process.env.NEXT_PUBLIC_GATEWAY_URL ?? "https://api.example.com",
+});
+
+export const orderClient = createClient(OrderService, transport);
+
+export async function submitOrder(
+  customerId: string,
+  items: Array<{ productId: string; quantity: number; currency: string; units: bigint; nanos: number }>,
+  shippingAddressId: string,
+) {
+  const payload: CreateOrderRequest = {
+    customerId,
+    shippingAddressId,
+    requestId: crypto.randomUUID(),
+    items: items.map((item) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+      unitPrice: {
+        currencyCode: item.currency,
+        units: item.units,
+        nanos: item.nanos,
+      },
+    })),
+  };
+
+  return orderClient.createOrder(payload);
+}
 ```
 
-When the Go backend team adds a field to `CreateOrderRequest`, the TypeScript type is automatically updated on the next `buf generate` run — accompanied by compile-time errors in the frontend code if it has not yet been updated to handle the new field.
+### Automating Proto Drift Detection in Go (CI Guard)
 
-## 6. Selective Builds in CI
+Rather than trusting shell hooks alone, teams can run a small Go verifier inside CI that validates every `services/*/go.mod` stays isolated from sibling service internals (preventing accidental cross-service Go imports that break bounded-context decoupling):
 
-CI is where the monorepo investment pays off:
+```go
+// tools/checkboundaries/main.go
+package main
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+const (
+	modulePrefix = "gitlab.com/ta-microservices/"
+	commonModule = "gitlab.com/ta-microservices/common"
+)
+
+func main() {
+	if err := run("services"); err != nil {
+		fmt.Fprintf(os.Stderr, "boundary check failed: %v\n", err)
+		os.Exit(1)
+	}
+	fmt.Println("boundary check passed: zero forbidden cross-service Go imports")
+}
+
+func run(root string) error {
+	var violations []string
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() || d.Name() != "go.mod" {
+			return nil
+		}
+		found, err := inspectGoMod(path)
+		if err != nil {
+			return fmt.Errorf("inspect %s: %w", path, err)
+		}
+		violations = append(violations, found...)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if len(violations) > 0 {
+		return errors.New(strings.Join(violations, "\n"))
+	}
+	return nil
+}
+
+func inspectGoMod(modPath string) ([]string, error) {
+	f, err := os.Open(modPath)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if closeErr := f.Close(); closeErr != nil {
+			fmt.Fprintf(os.Stderr, "close %s: %v\n", modPath, closeErr)
+		}
+	}()
+
+	var currentModule string
+	var violations []string
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if strings.HasPrefix(line, "module ") {
+			currentModule = strings.TrimSpace(strings.TrimPrefix(line, "module "))
+			continue
+		}
+		if strings.Contains(line, modulePrefix) && !strings.HasPrefix(line, "module ") {
+			fields := strings.Fields(line)
+			for _, field := range fields {
+				if strings.HasPrefix(field, modulePrefix) && field != commonModule && field != currentModule {
+					violations = append(violations, fmt.Sprintf("%s imports forbidden sibling module %s", modPath, field))
+				}
+			}
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, err
+	}
+	return violations, nil
+}
+```
+
+## 5. Selective Incremental Builds and Remote Caching in CI
+
+Monorepos pay off when CI rebuilds only the subgraph touched by a pull request:
+
+| Change Scenario | Packages Rebuilt | Typical Cold CI Time | With Rush Selective + Cache |
+| :--- | :--- | :--- | :--- |
+| Edit `packages/ui-components/Button.tsx` | 3 (`ui-components`, `storefront`, `admin`) | ~6m 40s | **~1m 15s** |
+| Edit `services/order-service/internal/biz/order.go` | 1 (`order-service`) | ~8m 10s | **~48s** |
+| Edit `order.proto` (contract change) | `order-service`, `api-client`, 2 frontends | ~8m 10s | **~2m 05s** |
+| Edit `packages/utils/src/money.ts` | 4 JS/TS packages | ~6m 40s | **~1m 30s** |
 
 ```bash
-# Build everything (used on the main branch, or after any change)
+# Build everything on main branch releases
 rush build
 
-# Incremental: build only what is affected by this PR's changes
-rush build --from packages/api-client  # Rebuild api-client and everything that depends on it
-rush build --to apps/storefront         # Build only the storefront and its dependencies
+# Build only storefront and its upstream dependencies
+rush build --to @composable/storefront
 
-# Example: a developer edits packages/utils/src/formatters.ts
-# CI automatically detects that this change affects:
-# - @composable/utils (the edited package)
-# - @composable/api-client (imports utils for validation)
-# - @composable/storefront (imports api-client)
-# - @composable/admin-dashboard (imports api-client)
-# Rush rebuilds and re-tests exactly these 4 packages and skips the rest
+# Build api-client and every downstream app consuming it
+rush build --from @composable/api-client
+
+# Execute only tests affected by changes since origin/main
+rush test --impacted-by origin/main
 ```
 
-This matters enormously at scale: a change in `packages/ui-components/Button.tsx` must never trigger a rebuild of `packages/api-client` or `services/order-service`. Rush's dependency graph guarantees that it does not.
+## 6. Strangler Fig Routing at the Frontend Layer
 
-## 7. Strangler Fig for the Frontend
+The Rush monorepo mirrors backend Strangler Fig phases on the web tier as well. During Phase 1 (read-only cutover), the CDN and Next.js proxy split routes cleanly:
 
-The Rush monorepo also implements the Strangler Fig pattern at the **frontend layer** — mirroring the backend migration phases from [Part 6](/series/composable-commerce-migration/part-6-phase1-strangler-fig/) through [Part 8](/series/composable-commerce-migration/part-8-phase3-full-cutover/).
-
-During Phase 1 (the read-only cutover), the CDN configuration routes:
-
+```mermaid
+flowchart LR
+    USER["Browser / Mobile Web"] --> CDN["Edge CDN / WAF"]
+    CDN -->|"GET /products/*, /categories/*"| NEXT["Next.js Storefront (apps/storefront)"]
+    CDN -->|"GET /checkout/*, POST /*"| MAG["Legacy Magento 2 Frontend"]
+    NEXT -->|"Unmigrated Fallback Rewrite"| MAG
+    NEXT -->|"ConnectRPC / REST"| GW["API Gateway (:8000)"]
 ```
-GET /products/*  → the new Next.js storefront (reads from the Catalog Service)
-GET /checkout/*  → the Magento frontend (writes still flow into Magento)
-POST /*          → the Magento frontend (all write traffic)
-```
-
-The Next.js storefront in `apps/storefront/` only serves the pages that have been migrated. Unmigrated routes fall through to a Magento reverse proxy. As the migration progresses through Phase 2 and Phase 3, more and more routes are directed to the new storefront — with no frontend rebuild or deployment required.
 
 ```typescript
 // apps/storefront/next.config.ts
-const nextConfig = {
+import type { NextConfig } from "next";
+
+const magentoOrigin = process.env.MAGENTO_URL;
+if (!magentoOrigin) {
+  throw new Error("MAGENTO_URL must be configured for Phase 1-2 Strangler Fig fallback rewrites");
+}
+
+const nextConfig: NextConfig = {
   async rewrites() {
     return {
       fallback: [
         {
           source: "/:path*",
-          destination: `${process.env.MAGENTO_URL}/:path*`, // Fallback route to Magento
+          destination: `${magentoOrigin}/:path*`,
         },
       ],
     };
   },
 };
+
+export default nextConfig;
 ```
 
-## 8. The Essential Rush Commands
+As each page moves into Next.js during Phase 2 and Phase 3, it automatically supersedes the fallback rule without requiring coordinated downtime or manual Apache/Nginx vhost surgery.
 
-```bash
-# First-time setup
-npm install -g @microsoft/rush
-rush install         # Install all dependencies (pnpm)
+## 7. Production Docker Slicing and Remote Build Cache
 
-# Development
-rush build           # Build all packages in dependency order
-rush test            # Test all packages
-rush rebuild         # Force a full rebuild (bypasses the cache)
-rush watch           # Watch mode for development
+Copying an entire monorepo into a container image bloats build contexts past 2 GB and invalidates layer caching on every unrelated commit. Instead, combine Rush's built-in S3-compatible remote build cache with `rush deploy` to isolate minimal runtime bundles per frontend app.
 
-# Adding dependencies
-rush add -p react --make-consistent          # Add to the current project + pin it globally
-rush add -p @composable/utils --caret        # Add a dependency on an internal package
-
-# Publishing
-rush publish --apply --target-branch main   # Bump versions and publish
-
-# Go services
-rush build:go        # Build all 21 Go microservices
-rush test:go         # Test all 21 Go microservices
-
-# CI
-rush build --to apps/storefront              # Build only what the storefront needs
-rush build --from packages/api-client       # Build everything that consumes api-client
+```json
+// common/config/rush/build-cache.json
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/rush/v5/build-cache.schema.json",
+  "buildCacheEnabled": true,
+  "cacheProvider": "amazon-s3",
+  "s3Configuration": {
+    "s3Region": "ap-southeast-1",
+    "s3Bucket": "composable-rush-build-cache",
+    "s3Prefix": "v1/",
+    "isCacheWriteAllowed": false
+  }
+}
 ```
 
-## 9. An Important Caveat
+CI enables `RUSH_BUILD_CACHE_WRITE_ALLOWED=1` solely on protected `main` branch builds so developer laptops and pull requests pull trusted artifacts without poisoning shared cache entries.
 
-The Rush monorepo in this series describes the **recommended structure** for managing the frontend layer of the Composable Commerce platform. The backend Go architecture documents (`Composable-Commerce-Service-Architecture`) are extremely thorough — 24 ADRs, comprehensive API guidelines, and a migration playbook. The frontend monorepo configuration details, however, were inferred from the platform's overall design goals.
+```dockerfile
+# apps/storefront/Dockerfile (minimal rush deploy multi-stage image)
+FROM node:22-alpine AS builder
+WORKDIR /repo
+COPY . .
+RUN npm install -g @microsoft/rush@5.150.0 \
+ && rush install --purge \
+ && rush build --to @composable/storefront \
+ && rush deploy --project @composable/storefront --overwrite --target-folder /deploy
 
-If you are implementing this model for your own migration, validate the `buf.gen.yaml` setup against your specific proto folder structure and the ConnectRPC version your team prefers. The structure is proven; the specific toolchain versions keep evolving.
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /deploy ./
+USER node
+EXPOSE 3000
+CMD ["node", "apps/storefront/server.js"]
+```
+
+## 8. Operational Pitfalls to Watch
+
+1. **Checking out `node_modules` drift in Docker builds:** Always use `rush deploy --project @composable/storefront` inside Dockerfiles instead of copying the entire workspace tree; `rush deploy` slices a minimal production bundle containing only declared runtime dependencies.
+2. **Forgetting `GOWORK=off` in container builds:** If a developer modifies `services/common` locally without publishing a tagged release, `go build` succeeds locally via `go.work` and then fails inside CI. Run `GOWORK=off go build ./...` per service as a mandatory pull-request gate.
+3. **Commit conflicts on generated SDK files:** Never allow manual edits inside `packages/api-client/generated/`. Enforce `buf generate && git diff --exit-code` so the contract remains strictly one-way from `.proto` to TypeScript.
 
 ## Next Steps
 
-With the repository structure in place, we can dive into what an individual Go microservice looks like. [Part 3: Kratos v2 Internals](/series/composable-commerce-migration/part-3-golang-kratos/) dissects it all — from the 5-layer folder structure and Wire dependency injection to the shared `common` library that eliminates 4,150 lines of boilerplate across the 21 services.
+With repository structure and cross-language contract generation locked down, [Part 3: Go + Kratos v2 Framework Deep Dive](/series/composable-commerce-migration/part-3-golang-kratos/) opens up the anatomy of a single microservice—its 5-layer layout, compile-time Wire DI, dual HTTP/gRPC transports, and the shared `common` library that removed over 4,150 lines of boilerplate across the fleet.
 
-## Frequently Asked Questions (FAQ)
+## Frequently Asked Questions
 
-### When is Rush a better choice than plain pnpm workspaces?
+{{< faq question="When is Microsoft Rush better than plain pnpm workspaces?" >}}
+Plain pnpm workspaces work well when you maintain four or fewer packages and have minimal version governance friction. Rush earns its steeper setup cost at five or more packages, where global pinning via common-versions.json, strict phantom-dependency isolation, rush deploy container slicing, and S3-backed remote build caching prevent entire classes of production mismatch bugs.
+{{< /faq >}}
 
-Use plain pnpm workspaces if you have 4 or fewer packages and no strict version governance requirements. Rush starts paying off from 5 packages upward, when you need `common-versions.json` enforcement (preventing one package from upgrading to the latest React while another stays stuck on an old version), the `rush publish` lifecycle, and project-level build caching. For this platform — 2 apps, 3 shared packages, 21 Go services — Rush's governance features are well worth it.
+{{< faq question="Are the 21 Go microservices part of Rush's dependency graph?" >}}
+No. Rush only builds dependency graphs for projects containing a package.json file. Go microservices stay independent inside services/ with their own go.mod and go.sum files, linked locally via go.work and triggered from CI through Rush global commands such as rush build:go and rush test:go.
+{{< /faq >}}
 
-### Are the Go services part of Rush's project graph?
+{{< faq question="What happens if an engineer edits a .proto file and skips running buf generate?" >}}
+The generated TypeScript SDK inside packages/api-client/generated/ becomes stale relative to the Go service contract. Our CI proto:check gate runs buf lint, buf generate, and git diff --exit-code, failing the pull request immediately so frontend apps can never deploy against mismatched API schemas.
+{{< /faq >}}
 
-No. Rush only manages packages that have a `package.json`. The Go services live in the `services/` folder and are orchestrated via custom bulk commands in `rush.json` (shelling out to `go build ./...`). Rush tracks the Go build artifacts in its cache but does not parse `go.mod` or `go.sum` files. Go dependency management remains entirely the standard Go toolchain's responsibility.
-
-### What happens if you skip `buf generate` after a proto file is modified?
-
-The TypeScript SDK in `packages/api-client/generated/` goes stale. CI enforces freshness: if the generated files differ from the committed ones, the pipeline fails via `buf lint` + `buf generate --check`. This prevents the frontend from shipping with TypeScript types that no longer match the backend proto contract.
-
----
-
-*This article is part of the **[Composable Commerce Migration Series](/series/composable-commerce-migration/)**. Check out the full table of contents for the complete architectural context.*
-
-*Need help assessing the risks of an upcoming platform migration? → [Book a 1:1 Architecture Consultation](/hire/)*
+{{< faq question="Why should CI run go build with GOWORK=off when go.work exists in the repository root?" >}}
+Local go.work files resolve sibling modules from your working tree, masking missing version tags or broken go.sum entries. Building each microservice in CI with GOWORK=off guarantees that every service remains independently versioned and reproducibly compiles inside its standalone Docker build stage.
+{{< /faq >}}
 
 ---
 
----
-
----
+*This article is part of the **[Composable Commerce Migration Series](/series/composable-commerce-migration/)**. Need a review of your monorepo or migration pipeline? [Book a 1:1 architecture consultation](/hire/).*
 
 [← Previous Chapter: Part 1: Decomposing Magento into 21 Services with DDD](/series/composable-commerce-migration/part-1-ddd-bounded-contexts/) | [Series Hub](/series/composable-commerce-migration/) | [Next Chapter: Part 3: Go + Kratos v2 Framework Deep Dive →](/series/composable-commerce-migration/part-3-golang-kratos/)

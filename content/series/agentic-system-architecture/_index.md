@@ -1,7 +1,7 @@
 ---
 title: "Masterclass: Production Agentic System Architecture (2027 SOTA)"
 date: 2026-08-16T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Comprehensive architectural masterclass on production multi-agent systems: swarm topologies, hierarchical memory, resilient tool calling via MCP, AgentOps, evals, and HITL gateways."
 categories: ["Series", "AI Infrastructure", "Distributed Systems", "Software Engineering"]
@@ -159,22 +159,22 @@ Across all production deployments, enterprise multi-agent platforms must enforce
 
 ### 1. Multi-Agent Cascading Failure Dynamics
 
-In a sequential or hierarchical multi-agent workflow comprising $M$ distinct autonomous reasoning steps, where each subagent $i$ possesses an independent operational error probability $\epsilon_i$ (combining hallucination, schema parsing failure, or tool timeout), the overall workflow completion reliability $R_{	ext{workflow}}$ is governed by:
+In a sequential or hierarchical multi-agent workflow comprising $M$ distinct autonomous reasoning steps, where each subagent $i$ possesses an independent operational error probability $\epsilon_i$ (combining hallucination, schema parsing failure, or tool timeout), the overall workflow completion reliability $R_{\text{workflow}}$ is governed by:
 
 $$
-R_{	ext{workflow}} = \prod_{i=1}^{M} (1 - \epsilon_i)
+R_{\text{workflow}} = \prod_{i=1}^{M} (1 - \epsilon_i)
 $$
 
-The composite failure probability $P_{	ext{failure}}$ is therefore:
+The composite failure probability $P_{\text{failure}}$ is therefore:
 
 $$
-P_{	ext{failure}} = 1 - \prod_{i=1}^{M} (1 - \epsilon_i)
+P_{\text{failure}} = 1 - \prod_{i=1}^{M} (1 - \epsilon_i)
 $$
 
 For a realistic production scenario where each agent step exhibits an error probability $\epsilon = 0.05$ (95% single-step accuracy):
-- For $M = 3$ subagents: $P_{	ext{failure}} = 1 - (0.95)^3 pprox 14.3\%$
-- For $M = 7$ subagents: $P_{	ext{failure}} = 1 - (0.95)^7 pprox 30.2\%$
-- For $M = 12$ subagents: $P_{	ext{failure}} = 1 - (0.95)^{12} pprox 46.0\%$
+- For $M = 3$ subagents: $P_{\text{failure}} = 1 - (0.95)^3 \approx 14.3\%$
+- For $M = 7$ subagents: $P_{\text{failure}} = 1 - (0.95)^7 \approx 30.2\%$
+- For $M = 12$ subagents: $P_{\text{failure}} = 1 - (0.95)^{12} \approx 46.0\%$
 
 **Architectural Takeaway**: Naive agent chaining without error-correcting feedback loops, state checkpointing, and speculative execution guarantees failure in nearly half of all multi-step business transactions. Production architectures mandate localized retry loops and typed assertion validators at every hop.
 
@@ -188,18 +188,18 @@ $$
 $$
 At an average enterprise input rate of $\$3.00$ per million tokens, the daily operational cost totals:
 $$
-	ext{Daily Cost}_{	ext{naive}} = 5,700 	imes \$3.00 = \$17,100/	ext{day}\quad (\$513,000/	ext{month})
+\text{Daily Cost}_{\text{naive}} = 5,700 \times \$3.00 = \$17,100/\text{day}\quad (\$513,000/\text{month})
 $$
 
 By architecting system prompts with cache-aligned boundary prefixes and leveraging hardware-level prompt caching (with a cache hit rate of $H = 85\%$ offering a $90\%$ price reduction on cached tokens):
 $$
-	ext{Effective Cost per Cached MTok} = \$0.30,\quad 	ext{Uncached MTok} = \$3.00
+\text{Effective Cost per Cached MTok} = \$0.30,\quad \text{Uncached MTok} = \$3.00
 $$
 $$
-	ext{Weighted Input Cost} = (0.85 	imes \$0.30) + (0.15 	imes \$3.00) = \$0.255 + \$0.450 = \$0.705	ext{ per MTok}
+\text{Weighted Input Cost} = (0.85 \times \$0.30) + (0.15 \times \$3.00) = \$0.255 + \$0.450 = \$0.705\text{ per MTok}
 $$
 $$
-	ext{Daily Cost}_{	ext{cached}} = (100,000 	imes 6 	imes [S 	imes 0.705 + D 	imes 3.00]) / 10^6 pprox \$4,572/	ext{day}\quad (\$137,160/	ext{month})
+\text{Daily Cost}_{\text{cached}} = (100,000 \times 6 \times [S \times 0.705 + D \times 3.00]) / 10^6 \approx \$4,572/\text{day}\quad (\$137,160/\text{month})
 $$
 Implementing strict prompt caching boundaries saves **over \$375,000 monthly** while concurrently slashing Time-To-First-Token (TTFT) by 80%.
 

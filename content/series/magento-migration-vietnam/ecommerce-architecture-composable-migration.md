@@ -3,7 +3,7 @@ title: "Composable Commerce Architecture: Beyond Tech Debt"
 slug: "ecommerce-architecture-composable-migration"
 author: "Lê Tuấn Anh"
 date: "2026-07-06T00:00:00+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 draft: false
 series: ["magento-migration-vietnam"]
 mermaid: true
@@ -20,7 +20,9 @@ canonicalURL: "https://tanhdev.com/series/magento-migration-vietnam/ecommerce-ar
 weight: 3
 ---
 
-> **Answer-first:** Migrating Composable Commerce from a monolith to a MACH architecture (Microservices, API-first, Cloud-native, Headless) demands a tightly coordinated solution: apply the Strangler Fig pattern through an Envoy Gateway with Traffic Shadowing, synchronize data asynchronously via Debezium CDC reading the binlog combined with the Transactional Outbox pattern to eliminate Dual-Write risk, lock carts in a distributed fashion using Redis Lua Scripts at the BFF layer, and blanket the system with OpenTelemetry W3C Trace Context from day one to prevent system blind spots.
+> **Answer-first:** Migrating from a Magento monolith to composable commerce requires the Strangler Fig pattern behind an Envoy Gateway with traffic shadowing, Debezium CDC reading MySQL binlogs alongside a Transactional Outbox to eliminate dual-write drift, atomic Redis Lua distributed cart locks inside a Go BFF layer, and end-to-end OpenTelemetry W3C tracing from day one.
+
+> **Prerequisite:** Practical experience with Magento 2 MySQL schemas, Envoy proxy configuration, Go 1.25+ backend services, Redis Lua scripting, Apache Kafka fundamentals, and OpenTelemetry distributed tracing.
 
 
 ---
@@ -44,18 +46,18 @@ graph TD
     end
 
     subgraph GatewayLayer ["Routing & Orchestration Layer (Strangler Fig)"]
-        EnvoyGW["Envoy API Gateway<br/>(Weighted Routing + Shadow Traffic)"]
-        BFF["BFF Service (Golang)<br/>Redis Distributed Cart Lock"]
+        EnvoyGW["Envoy API Gateway (Weighted Routing + Shadow Traffic)"]
+        BFF["BFF Service (Golang) - Redis Distributed Cart Lock"]
     end
 
     subgraph LegacyDomain ["Legacy Zone (Legacy Monolith)"]
         MonolithApp["Monolith Core (PHP / Java)"]
-        MonolithDB[("Monolith MySQL DB<br/>Binlog Row-Based")]
+        MonolithDB[("Monolith MySQL DB (Binlog Row-Based)")]
     end
 
     subgraph StreamingPipeline ["Data Synchronization Pipeline (CDC & Streaming)"]
         Debezium["Debezium CDC Connector"]
-        KafkaCluster["Apache Kafka Cluster<br/>(Transactional Topics)"]
+        KafkaCluster["Apache Kafka Cluster (Transactional Topics)"]
         OutboxWorker["Transactional Outbox Worker (Go)"]
     end
 
@@ -320,7 +322,9 @@ func (l *CartLocker) WithCartLock(
 		// even when the action itself times out
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		_, _ = l.ReleaseLock(cleanupCtx, cartID, token)
+		if _, releaseErr := l.ReleaseLock(cleanupCtx, cartID, token); releaseErr != nil {
+			fmt.Printf("cartlock: failed to release lock for cart %s: %v\n", cartID, releaseErr)
+		}
 	}()
 
 	return action(ctx)
@@ -364,7 +368,7 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -396,7 +400,11 @@ func (p *OutboxPoller) ProcessBatch(ctx context.Context, batchSize int) (int, er
 	if err != nil {
 		return 0, fmt.Errorf("failed to begin transaction: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() {
+		if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
+			log.Printf("outbox rollback error: %v", rbErr)
+		}
+	}()
 
 	// Lock unprocessed rows and skip rows currently locked by other workers
 	query := `
@@ -420,6 +428,10 @@ func (p *OutboxPoller) ProcessBatch(ctx context.Context, batchSize int) (int, er
 			return 0, fmt.Errorf("failed to scan outbox row: %w", err)
 		}
 		events = append(events, ev)
+	}
+
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("outbox row iteration error: %w", err)
 	}
 
 	if len(events) == 0 {
@@ -568,13 +580,11 @@ func InitTracer(ctx context.Context, serviceName string, collectorAddr string) (
 		return nil, fmt.Errorf("failed to initialize the otel resource: %w", err)
 	}
 
-	conn, err := grpc.DialContext(ctx, collectorAddr,
+	conn, err := grpc.NewClient(collectorAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithBlock(),
-		grpc.WithTimeout(3*time.Second),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("cannot connect to the otel collector over gRPC at %s: %w", collectorAddr, err)
+		return nil, fmt.Errorf("cannot initialize gRPC client for otel collector at %s: %w", collectorAddr, err)
 	}
 
 	exporter, err := otlptracegrpc.New(ctx, otlptracegrpc.WithGRPCConn(conn))
@@ -641,7 +651,7 @@ Below are experimental measurements taken during an e-commerce platform migratio
 
 ---
 
-### 🔗 Related Deep-Dive Guides & Series:
+### Related Deep-Dive Guides and Series:
 - [Migrating from Magento to Microservices: The 3-Phase Zero-Downtime Playbook](/series/magento-migration-vietnam/moving-from-magento-to-microservices/)
 - [Golang Microservices Architecture & DDD: Designing 21 E-Commerce Services](/posts/architecting-21-service-ecommerce-golang-ddd/)
 - [Mastering Event-Driven Architecture with Dapr & Golang](/posts/mastering-event-driven-architecture-dapr/)
@@ -649,7 +659,7 @@ Below are experimental measurements taken during an e-commerce platform migratio
 
 ---
 
-## ❓ Frequently Asked Questions (FAQ)
+## Frequently Asked Questions (FAQ)
 
 {{< faq q="When should an e-commerce business decide to move to Composable Commerce?" >}}
 A business should only consider moving to Composable Commerce when the current monolith starts becoming a barrier to business growth: revenue passes the 5-10 million USD/year mark, the engineering team exceeds 25-30 people and source-code conflicts constantly disrupt releases, or version upgrade maintenance (such as going from Magento 2.3 to 2.4) burns hundreds of thousands of USD without delivering any new features. For smaller businesses or early-stage startups, a lean monolith architecture (Modular Monolith) or packaged SaaS solutions (Shopify) remain the better choice in terms of cost and time to market.

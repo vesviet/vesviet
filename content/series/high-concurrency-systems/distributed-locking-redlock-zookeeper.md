@@ -1,7 +1,7 @@
 ---
 title: "Chapter 8: Distributed Locking: Redlock vs ZooKeeper Lease Fencing"
 date: "2026-06-30T10:15:00+07:00"
-lastmod: "2026-09-14T09:30:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 series: ["high-concurrency-systems"]
 series_order: 9
@@ -172,11 +172,10 @@ To acquire the lock, the client executes the following protocol:
 2. Attempts to acquire the lock sequentially or in parallel across all $N$ nodes using identical key and token values with a small socket timeout (e.g. 5 to 50ms) to prevent blocking on dead nodes.
 3. Calculates total elapsed acquisition time: $\Delta T = T_2 - T_1$.
 4. Evaluates Quorum: The lock is successfully acquired if and only if:
-   - The lock was granted on a majority of nodes: $	ext{Quorum} \ge \lfloor N/2 
-floor + 1$ (at least 3 out of 5 nodes).
+   - The lock was granted on a majority of nodes: $\text{Quorum} \ge \lfloor N/2 \rfloor + 1$ (at least 3 out of 5 nodes).
    - Total acquisition time $\Delta T$ is strictly less than total validity time ($TTL$).
 5. **Effective Validity Time**: If acquired, the true remaining validity time of the lock is:
-   $$	ext{ValidityTime} = TTL - \Delta T - 	ext{ClockDriftFactor}$$
+   $$\text{ValidityTime} = TTL - \Delta T - \text{ClockDriftFactor}$$
 6. **Rollback on Failure**: If the client fails to acquire a quorum or elapsed time exceeds $TTL$, it immediately issues an unlock script to *all* $N$ instances (even instances where it believed acquisition failed) to release partial state.
 
 ---

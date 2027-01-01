@@ -1,7 +1,7 @@
 ---
 title: "Part 6: The Death of Prompt Engineering: Context Engineering in 2026"
 date: "2026-07-26T10:30:00+07:00"
-lastmod: "2026-09-10T02:20:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 weight: 7
 description: "Why static prompt engineering failed: measured context-rot evidence, deterministic token budgeting, KV prefix cache alignment, and the RAG-MCP-assembly pillars."
@@ -21,7 +21,7 @@ series: ["prompt-standard"]
 
 ---
 
-## 🔗 Related Deep-Dives
+## Related Deep-Dives
 
 - [High-Throughput Go Microservices Architecture](/posts/go-microservices/)
 - [Generative UI with Model Context Protocol (MCP)](/posts/generative-ui-with-mcp-ai-native-frontend/)
@@ -302,11 +302,11 @@ func (ca *ContextAssembler) Assemble(
 Empirical studies on long-context models demonstrate that unconstrained context injection triggers dramatic accuracy drops (up to 40% degradation in reasoning tasks) due to attention saturation. Production systems must budget token space rigorously:
 
 ```mermaid
-pie title 128k Token Context Window Budget Architecture
-    "Static Prefix (Role & Security Rules) : 12,800 tokens" : 10
-    "Dynamic Tool Schemas (MCP Just-in-Time) : 19,200 tokens" : 15
-    "Retrieved Documents (Hybrid RAG Payload) : 64,000 tokens" : 50
-    "Output Generation Headroom Reserve : 32,000 tokens" : 25
+xychart-beta
+    title "128k Token Context Window Budget (%)"
+    x-axis ["Static Prefix (12.8k)", "MCP Tool Schemas (19.2k)", "Hybrid RAG Docs (64.0k)", "Output Reserve (32.0k)"]
+    y-axis "Window Share (%)" 0 --> 60
+    bar [10, 15, 50, 25]
 ```
 
 ### Context Compaction & Sliding Conversation Windows
@@ -338,7 +338,7 @@ MCP is a token-economics mechanism as much as a connectivity standard: tool sche
 
 {{< author-cta >}}
 
-## 📚 Research Anchors
+## Research Anchors
 
 | Claim | Source |
 |---|---|

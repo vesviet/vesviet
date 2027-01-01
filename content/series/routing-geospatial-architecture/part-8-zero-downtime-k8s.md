@@ -3,7 +3,7 @@ title: "Part 8: Zero-Downtime Map Updates & Multi-Region Kubernetes"
 slug: "part-8-zero-downtime-k8s"
 description: "Hot-swapping multi-gigabyte OpenStreetMap road networks with zero downtime on Kubernetes using POSIX shared memory atomic symlinks, Argo Rollouts, and multi-region GeoDNS failover."
 date: 2026-06-15T19:30:00+07:00
-lastmod: "2026-11-01T21:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 weight: 9
@@ -32,6 +32,8 @@ mermaid: true
 ---
 
 > **Answer-first:** Updating multi-gigabyte OpenStreetMap road network graphs with zero operational downtime mandates decoupling offline graph generation into Kubernetes Jobs, mounting pre-warmed memory segments into POSIX `/dev/shm` shared memory via atomic generational symlink swaps (`osrm_gen_A` and `osrm_gen_B`), synchronizing live traffic through Argo Rollouts Blue/Green progressive delivery, and configuring active-active multi-region GeoDNS routing to sustain 99.999% availability during nationwide map refreshes.
+
+> **Prerequisite:** Operational knowledge of Kubernetes Deployments, Jobs, and PersistentVolume mounts, Argo Rollouts Blue/Green traffic shifting, POSIX atomic symlinks, and multi-region DNS failover.
 
 ---
 
@@ -537,6 +539,9 @@ Publish one immutable, versioned map artifact to object storage with per-region 
 {{< faq q="What is the rollback strategy for a bad map dataset?" >}}
 Because artifacts are immutable and digest-pinned, rollback is redeploying the previous digest — minutes, not hours. Canary route validation before the swap (a fixed set of known-good routes with expected distances) is what catches bad datasets before they reach the live buffer at all.
 {{< /faq >}}
+
+
+For memory-footprint and cold-start trade-offs guiding atomic graph swaps on Kubernetes, consult our [OSRM vs. GraphHopper Architecture Comparison](/posts/osrm-vs-graphhopper-architecture-comparison/) and [Go Microservices Architecture Hub](/posts/go-microservices/).
 
 ## Explore by Category
 

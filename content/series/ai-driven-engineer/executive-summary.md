@@ -2,7 +2,7 @@
 title: "The AI-Driven Engineer: Executive Summary Blueprint"
 slug: "executive-summary"
 date: "2026-05-10T12:00:00+07:00"
-lastmod: "2026-09-29T08:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Software Engineering", "AI", "Career", "Architecture", "Engineering Leadership", "MCP", "Distributed Systems"]
@@ -362,24 +362,20 @@ This Go validator runs in sub-second time inside GitHub Actions pull request gat
 To understand which engineering skills provide lasting career leverage, consider the developer value landscape mapped across automation velocity and business impact:
 
 ```mermaid
-quadrantChart
-    title Developer Competency Value vs. Machine Automation Velocity
-    x-axis "Low Automation Velocity" --> "High Automation Velocity"
-    y-axis "Low Strategic Business Value" --> "High Strategic Business Value"
-    quadrant-1 "High-Velocity Leverage (Rapid Prototyping)"
-    quadrant-2 "Irreplaceable Human Moat (Strategic Architecture)"
-    quadrant-3 "Disposable Waste (Manual Boilerplate)"
-    quadrant-4 "Ephemeral Engineering (Prompt Hacking)"
-    "CRUD Boilerplate Synthesis": [0.92, 0.15]
-    "Unit Test Mock Generation": [0.88, 0.28]
-    "Prompt Formatting Tweaks": [0.78, 0.22]
-    "Syntax Memorization": [0.95, 0.08]
-    "Distributed Consensus & Raft": [0.22, 0.94]
-    "Database Sharding & Consistency": [0.25, 0.92]
-    "Zero-Trust Boundary Modeling": [0.30, 0.88]
-    "Domain-Driven Design (DDD)": [0.18, 0.85]
-    "Multi-Agent DAG Orchestration": [0.65, 0.82]
-    "SARIF AST Quality Verification": [0.55, 0.78]
+flowchart TD
+    Root["Developer Competency Value vs. Machine Automation Velocity"]
+    subgraph HighVal["High Strategic Business Value"]
+        direction LR
+        Q2["Irreplaceable Human Moat (Low Auto) — Distributed Consensus & Raft (0.22, 0.94) — Database Sharding (0.25, 0.92) — Zero-Trust Boundaries (0.30, 0.88) — Domain-Driven Design (0.18, 0.85)"]
+        Q1["High-Velocity Leverage (High Auto) — Multi-Agent DAG Orchestration (0.65, 0.82) — SARIF AST Verification (0.55, 0.78)"]
+    end
+    subgraph LowVal["Low Strategic Business Value"]
+        direction LR
+        Q3["Disposable Waste (Low Auto/Value) — Manual Boilerplate & Legacy Glue"]
+        Q4["High Automation / Low Moat — CRUD Synthesis (0.92, 0.15) — Mock Generation (0.88, 0.28) — Prompt Tweaks (0.78, 0.22) — Syntax Memorization (0.95, 0.08)"]
+    end
+    Root --> HighVal
+    HighVal --> LowVal
 ```
 
 ### The Four Quadrants Explained

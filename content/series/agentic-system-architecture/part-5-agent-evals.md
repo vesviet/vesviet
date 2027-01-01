@@ -1,7 +1,7 @@
 ---
 title: "Part 5: Agent Evals — Automated Benchmarking & Trajectory Validation"
 date: 2026-08-21T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Production architectural guide to agent evaluations: 4-tier testing hierarchy, trajectory fidelity scoring, calibrated LLM judges, and SWE-bench regression gates."
 categories: ["Series", "AI Infrastructure", "Testing"]
@@ -190,9 +190,9 @@ Because language model outputs exhibit inherent stochasticity even at temperatur
 
 To establish mathematical rigor in production deployment gates, the evaluation harness calculates **Bootstrapped Confidence Intervals**:
 1. **Empirical Resampling**: From the evaluation dataset of $N$ benchmark trajectories, the framework generates $B = 10,000$ bootstrap resamples with replacement.
-2. **Confidence Bounds**: The 95% confidence interval $[CI_{	ext{lower}}, CI_{	ext{upper}}]$ is derived from the 2.5th and 97.5th percentiles of the bootstrapped score distribution.
+2. **Confidence Bounds**: The 95% confidence interval $[CI_{\text{lower}}, CI_{\text{upper}}]$ is derived from the 2.5th and 97.5th percentiles of the bootstrapped score distribution.
 3. **Hypothesis Testing**: A candidate model checkpoint or prompt modification is promoted to production if and only if the lower confidence bound of the candidate exceeds the baseline threshold:
-   $$CI_{	ext{lower, candidate}} \ge \mu_{	ext{baseline}}$$
+   $$CI_{\text{lower, candidate}} \ge \mu_{\text{baseline}}$$
 
 If the confidence intervals overlap significantly, the evaluation harness automatically dispatches additional synthetic test cases to expand statistical power, mathematically guaranteeing that promoted models deliver genuine capability improvements rather than transient sampling noise.
 

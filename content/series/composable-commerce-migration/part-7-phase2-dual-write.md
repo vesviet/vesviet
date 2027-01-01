@@ -1,11 +1,11 @@
 ---
 title: "Part 7: Phase 2 — Dual-Write with Dapr PubSub"
 date: 2026-05-20T10:00:00+07:00
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 author: "Lê Tuấn Anh"
-description: "Enable write APIs on Go microservices while Magento runs live: event-driven dual-write via Dapr PubSub, Transactional Outbox, and conflict resolution."
+description: "Enable write APIs on Go microservices while Magento runs live: event-driven dual-write via Dapr PubSub, Transactional Outbox, echo-loop fencing, and conflict resolution."
 categories: ["Series", "Software Engineering", "Data Architecture"]
-tags: ["Debezium", "CDC", "Kafka", "MySQL", "PostgreSQL"]
+tags: ["Debezium", "CDC", "Dapr", "MySQL", "PostgreSQL", "Transactional Outbox"]
 series: ["composable-commerce-migration"]
 weight: 8
 slug: "part-7-phase2-dual-write"
@@ -15,9 +15,9 @@ TocOpen: true
 draft: false
 cover:
   image: "/images/posts/default-post.png"
-  alt: "Part 7: Phase 2 — Dual-Write: CDC & Kafka Synchronization"
+  alt: "Part 7: Phase 2 — Dual-Write: CDC & Event Synchronization"
   relative: false
-keywords: ["change data capture debezium", "kafka dual write ecommerce", "data reconciliation microservices", "zero data loss migration"]
+keywords: ["event driven dual write", "dapr pubsub migration", "data reconciliation microservices", "echo loop prevention cdc"]
 mermaid: true
 ---
 
@@ -25,83 +25,129 @@ mermaid: true
 
 ---
 
-> **Answer-first:** Phase 2 enables write APIs on the Go microservice system alongside Magento thanks to asynchronous Dual-Write via Dapr Pub/Sub and the Transactional Outbox, with feature flags and automatic data conflict resolution.
+> **Answer-first:** Phase 2 activates microservice write APIs beside a live Magento monolith using event-driven dual-write backed by a PostgreSQL transactional outbox rather than synchronous dual database calls. A dedicated reverse-sync adapter replays domain events to Magento through Dapr PubSub with echo-loop fencing, a five-rule conflict resolution matrix, zero-tolerance DLQ monitoring, and staggered risk-ordered service rollouts.
+
+> **Prerequisite:** Complete [Part 6: Phase 1 Strangler Fig](/series/composable-commerce-migration/part-6-phase1-strangler-fig/) with stable Debezium CDC lag under two seconds, and review PostgreSQL transaction isolation, Dapr PubSub subscriptions, and idempotent consumer design.
 
 ---
 
-In Phase 1, both systems existed side by side but only one of them was allowed to write data: Magento. In Phase 2, both systems write at the same time. This is the most technically complex stage — and the place where most migration projects corrupt their own data if they do not have a crystal-clear conflict resolution strategy prepared up front.
+In Phase 1, both stacks ran side by side while only Magento accepted writes. In Phase 2, both systems mutate data concurrently. This is the hardest stage of a live monolith migration because bidirectional sync introduces partial failures, silent divergence, and infinite echo loops if you lack strict ownership rules and fencing.
 
-**Answer-first:** Following 2026 event-driven architecture standards, Phase 2 uses **event-driven dual-write** through the Transactional Outbox — strictly avoiding raw dual-write, which silently produces inconsistency. Each microservice writes to its own PostgreSQL first, then publishes a domain event to Dapr PubSub atomically. A service called `magento-sync-adapter` subscribes to those events and writes them back into Magento, ensuring eventual consistency. Conflict cases (when both systems modify the same record at the same time) are settled by a matrix of 5 policies: timestamp comparison for customer profiles, microservices-win for order state, and sum-and-reconcile for coupon usage counts. Experience from large-scale migrations shows that designing idempotent consumers is the key to survival at this stage.
+Treat Phase 2 as a controlled authority handoff, not a shortcut. Each service graduates to write authority one domain at a time — starting with Customer (lowest financial blast radius), moving to Catalog, and ending with Order (highest risk, requiring backup verification and tighter fallback intervals).
 
-## 1. Why Not Use Raw Dual-Write?
+## 1. Why Raw Dual-Write Breaks in Production
 
-Raw dual-write means: call the write against both databases directly inside the same request handler:
+Synchronous dual-write calls both databases directly inside a single HTTP handler:
 
 ```go
-// ❌ DEAD WRONG: Raw dual-write — if either half fails, the data is corrupted
+// Anti-pattern: raw dual-write creates unrecoverable silent drift
 func (h *CustomerHandler) CreateCustomer(ctx context.Context, req *Request) (*Response, error) {
-    // Write #1: Into the microservice's PostgreSQL
-    customer, err := h.customerRepo.Create(ctx, req)
-    if err != nil { return nil, err }
-
-    // Write #2: Into the Magento API (synchronous call)
-    _, err = h.magentoClient.CreateCustomer(ctx, customer)
-    if err != nil {
-        // The call to Magento failed — BUT the customer IS ALREADY SAVED in the microservice's DB
-        // The data is now inconsistent. There is no recovery path.
-        return nil, err
-    }
-    return customer, nil
+	customer, err := h.customerRepo.Create(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	// If Magento stalls for 200ms or returns 502, PostgreSQL already committed
+	if _, err := h.magentoClient.CreateCustomer(ctx, customer); err != nil {
+		return nil, err
+	}
+	return customer, nil
 }
 ```
 
-This falls apart because no atomic transaction can span two independent systems. Suppose the Magento API hiccups (goes down) for about 200ms right at the moment of the call (timeouts happen all the time) — you end up with a customer sitting plainly in the microservice's database yet completely invisible in Magento. This is a silent inconsistency — the microservice throws no error in the response, and the customer's account appears to work normally until they attempt an operation that requires Magento to know they exist.
+No single atomic transaction spans PostgreSQL and Magento's REST API. Whenever Magento times out, restarts a PHP-FPM worker, or drops a packet after the PostgreSQL `COMMIT`, the two systems diverge silently. Worse, a reverse failure (writing to Magento first, then losing PostgreSQL) creates phantom accounts inside Magento that microservice checkout calls cannot resolve.
 
-## 2. Event-Driven Dual-Write: The Safe Design Pattern
+Instead, every service must commit business state and an outbox record inside one local ACID transaction, then propagate changes asynchronously. For the full outbox relay design, see [Part 9: Transactional Outbox and Sagas](/series/composable-commerce-migration/part-9-outbox-saga/) and the [21-Service Golang DDD Architecture Blueprint](/posts/architecting-21-service-ecommerce-golang-ddd/).
 
-Phase 2 uses a three-step process:
+## 2. Event-Driven Dual-Write and Echo-Loop Prevention
 
+When two sync pipelines run simultaneously — Debezium pulling from Magento into microservices, and `magento-sync-adapter` pushing from microservices back to Magento — you immediately risk an **infinite echo loop**:
+
+1. Microservice updates Customer X and emits `customer.updated` (`origin=microservices`).
+2. `magento-sync-adapter` writes Customer X into Magento MySQL.
+3. Debezium captures that row change in Magento's binlog and emits `migration.customer.changed`.
+4. Customer Service applies the event and emits `customer.updated` again — looping forever and melting both databases.
+
+Prevent echo loops with **explicit origin tagging plus a Redis fence key** (or dedicated `sync_origin` shadow column in MySQL/PostgreSQL). Every write executed by `magento-sync-adapter` stamps a short-lived marker before calling Magento, and Debezium's sync consumer checks the marker (or skips rows whose `updated_by_sync` column matches `microservice-sync`).
+
+```mermaid
+sequenceDiagram
+    participant Client as Client App
+    participant CS as Customer Service (Go)
+    participant PG as Customer PostgreSQL
+    participant Dapr as Dapr PubSub
+    participant Adapter as magento-sync-adapter
+    participant Redis as Redis Echo Fence
+    participant Mag as Magento MySQL 8.4
+    participant CDC as Debezium CDC
+
+    Client->>CS: PUT /api/v1/customers/{id}
+    CS->>PG: BEGIN: UPDATE customer + INSERT outbox_events
+    PG-->>CS: COMMIT
+    CS-->>Client: 200 OK
+    PG->>Dapr: OutboxProcessor publishes customer.updated (origin=microservices)
+    Dapr->>Adapter: Deliver event
+    Adapter->>Redis: SETEX echo:customer:{id}:{ver} 120 "ms"
+    Adapter->>Mag: REST PUT /V1/customers/{id} (version header)
+    alt Magento returns 2xx
+        Mag->>CDC: Binlog ROW change
+        CDC->>Redis: Check echo:customer:{id}:{ver}
+        Redis-->>CDC: HIT -> drop echo event!
+    else Magento returns 5xx / timeout
+        Adapter-->>Dapr: Retry with exponential backoff
+        Dapr->>Dapr: Exhausted -> route to migration.dlq
+    end
 ```
-Step 1: Client → Gateway → Customer Service
-Step 2: Customer Service:
-    a. Write to PostgreSQL (the master data — the microservice now holds life-and-death control)
-    b. Publish a "customer.updated" event to Dapr PubSub (wrapped inside the outbox transaction)
-Step 3: magento-sync-adapter:
-    a. Subscribes to the "customer.updated" event
-    b. Writes back to Magento's REST API
-    c. On failure → drop into the DLQ → wait for manual review
-```
 
-The Outbox design pattern in Step 2 (explained plainly in [Part 9](/series/composable-commerce-migration/part-9-outbox-saga/)) carries an ironclad set of guarantees: if the PostgreSQL transaction commits successfully, the event WILL be published eventually. If the transaction rolls back, no event escapes.
+### Transactional Write Inside the Go Microservice
 
 ```go
 // customer-service/internal/biz/customer_usecase.go
+package biz
 
-func (uc *CustomerUseCase) CreateCustomer(ctx context.Context, c *Customer) (*Customer, error) {
-    var created *Customer
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"time"
+)
 
-    // Transactional: write the customer + insert the event into the outbox in ONE transaction
-    err := uc.tx.Execute(ctx, func(tx *sql.Tx) error {
-        var err error
-        created, err = uc.repo.CreateWithTx(ctx, tx, c)
-        if err != nil { return err }
+func (uc *CustomerUseCase) UpdateCustomer(ctx context.Context, c *Customer) (*Customer, error) {
+	var updated *Customer
+	err := uc.tx.Execute(ctx, func(tx *sql.Tx) error {
+		var txErr error
+		c.Version++
+		c.UpdatedAt = time.Now().UTC()
+		c.OriginSource = "microservices"
 
-        // Insert the outbox event — the OutboxProcessor worker will pick it up and send it later
-        return uc.outbox.InsertWithTx(ctx, tx, events.OutboxEvent{
-            Topic:   "customer.updated",
-            Payload: marshalCustomer(created),
-            Source:  "microservices",
-        })
-    })
-    if err != nil { return nil, err }
+		updated, txErr = uc.repo.UpdateWithTx(ctx, tx, c)
+		if txErr != nil {
+			return fmt.Errorf("update customer %s: %w", c.ID, txErr)
+		}
 
-    return created, nil
+		payload, txErr := json.Marshal(updated)
+		if txErr != nil {
+			return fmt.Errorf("marshal customer %s: %w", c.ID, txErr)
+		}
+
+		return uc.outbox.InsertWithTx(ctx, tx, OutboxEvent{
+			Topic:         "customer.updated",
+			CorrelationID: updated.RequestID,
+			Payload:       payload,
+			OriginSource:  "microservices",
+			Version:       updated.Version,
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return updated, nil
 }
 ```
 
-## 3. The magento-sync-adapter Service
+## 3. Deploying `magento-sync-adapter` with Dapr Subscriptions
 
-This is an entirely new service whose sole job is to subscribe to domain events from the microservices and sync them back into Magento:
+`magento-sync-adapter` isolates all legacy REST API quirks, rate limits, and token refresh logic in one replaceable deployment. When Magento is decommissioned in Phase 3, you delete one Kubernetes deployment instead of ripping legacy client code out of 21 services.
 
 ```yaml
 # k8s/magento-sync-adapter.yaml
@@ -120,25 +166,32 @@ spec:
         dapr.io/app-port: "8080"
     spec:
       containers:
-      - name: magento-sync-adapter
-        image: magento-sync-adapter:v1.0.0
-        env:
-        - name: MAGENTO_BASE_URL
-          value: "https://magento.internal"
-        - name: MAGENTO_TOKEN
-          valueFrom:
-            secretKeyRef:
-              name: magento-api-creds
-              key: token
-        - name: CONFLICT_RESOLUTION_MODE
-          value: "timestamp"   # Modes: timestamp | microservices-wins | magento-wins
+        - name: magento-sync-adapter
+          image: registry.internal/magento-sync-adapter:v1.2.0
+          env:
+            - name: MAGENTO_BASE_URL
+              value: "https://magento.internal"
+            - name: MAGENTO_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: magento-api-creds
+                  key: token
+            - name: REDIS_ADDR
+              value: "redis-master.platform.svc.cluster.local:6379"
+            - name: MAGENTO_RATE_LIMIT_RPS
+              value: "40"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
 ```
 
-The Dapr subscription configuration:
-
 ```yaml
-# dapr-subscriptions.yaml
-apiVersion: dapr.io/v1alpha1
+# k8s/dapr-subscriptions.yaml
+apiVersion: dapr.io/v2alpha1
 kind: Subscription
 metadata:
   name: reverse-sync-customer
@@ -146,10 +199,13 @@ metadata:
 spec:
   pubsubname: pubsub
   topic: customer.updated
-  route: /reverse-sync/customer
-  deadLetterTopic: migration.dlq    # Failed syncs land here and wait for manual review
+  routes:
+    default: /reverse-sync/customer
+  deadLetterTopic: migration.dlq
+  scopes:
+    - magento-sync-adapter
 ---
-apiVersion: dapr.io/v1alpha1
+apiVersion: dapr.io/v2alpha1
 kind: Subscription
 metadata:
   name: reverse-sync-order
@@ -157,199 +213,274 @@ metadata:
 spec:
   pubsubname: pubsub
   topic: order.placed
-  route: /reverse-sync/order
+  routes:
+    default: /reverse-sync/order
   deadLetterTopic: migration.dlq
+  scopes:
+    - magento-sync-adapter
 ```
 
-## 4. The Conflict Resolution Matrix
+Set `MAGENTO_RATE_LIMIT_RPS` deliberately below Magento's PHP-FPM ceiling. During bulk promotion updates, an unthrottled adapter replay can saturate legacy web workers and cause storefront timeouts.
 
-Throughout Phase 2, both Magento and the microservices have permission to modify the same records. The conflict resolver cleans up this battlefield according to the data type:
+## 4. The Five-Rule Conflict Resolution Matrix
 
-| Entity | Conflict Policy | Rationale |
-|---|---|---|
-| **Customer profile** (name, email, phone number) | Timestamp-based: last write wins | Both systems have legitimate reasons to update customer data |
-| **Order status** | Microservices win | The entire order state machine has already been moved into the Order Service |
-| **Stock quantity** | Microservices win | Real-time stock reservations are now owned outright by the Warehouse Service |
-| **Product price** | Admin decision (Pricing Service) | Basket prices may only be modified from the Seller Centre via the Pricing Service |
-| **Coupon usage count** | Sum + reconcile | Both systems legitimately increment this counter at the same time |
+When both systems legitimately accept edits during Phase 2, ambiguous overwrite rules destroy trust in the data. Enforce one explicit resolution policy per entity:
 
-### Timestamp-Based Resolution (For Customer Profiles)
+| Entity | Conflict Policy | Authoritative Writer | Operational Trade-off |
+| :--- | :--- | :--- | :--- |
+| **Customer profile** (name, email, phone) | Last-write-wins (UTC timestamp + tie-break version) | Both (flagged domains) | Rare same-millisecond overwrites on non-financial fields |
+| **Order status** | Microservices win unconditionally | Order Service | Legacy admin edits must route through Go API |
+| **Stock quantity** | Microservices win unconditionally | Warehouse Service | Zero overselling; Magento reads pre-synced count |
+| **Product price** | Pricing Service wins (single writer) | Pricing Service | Disables direct Magento price edits during window |
+| **Coupon usage count** | Monotonic `MAX` / sum-and-reconcile | Both + nightly audit | Prevents double-redemption; slight conservative overcount possible |
+
+```mermaid
+flowchart TD
+    Evt["Incoming Sync Event"] --> CheckOrigin{"Echo Fence Hit?"}
+    CheckOrigin -->|"Yes"| Drop["Drop Event (Prevent Loop)"]
+    CheckOrigin -->|"No"| Entity{"Entity Type?"}
+    Entity -->|"Customer Profile"| LWW["Compare UTC updated_at + version"]
+    LWW -->|"Magento Newer"| WritePG["Upsert Microservice PG"]
+    LWW -->|"Microservice Newer"| WriteMag["Push to Magento REST API"]
+    LWW -->|"Equal"| Noop["No-Op (Idempotent)"]
+    Entity -->|"Order / Stock"| MSWin["Microservice Wins Always"]
+    MSWin --> WriteMag
+    Entity -->|"Coupon Usage"| MaxCount["Take max(magento, microservice) + Audit"]
+    MaxCount --> Both["Sync Both Stores"]
+```
+
+### Hardened Go 1.25 Conflict Resolver with Echo Fencing
 
 ```go
 // magento-sync-adapter/internal/resolver/customer_resolver.go
+package resolver
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+)
+
+var ErrNotFound = errors.New("record not found")
+
+type EchoFence interface {
+	MarkMicroserviceWrite(ctx context.Context, entity, id string, version int64, ttl time.Duration) error
+	IsEcho(ctx context.Context, entity, id string, version int64) (bool, error)
+}
 
 func (r *ConflictResolver) ResolveCustomerChange(ctx context.Context, event MigrationEvent) error {
-    // Fetch the current state from the microservice's DB
-    current, err := r.customerRepo.FindByMagentoID(ctx, event.MagentoID)
-    if err != nil && !errors.Is(err, ErrNotFound) {
-        return fmt.Errorf("fetching current customer: %w", err)
-    }
+	if event.OriginSource == "magento" {
+		isEcho, err := r.fence.IsEcho(ctx, "customer", event.EntityID, event.Version)
+		if err != nil {
+			return fmt.Errorf("check echo fence for customer %s: %w", event.EntityID, err)
+		}
+		if isEcho {
+			return nil
+		}
+	}
 
-    // No conflict: this is a brand-new record
-    if current == nil {
-        return r.customerRepo.UpsertFromEvent(ctx, event)
-    }
+	current, err := r.customerRepo.FindByMagentoID(ctx, event.MagentoID)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return fmt.Errorf("fetch current customer %d: %w", event.MagentoID, err)
+	}
 
-    magentoUpdatedAt := event.UpdatedAt
-    microUpdatedAt := current.UpdatedAt
+	if current == nil {
+		return r.customerRepo.UpsertFromEvent(ctx, event)
+	}
 
-    switch {
-    case magentoUpdatedAt.After(microUpdatedAt):
-        // The Magento change is newer → overwrite the microservice's data with Magento's
-        return r.customerRepo.UpsertFromEvent(ctx, event)
+	magTS := event.UpdatedAt.UTC()
+	msTS := current.UpdatedAt.UTC()
 
-    case microUpdatedAt.After(magentoUpdatedAt):
-        // The microservice change is newer → push the microservice's data back to Magento
-        return r.magentoAdapter.UpdateCustomer(ctx, current)
-
-    default:
-        // Timestamps are exactly equal → idempotent, both sides already in sync, do nothing
-        return nil
-    }
+	switch {
+	case magTS.After(msTS):
+		return r.customerRepo.UpsertFromEvent(ctx, event)
+	case msTS.After(magTS), msTS.Equal(magTS) && current.Version > event.Version:
+		if err := r.fence.MarkMicroserviceWrite(ctx, "customer", current.ID, current.Version, 2*time.Minute); err != nil {
+			return fmt.Errorf("set echo fence for customer %s: %w", current.ID, err)
+		}
+		return r.magentoAdapter.UpdateCustomer(ctx, current)
+	default:
+		return nil
+	}
 }
 ```
 
-### Coupon Usage Reconciliation
+### Safe Coupon Usage Reconciliation
+
+Avoid blind type assertions (`event.Data["times_used"].(int64)`) in Go workers; JSON decoding yields `float64` or `json.Number`, which panics under load. Parse defensively and clamp with `max`:
 
 ```go
 // magento-sync-adapter/internal/resolver/coupon_resolver.go
-
 func (r *ConflictResolver) ResolveCouponUsage(ctx context.Context, event MigrationEvent) error {
-    magentoCount := event.Data["times_used"].(int64)
-    microCount, err := r.promotionRepo.GetUsageCount(ctx, event.CouponCode)
-    if err != nil { return err }
+	magentoCount, err := parseNonNegativeInt64(event.Data, "times_used")
+	if err != nil {
+		return fmt.Errorf("invalid times_used for coupon %s: %w", event.CouponCode, err)
+	}
 
-    // Neither side's number is absolute truth — just take the max
-    // (This is the safe choice: it prevents over-redeeming; it may slightly overcount if a sync lags)
-    maxCount := max(magentoCount, microCount)
+	microCount, err := r.promotionRepo.GetUsageCount(ctx, event.CouponCode)
+	if err != nil {
+		return fmt.Errorf("fetch microservice coupon count %s: %w", event.CouponCode, err)
+	}
 
-    if err := r.promotionRepo.SetUsageCount(ctx, event.CouponCode, maxCount); err != nil {
-        return err
-    }
-
-    return r.magentoAdapter.UpdateCouponUsage(ctx, event.CouponCode, maxCount)
+	reconciled := max(magentoCount, microCount)
+	if err := r.promotionRepo.SetUsageCount(ctx, event.CouponCode, reconciled); err != nil {
+		return fmt.Errorf("update microservice coupon %s: %w", event.CouponCode, err)
+	}
+	if err := r.magentoAdapter.UpdateCouponUsage(ctx, event.CouponCode, reconciled); err != nil {
+		return fmt.Errorf("update magento coupon %s: %w", event.CouponCode, err)
+	}
+	return nil
 }
 ```
 
-## 5. Migration Order Service by Service
+### Redis Echo-Fence Implementation and Shadow Column Option
 
-Phase 2 does not enable the write flags all at once — it follows an ascending risk order:
+Use a minimal Redis-backed fence with bounded TTL so crashed writes never suppress legitimate future Magento admin edits:
 
-### Step 1: Customer Service (Lowest Risk)
+```go
+// magento-sync-adapter/internal/fence/redis_fence.go
+package fence
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+type RedisEchoFence struct {
+	client *redis.Client
+}
+
+func NewRedisEchoFence(client *redis.Client) *RedisEchoFence {
+	return &RedisEchoFence{client: client}
+}
+
+func fenceKey(entity, id string, version int64) string {
+	return fmt.Sprintf("echo:%s:%s:%d", entity, id, version)
+}
+
+func (f *RedisEchoFence) MarkMicroserviceWrite(ctx context.Context, entity, id string, version int64, ttl time.Duration) error {
+	if ttl <= 0 {
+		ttl = 2 * time.Minute
+	}
+	if err := f.client.Set(ctx, fenceKey(entity, id, version), "ms", ttl).Err(); err != nil {
+		return fmt.Errorf("set echo fence %s/%s: %w", entity, id, err)
+	}
+	return nil
+}
+
+func (f *RedisEchoFence) IsEcho(ctx context.Context, entity, id string, version int64) (bool, error) {
+	exists, err := f.client.Exists(ctx, fenceKey(entity, id, version)).Result()
+	if err != nil {
+		return false, fmt.Errorf("check echo fence %s/%s: %w", entity, id, err)
+	}
+	return exists > 0, nil
+}
+```
+
+When Redis eviction risk cannot be ruled out or legacy Magento plugins update rows without incrementing a version number, add a nullable `sync_origin VARCHAR(32)` column on Magento staging tables so Debezium filters `after.sync_origin == "microservices"` deterministically directly from the binlog payload. Remember to configure the echo Redis instance with `maxmemory-policy noeviction` and alert at 75% memory consumption; losing active fence keys during a bulk catalog sync triggers a temporary echo storm.
+
+## 5. Risk-Ordered Service Rollout and Guardrails
+
+Never flip every write flag on the same afternoon. Sequence domains by financial blast radius with mandatory soak intervals:
+
+1. **Customer Service (Week 1 — Low Risk):** Profile updates are recoverable and easy to verify. Enable `customer_write=true`, watch write p99 `< 500ms`, sync lag `< 5s`, and DLQ `= 0`. Hold for 72 hours before moving on.
+2. **Catalog Service (Week 2 — Medium Risk):** Product descriptions and attributes have low direct financial exposure once Pricing stays single-writer. Lock down direct Magento admin price edits before enabling `catalog_write=true`.
+3. **Order Service (Weeks 3–4 — Highest Risk):** Require a fresh verified database backup within 30 minutes, CTO/Tech Lead sign-off, and shorten health-check intervals from 30s to 10s so fallback trips quickly.
 
 ```bash
 #!/bin/bash
-# Enable customer writes on the microservice
+# scripts/enable-order-dual-write.sh
+set -euo pipefail
 
-# Turn on the write feature flag
+read -r -p "Verified Magento DB backup taken within 30 minutes? [yes/no]: " CONFIRM
+if [[ "$CONFIRM" != "yes" ]]; then
+  echo "Aborting: complete backup verification before enabling order_write."
+  exit 1
+fi
+
+DLQ_COUNT=$(curl -sf "http://dlq-monitor.migration.svc.cluster.local:8080/stats/count")
+if [[ "$DLQ_COUNT" -ne 0 ]]; then
+  echo "Aborting: migration.dlq contains ${DLQ_COUNT} unresolved messages."
+  exit 1
+fi
+
 kubectl patch configmap feature-flags -n production \
-  --patch '{"data": {"customer_write": "true"}}'
+  --patch '{"data": {"order_write": "true", "order_health_check_interval": "10", "order_strict_validation": "true"}}'
 
-# Monitor closely for 30 minutes
-./scripts/monitor-dual-write.sh --service=customer --duration=1800
-
-# Validate: sample 1,000 random records to check consistency
-./scripts/validate-dual-write.sh --service=customer --sample=1000
-```
-
-Monitoring watches for: write latency > 500ms (an SLA violation), data consistency lag > 5s, and any messages stuck in `migration.dlq` > 0 (any failed sync must be investigated before proceeding).
-
-### Step 2: Catalog Service (Medium Risk)
-
-Only run this after the Customer Service has been stable for a full 72 hours:
-
-```bash
-kubectl patch configmap feature-flags -n production \
-  --patch '{"data": {"catalog_write": "true"}}'
-
-./scripts/monitor-dual-write.sh --service=catalog --duration=1800
-./scripts/validate-dual-write.sh --service=catalog --sample=500
-```
-
-Catalog sits in the medium-risk tier because product data is less sensitive than order data — a briefly inaccurate product description may be an eyesore, but it does not cause financial damage.
-
-### Step 3: Order Service (Ceiling-Level Risk)
-
-To migrate the Order Service, you are required to have an explicit database backup before flipping the switch:
-
-```bash
-#!/bin/bash
-# HIGH RISK — Requires sign-off from the CTO or Tech Lead
-
-echo "⚠️  Dual-write for the Order Service requires manual approval"
-read -p "Have you created a Magento DB backup within the last 30 minutes? [yes/no]: " CONFIRM
-[ "$CONFIRM" != "yes" ] && echo "Aborting. Go take a backup first." && exit 1
-
-# Enable the flag with stricter settings: health check every 10s, strict validation
-kubectl patch configmap feature-flags -n production \
-  --patch '{
-    "data": {
-      "order_write": "true",
-      "order_health_check_interval": "10",
-      "order_strict_validation": "true"
-    }
-  }'
-
-# Extended monitoring window: 1 hour instead of 30 minutes
 ./scripts/monitor-dual-write.sh --service=order --duration=3600
 ./scripts/validate-dual-write.sh --service=order --sample=1000
 ```
 
-The health check interval shrinks to 10 seconds (versus 30 seconds for Customer), which means the Order Service's automatic fallback trips far earlier — a life-or-death factor, because dropping an order means an enraged customer and refund liability.
+## 6. Reconciliation SQL and Zero-Tolerance DLQ Runbook
 
-## 6. Monitoring the DLQ: Your Early Warning System
+Run parity checks on Magento MySQL 8.4 every 15 minutes during Phase 2. Any discrepancy in row counts or checksums blocks advancing to the next domain:
 
-Any event that cannot be synced to Magento lands in `migration.dlq`. Throughout Phase 2, this DLQ must be treated as a **zero-tolerance zone**. If the DLQ is non-empty, your data is already inconsistent:
-
-```bash
-# Check the DLQ message count (run this at the start of every on-call shift)
-dapr publish --publish-app-id ops-tool --pubsub pubsub \
-  --topic migration.dlq.stats --data '{}'
-
-# Expected result: 0 messages
-# If > 0: halt everything, investigate until resolved before enabling the next service's write flag
+```sql
+-- MySQL 8.4 reconciliation query: verify recent order count and revenue match PostgreSQL export
+SELECT
+  DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00') AS hour_bucket,
+  COUNT(*) AS order_count,
+  ROUND(SUM(grand_total), 2) AS gross_revenue,
+  SUM(CASE WHEN status IN ('canceled', 'closed') THEN 1 ELSE 0 END) AS cancelled_count
+FROM sales_order
+WHERE created_at >= NOW() - INTERVAL 24 HOUR
+GROUP BY hour_bucket
+ORDER BY hour_bucket DESC;
 ```
 
-A DLQ handler service takes on the job of processing failed events and blaring alerts into the `#migration-issues` Slack channel, attaching the event payload and the error message.
+Treat `migration.dlq` as a **zero-tolerance zone**. Every message stuck in the DLQ represents an active divergence between PostgreSQL and Magento:
+
+| DLQ Failure Pattern | Likely Cause | Action / Replay Runbook |
+| :--- | :--- | :--- |
+| HTTP `429` or `503` from Magento | Reverse-sync burst exhausted PHP-FPM | Lower `MAGENTO_RATE_LIMIT_RPS`, wait for queue drain, replay batch with 200ms pacing |
+| HTTP `400` validation error | Field length/enum mismatch (e.g., UTF-8mb4 emoji in address) | Patch transformer validation, re-run single message ID from DLQ archive |
+| Timeout > 10s on order write | Magento indexer lock on `sales_order_grid` | Pause non-critical Magento cron indexers, verify lock release, replay idempotently |
+| Duplicate key / stale version | Out-of-order retry raced newer update | Inspect target row `updated_at`; if target is newer, safely archive DLQ entry as superseded |
+
+**Phase 2 Rollback Runbook:**
+1. Patch the affected domain flag back to `"false"` (for example `order_write="false"`) so new writes route solely to Magento.
+2. Keep `magento-sync-adapter` running until in-flight outbox rows drain completely (`SELECT COUNT(*) FROM outbox_events WHERE status = 'PENDING'` returns `0`).
+3. Reconcile any records modified during the active window using the hourly MySQL/PostgreSQL bucket diff query above before declaring the rollback closed.
 
 ## 7. Phase 2 Acceptance Criteria
 
-| Metric | Target | When to Measure |
-|---|---|---|
-| Write performance | < 500ms p99 | Monitored continuously in Prometheus |
-| Data sync lag | < 5 seconds for critical data | Consistency check script every 15 minutes |
-| DLQ message count | 0 | Must be checked before enabling each service's write flag |
-| Automatic rollback time | < 10 seconds to trip the fallback | Thoroughly tested in deployment rehearsals |
-| Zero downtime | 0 errors on any write operation | Across the entirety of Phase 2 |
+| Metric | Target | Verification Window |
+| :--- | :--- | :--- |
+| Microservice write latency | `< 500ms` p99 | Continuous Prometheus scrape |
+| Reverse-sync lag | `< 5s` for orders, `< 15s` for catalog | 15-minute reconciliation job |
+| Unresolved `migration.dlq` messages | `0` | Checked before every shift and rollout step |
+| Automatic fallback latency | `< 10s` | Pre-cutover chaos rehearsal |
+| Echo-loop detections per hour | `0` re-emitted loops | Counter `cdc_echo_dropped_total` plateaus with writes |
+| Financial bucket parity | Exact match down to `$0.01` | Hourly revenue diff across 10 consecutive days |
 
 ## Next Steps
 
-With Phase 2 complete, every write hits a microservice first and is then synced back to Magento. Magento has now been formally demoted to a follower — it is no longer the source of truth. In [Part 8: Phase 3 — Full Cutover](/series/composable-commerce-migration/part-8-phase3-full-cutover/), we switch off the reverse sync entirely, steer 100% of traffic into the microservices while keeping Magento on hot standby, and complete the decommissioning using ArgoCD GitOps.
+Once all write paths run through Go microservices with clean DLQ metrics and verified financial parity, Magento is effectively a passive replica. Continue to [Part 8: Phase 3 — Full Cutover and Zero-Downtime Migration](/series/composable-commerce-migration/part-8-phase3-full-cutover/) to disable reverse sync, ramp Order traffic to 100%, hold Magento on a 30-day hot standby, and manage deployments through ArgoCD GitOps.
 
-## FAQ
+## Frequently Asked Questions
 
-### What is the biggest risk of dual-write, and how does this approach address it?
+{{< faq question="What is the biggest technical risk in dual-write and how does the outbox prevent it?" >}}
+The biggest risk is partial failure: one datastore commits while the second write drops due to a timeout or crash, leaving silent data drift. The Transactional Outbox removes that gap by storing the domain event in the same PostgreSQL ACID transaction as the business entity. Either both commit or both roll back. A background worker relays committed events asynchronously with retries and routes stubborn failures to migration.dlq so nothing disappears silently.
+{{< /faq >}}
 
-The biggest risk is **partial failure**: the microservice writes successfully, but the sync path to Magento breaks midway, leaving the two sides' data quietly diverged. The event-driven pattern solves this with the Transactional Outbox: the event in the outbox is written to the database within the SAME transaction as the business change. If one fails, both fail — atomically. The `magento-sync-adapter` then stubbornly (asynchronously) retries the sync with exponential backoff, and any stubbornly failing events are dropped into the DLQ for human investigation — they are never silently lost.
+{{< faq question="How do you stop Debezium and magento-sync-adapter from creating an infinite echo loop?" >}}
+Stamp every reverse-sync write with a short-lived Redis echo fence key containing entity type, ID, and version before calling Magento, or write a dedicated origin marker column in MySQL. When Debezium reads that resulting binlog event seconds later, the sync consumer checks the fence key, recognizes its own write, and drops it instead of re-emitting it to the microservice. Without echo fencing, bidirectional sync amplifies writes until broker queues saturate.
+{{< /faq >}}
 
-### Why does the conflict resolution policy for customer data differ from order data?
+{{< faq question="Why does Order status use microservices-win while Customer profiles use last-write-wins?" >}}
+Shoppers legitimately update profile fields such as phone numbers or shipping addresses from legacy storefront pages while mobile APIs hit the Go Customer Service, so timestamp-based last-write-wins with version tie-breaking resolves edits gracefully. Orders carry strict state-machine and financial invariants. Once Order Service owns an order, allowing Magento to overwrite status risks regressing paid or shipped orders back to pending, so microservices win unconditionally.
+{{< /faq >}}
 
-Customer data may quite legitimately be modified by both systems concurrently — a customer can update their address on the Magento storefront while, at the same moment, a microservice API call overwrites their phone number. Timestamp-based resolution handles this case smoothly: the update that arrives last wins. Order data is a different beast: once an order has been created on the microservice, Magento is absolutely NOT ALLOWED to touch its state, because the microservice's state machine is the authoritative source for the order lifecycle. That is why order status uses the strict microservices-win policy, regardless of timestamps.
-
-### How long does Phase 2 typically take?
-
-The minimum safe budget is **3–4 weeks** if you want every service to get its full monitoring soak time: Customer Service (1 week to stabilize), Catalog Service (1 week), and Order Service (10 days, stepped gradually). Any team dreaming of cramming Phase 2 into a few days usually gets beaten black and blue by edge cases that slip past the conflict resolver — especially coupon usage counts and inventory levels under concurrent updates. Stretching the timeline is not bureaucracy; it is the minimum observation window required to catch anomalies before they compound into catastrophe.
-
----
-
-*This article is part of the **[Composable Commerce Migration Series](/series/composable-commerce-migration/)**. See the full table of contents for the complete architectural context.*
-
-*Need help assessing the risk of an upcoming platform migration? → [Book a 1:1 Architecture Consultation](/hire/)*
+{{< faq question="How much calendar time should you budget for Phase 2 before starting Phase 3?" >}}
+Budget at least three to four weeks in production: one week for Customer Service, one week for Catalog Service, and ten to fourteen days for Order Service. Compressing Phase 2 into a single weekend hides rare concurrency bugs such as coupon over-redemption, UTF-8 truncation in legacy MySQL columns, and cron indexer locks. The soak window lets real traffic expose edge cases while rollback remains a single flag flip.
+{{< /faq >}}
 
 ---
 
----
+*This article is part of the [Composable Commerce Migration Series](/series/composable-commerce-migration/). Review the complete roadmap in the [Architecture Reading Map](/reading-map/).*
 
----
-
-[← Previous Chapter: Part 6: Phase 1 — Strangler Fig Read-Only](/series/composable-commerce-migration/part-6-phase1-strangler-fig/) | [Series Table of Contents](/series/composable-commerce-migration/) | [Next Chapter: Part 8: Phase 3 — Full Cutover Zero Downtime →](/series/composable-commerce-migration/part-8-phase3-full-cutover/)
+*Need a second pair of eyes on your dual-write conflict matrix before flipping write flags? [Book a 1:1 Architecture Consultation](/hire/).*

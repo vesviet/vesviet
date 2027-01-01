@@ -3,7 +3,7 @@ title: "When & Why to Migrate Magento to Microservices"
 slug: "why-migrate-magento-to-microservices"
 author: "Lê Tuấn Anh"
 date: "2026-04-14T22:00:00+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 draft: false
 series: ["magento-migration-vietnam"]
 mermaid: true
@@ -20,6 +20,10 @@ canonicalURL: "https://tanhdev.com/series/magento-migration-vietnam/why-migrate-
 weight: 2
 ---
 
+> **Prerequisite:** Engineering leaders and backend architects evaluating monolith modernization, MySQL 8.4 scaling limits, and Kubernetes capacity; pair this guide with our [21-Service E-Commerce Golang DDD Blueprint](/posts/architecting-21-service-ecommerce-golang-ddd/) and [AWS EKS vs ECS Comparison](/posts/aws-eks-vs-ecs-comparison/).
+
+> **Answer-first:** Leave a Magento monolith when shared MySQL locks, 30-table EAV joins, and 45-minute CI builds cap revenue growth and team autonomy. Moving core domains to Go microservices isolates blast radius, enables selective autoscaling for orders and inventory during flash sales, and cuts compute bills sharply—provided you use Strangler Fig and own Kubernetes operations.
+
 Let's be blunt about one naked truth: **Magento (Adobe Commerce) is not a bad platform**. For tens of thousands of businesses worldwide, it is a perfectly tuned profit machine. It boasts an enormous plugin ecosystem built over nearly two decades, a large developer community, and the capability to serve most e-commerce models from B2C to wholesale B2B.
 
 However, every monolithic system has a **"Physical Architectural Ceiling"**. Once the business scales past the breakout point — hundreds of thousands of orders per day, a development organization swollen beyond 30 engineers split into 5 independent squads — the pain shows up in every corner:
@@ -32,7 +36,7 @@ This article is a **frank technical dialogue written for CTOs, Lead Architects, 
 
 ---
 
-> ### ⚡ Executive BLUF (Core Architecture Summary)
+> ### Core Architecture Summary
 > * **The architectural root cause**: Magento is a **Shared-State Monolith**. Every feature reads/writes to a single MySQL Master database cluster, turning the database into a Single Point of Failure.
 > * **The freedom of Selective Scaling**: During a promotion, 90% of the load concentrates on 2 services: `Order` and `Warehouse`. A Go microservices architecture lets you scale these 2 services to 20 pods while keeping static services untouched, cutting EC2 server infrastructure costs by 62% compared to cloning the entire Magento monolith.
 > * **The immutable data-safety rule**: Apply the **Transactional Outbox Pattern** combined with Debezium CDC and Kafka to fully replace the chain of synchronous PHP Observer calls, eliminating the risk of the payment flow collapsing when third-party systems (ERP, shipping carriers) go down.
@@ -257,9 +261,13 @@ func (w *OutboxWorker) ProcessBatch(ctx context.Context) (int, error) {
 	if err := w.kafkaWriter.WriteMessages(ctx, kafkaMessages...); err != nil {
 		log.Printf("[KAFKA ERROR] Publish failed: %v. Incrementing the retry counter.", err)
 		for _, e := range events {
-			_, _ = tx.ExecContext(ctx, `UPDATE outbox_events SET attempts = attempts + 1 WHERE id = $1`, e.ID)
+			if _, execErr := tx.ExecContext(ctx, `UPDATE outbox_events SET attempts = attempts + 1 WHERE id = $1`, e.ID); execErr != nil {
+				return 0, fmt.Errorf("increment retry count for event %d: %w", e.ID, execErr)
+			}
 		}
-		_ = tx.Commit()
+		if commitErr := tx.Commit(); commitErr != nil {
+			return 0, fmt.Errorf("commit retry updates: %w", commitErr)
+		}
 		return 0, err
 	}
 
@@ -434,7 +442,7 @@ In terms of raw server cost, a Kubernetes cluster running Go is typically 50% - 
 
 ---
 
-### 🔗 Read more related guides & series:
+### Read more related guides & series:
 - [Moving from Magento to Microservices](/series/magento-migration-vietnam/moving-from-magento-to-microservices/) — The real-world journey of carving apart the Magento monolith.
 - [Blueprint Diagram of the 21-Microservices Architecture](/posts/blueprint-ecommerce-microservices-architecture-diagram/) — A comprehensive map of the 21-service data flow.
 - [Deconstructing E-Commerce Service Details by Domain](/series/magento-migration-vietnam/deconstructing-ecommerce-service-details-domain/) — A detailed analysis of DDD boundaries between domains.

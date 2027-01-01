@@ -3,10 +3,10 @@ title: "GPS Map Matching for Urban Canyon Noise: HMM & Kafka"
 slug: "urban-canyon-gps-multipath-map-matching-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-08-12T20:30:00+07:00"
-lastmod: "2027-01-01T13:30:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 cover:
-  image: "/images/posts/graphhopper-cover-2.jpg"
+  image: "/images/posts/urban-canyon-gps-multipath-cover.jpg"
   alt: "Urban Canyon GPS Multipath and Map Matching Architecture"
   relative: false
 canonicalURL: "https://tanhdev.com/posts/urban-canyon-gps-multipath-map-matching-architecture/"

@@ -2,7 +2,7 @@
 title: "Part 6: Production Operations: Semantic Caching, LLM Routing & OpenTelemetry"
 slug: "part-6-production-operations"
 date: "2026-06-16T08:00:00+07:00"
-lastmod: "2026-09-11T08:45:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Semantic Caching", "Redis", "OpenTelemetry", "Prometheus", "FinOps", "Golang"]
@@ -32,7 +32,7 @@ weight: 7
 
 ## 1. The Production Agentic Search Operational Stack
 
-> **BLUF (Bottom Line Up Front):** Transitioning an agentic search engine from prototype to enterprise scale requires a hardened operational stack; unifying high-speed caching, localized SLM routing, distributed tracing, and automated chaos engineering sustains 25,000 QPS at 99.99% uptime.
+> **Key takeaway:** Transitioning an agentic search engine from prototype to enterprise scale requires a hardened operational stack; unifying high-speed caching, localized SLM routing, distributed tracing, and automated chaos engineering sustains 25,000 QPS at 99.99% uptime.
 
 Building an agentic search prototype in a local environment is straightforward; operating that system at scale during Black Friday—when millions of concurrent shoppers generate tens of thousands of search requests per second—requires an industrial operational foundation.
 
@@ -73,7 +73,7 @@ flowchart TD
 
 ## 2. Redis & Dragonfly Vector Semantic Caching Architecture
 
-> **BLUF (Bottom Line Up Front):** E-commerce search queries follow a steep power-law distribution where the top 15% of head queries generate 42% of total search volume; deploying Redis vector similarity caching with a cosine threshold of $\ge 0.96$ resolves repetitive shopping intents in 2.2ms, cutting LLM inference costs by 40%.
+> **Key takeaway:** E-commerce search queries follow a steep power-law distribution where the top 15% of head queries generate 42% of total search volume; deploying Redis vector similarity caching with a cosine threshold of $\ge 0.96$ resolves repetitive shopping intents in 2.2ms, cutting LLM inference costs by 40%.
 
 Traditional exact-string key-value caches (e.g., caching `hash("trail running shoes")`) fail in modern conversational search. Two shoppers seeking the exact same products formulate slightly different query phrasing:
 *   Shopper A: *"Waterproof trail running shoes under $150"*
@@ -81,7 +81,7 @@ Traditional exact-string key-value caches (e.g., caching `hash("trail running sh
 
 To traditional caches, these are distinct cache misses. To a **Vector Semantic Cache**, they map to nearly identical points in high-dimensional embedding space:
 
-$$	ext{Cosine Similarity}(\mathbf{q}_A, \mathbf{q}_B) = 0.978$$
+$$\text{Cosine Similarity}(\mathbf{q}_A, \mathbf{q}_B) = 0.978$$
 
 ```mermaid
 flowchart LR
@@ -210,7 +210,7 @@ func unsafePointer(f *float32) *uint32 {
 
 ## 3. Event-Driven Cache Invalidation via Kafka Catalog Streams
 
-> **BLUF (Bottom Line Up Front):** Caching search results without real-time invalidation causes shoppers to purchase sold-out goods; tagging cached queries with SKU sets and consuming Kafka inventory events purges affected cache keys in sub-50ms.
+> **Key takeaway:** Caching search results without real-time invalidation causes shoppers to purchase sold-out goods; tagging cached queries with SKU sets and consuming Kafka inventory events purges affected cache keys in sub-50ms.
 
 A common flaw in semantic caching architectures is relying solely on fixed Time-to-Live (TTL) expiration. If a cache entry has a 1-hour TTL, but the last pair of boots sells out 3 minutes after the query is cached, the cache will continue serving stale availability data for the remaining 57 minutes.
 
@@ -233,7 +233,7 @@ flowchart LR
 
 ## 4. Two-Tier Query Intent Routing: Specialized 3B SLM vs Frontier LLM
 
-> **BLUF (Bottom Line Up Front):** 70% of e-commerce searches are structured, predictable product queries requiring zero deep reasoning; deploying a fine-tuned 3B Small Language Model (SLM) locally on vLLM handles routine routing in 8ms at $0.0003/query, escalating only complex multi-hop queries to frontier cloud APIs.
+> **Key takeaway:** 70% of e-commerce searches are structured, predictable product queries requiring zero deep reasoning; deploying a fine-tuned 3B Small Language Model (SLM) locally on vLLM handles routine routing in 8ms at $0.0003/query, escalating only complex multi-hop queries to frontier cloud APIs.
 
 To optimize both latency and operational expenditure, the gateway implements a **Two-Tier Intent Routing Model**:
 
@@ -272,34 +272,18 @@ Learn how to fine-tune compact 3B/7B models in our [SLM Playbook Masterclass](/s
 
 ## 5. Distributed Tracing & Telemetry with OpenTelemetry
 
-> **BLUF (Bottom Line Up Front):** In a multi-tier agentic pipeline executing vector scans, microservice tool calls, and model inference concurrently, diagnosing tail latency without distributed tracing is impossible; OpenTelemetry span modeling provides microsecond-level visibility from browser ingress to warehouse DB.
+> **Key takeaway:** In a multi-tier agentic pipeline executing vector scans, microservice tool calls, and model inference concurrently, diagnosing tail latency without distributed tracing is impossible; OpenTelemetry span modeling provides microsecond-level visibility from browser ingress to warehouse DB.
 
 When an e-commerce search request experiences a 180ms latency spike, where did the time go? Was Qdrant blocked waiting on disk I/O? Did Redis bitmap serialization stall? Or did the local SLM experience KV cache memory thrashing?
 
 Our Go search orchestrator instruments every pipeline stage as nested **OpenTelemetry (OTel) Spans**:
 
 ```mermaid
-gantt
-    title OpenTelemetry Distributed Trace Span Hierarchy (105ms Total Latency)
-    dateFormat X
-    axisFormat %s ms
-    
-    section Root Trace
-    search.request (HTTP POST /v1/search) :0, 105
-    
-    section Caching & Routing
-    cache.semantic_lookup (Redis HNSW) :5, 8
-    intent.slm_decompose (vLLM Qwen 2.5 3B) :8, 28
-    
-    section Concurrent Fanout
-    retrieval.qdrant_hybrid (gRPC SearchPoints) :28, 56
-    tools.inventory_bitmap (Redis Pipeline) :28, 32
-    tools.pricing_valuation (gRPC Pricing) :28, 34
-    
-    section Guardrails & Egress
-    scoring.reciprocal_rank_fusion :56, 64
-    critique.deterministic_verifier :64, 68
-    delivery.sse_stream_first_chunk :68, 105
+xychart-beta
+    title "OpenTelemetry Trace Span Duration (ms, 105ms End-to-End)"
+    x-axis ["Cache", "SLM Intent", "Qdrant Hybrid", "Redis Stock", "Pricing", "RRF Fusion", "Critique", "SSE Egress"]
+    y-axis "Span Duration (ms)" 0 --> 45
+    bar [3, 20, 28, 4, 6, 8, 4, 37]
 ```
 
 ### Go OpenTelemetry Span Instrumentation Pattern
@@ -340,7 +324,7 @@ func TraceSearchStep(ctx context.Context, stepName string, fn func(context.Conte
 
 ## 6. Prometheus Golden Signals & Real-Time Grafana Dashboards
 
-> **BLUF (Bottom Line Up Front):** Operating an autonomous search engine requires tracking both traditional systems metrics (QPS, CPU, Memory) and AI-specific domain signals (Zero-Result Rate, Critique Pass Rate, Semantic Cache Hit Ratio); alerting on domain anomalies catches business degradation before revenue is lost.
+> **Key takeaway:** Operating an autonomous search engine requires tracking both traditional systems metrics (QPS, CPU, Memory) and AI-specific domain signals (Zero-Result Rate, Critique Pass Rate, Semantic Cache Hit Ratio); alerting on domain anomalies catches business degradation before revenue is lost.
 
 ```mermaid
 flowchart TD
@@ -397,7 +381,7 @@ Learn how to configure high-scale observability in our guides on [Go Microservic
 
 ## 7. Chaos Engineering Game-Day Runbook: Simulating Qdrant Failover Under Flash Load
 
-> **BLUF (Bottom Line Up Front):** Running chaos experiments before peak shopping events proves architectural resilience; simulating a sudden Qdrant node crash under 15,000 QPS load confirms that Raft consensus re-elects a leader in sub-1.2s while Go circuit breakers prevent user-facing downtime.
+> **Key takeaway:** Running chaos experiments before peak shopping events proves architectural resilience; simulating a sudden Qdrant node crash under 15,000 QPS load confirms that Raft consensus re-elects a leader in sub-1.2s while Go circuit breakers prevent user-facing downtime.
 
 ### Chaos Game-Day Scenario: Qdrant Leader Hard Kill
 *   **Hypothesis**: Abruptly terminating the active Raft leader node in a 3-node Qdrant cluster during 15,000 QPS search traffic will not cause user-facing 500 errors; read replicas will serve degraded hybrid queries while Raft elects a new leader in <1,500ms.

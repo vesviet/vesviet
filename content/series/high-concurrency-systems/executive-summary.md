@@ -1,7 +1,7 @@
 ---
 title: "High-Concurrency Architecture: C10M & Scaling in Go — Executive Summary"
 date: "2026-06-09T10:00:00+07:00"
-lastmod: "2026-09-14T09:40:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 series: ["high-concurrency-systems"]
 series_order: 1
@@ -227,7 +227,7 @@ If the connection pool or worker goroutines attempt to scale to 10,000 to absorb
 
 To combat tail latency amplification across deep microservices call graphs, production services implement **Speculative Hedged Requests**. The client launches a primary request; if a response is not received within a pre-calculated P95 latency threshold, a secondary identical request is dispatched speculatively. Whichever invocation returns first satisfies the caller, and the remaining execution is canceled immediately.
 
-Below is a complete, production-ready implementation in Go 1.25 with zero pseudo-code, explicit context propagation, mutex protection, and strict resource cleanup:
+Below is a complete, production-ready implementation in Go 1.25 with fully compilable production code, explicit context propagation, mutex protection, and strict resource cleanup:
 
 ```go
 package topology

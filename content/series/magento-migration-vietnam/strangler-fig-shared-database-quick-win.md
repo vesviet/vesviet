@@ -3,7 +3,7 @@ title: "Magento Migration: Shared DB, Debezium CDC, or Event Bus?"
 slug: "strangler-fig-shared-database-quick-win"
 description: "Decision guide for Magento database decoupling: Shared DB vs Debezium CDC vs Event Bus, compared across a 16-criteria risk evaluation matrix."
 date: "2026-07-18T18:00:00+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 series: ["magento-migration-vietnam"]
@@ -21,6 +21,8 @@ mermaid: true
 aliases:
   - /posts/strangler-fig-shared-database-quick-win/
 ---
+
+> **Prerequisite:** Practical knowledge of Magento 2 MySQL 8.4 schemas, Go backend services, and basic Kafka or Debezium concepts; pair this decision guide with our [21-Service E-Commerce Golang DDD Blueprint](/posts/architecting-21-service-ecommerce-golang-ddd/).
 
 > **Answer-first:** Migrating Magento to Golang offers 3 strategies: Shared DB delivers an immediate compute speed-up but accumulates technical debt; CDC (Debezium) + Outbox lets Go own a flat schema without touching a single line of PHP code; a Full Event Bus (Kafka) provides complete isolation but requires the PHP team to maintain a rock-solid event publisher.
 
@@ -64,7 +66,7 @@ flowchart TD
 
 ---
 
-## Option A — Shared Database (Quick Win)
+## Option A: Shared Database (Quick Win)
 
 ```mermaid
 flowchart LR
@@ -84,7 +86,7 @@ In Phase 1 of the Strangler Fig model, you place a smart router (for example, th
 2. **No data synchronization problem.** Both systems read committed records on the same MySQL — no eventual consistency lag.
 3. **Trivially easy rollback.** A single configuration change in `routemode` can flip the traffic flow back to PHP.
 
-### The dark side — why this cannot be the end state
+### The dark side: why this cannot be the end state
 
 #### Dark side 1: The Magento DB is a "hidden API" you do not control
 
@@ -99,7 +101,7 @@ Magento 2.4.6 → 2.4.7 upgrade
 
 Adobe dropped support for the "split database" feature in Magento 2.4.6+. Each upgrade consolidates the schema even further. Every Go struct pointing at a Magento table is an undeclared dependency with no SLA.
 
-#### Dark side 2: Write Conflicts — Race Conditions on shared tables
+#### Dark side 2: Write Conflicts: Race Conditions on shared tables
 
 | Table | PHP writes | Go writes | Risk Level |
 |---|---|---|---|
@@ -120,7 +122,7 @@ Go service ───────▶ Shared MySQL ◀─────── PHP Ma
 
 You now have two separate runtimes but **the same failure domain**. A full-scan Go query on `catalog_product_entity_varchar` can degrade Magento's checkout performance. Architecturally, this is identical to a monolith — just harder to debug because two codebases are involved.
 
-#### Dark side 4: EAV is the real bottleneck — and Go cannot fix it
+#### Dark side 4: EAV is the real bottleneck: and Go cannot fix it
 
 ```sql
 -- Just to load one customer with all EAV attributes:
@@ -147,32 +149,17 @@ If you commit to Option A as an interim state:
 
 ---
 
-## Option B — Evolutionary CDC + Outbox (The recommended path)
+## Option B: Evolutionary CDC + Outbox (The recommended path)
 
-```text
-┌──────────────┐              ┌──────────────────┐
-│  PHP Magento │──WRITE──────▶│  Magento MySQL   │
-└──────────────┘              │  (master)        │
-                              └────────┬─────────┘
-                                       │ binlog (no PHP changes needed)
-                                       ▼
-                               ┌──────────────┐
-                               │  Debezium    │  ← reads the binlog directly
-                               │  CDC Engine  │
-                               └──────┬───────┘
-                                      │ stream events
-                                      ▼
-┌──────────────┐  WRITE-OWNED  ┌────────────────────────┐
-│  Go (magento-go) │──────────────▶│  Go DB (separated)     │
-│              │  READ-SYNCED  │  Flat schema           │
-│              │◀──────────────│  token, session,       │
-└──────────────┘               │  customer_flat...      │
-        │                      └────────────────────────┘
-        │ Outbox events (Go → Magento if needed)
-        ▼
-   ┌──────────┐
-   │  Kafka   │──▶ Magento consumer
-   └──────────┘
+```mermaid
+flowchart TD
+    PHP["PHP Magento Monolith"] -- "WRITE" --> MySQL[("Magento MySQL Primary")]
+    MySQL -- "Binlog (no PHP changes)" --> Deb["Debezium CDC Engine"]
+    Deb -- "Stream Events" --> GoDB[("Go DB (Flat Schema: token, session, customer_flat)")]
+    GoSvc["Go Service (magento-go)"] -- "WRITE-OWNED" --> GoDB
+    GoDB -- "READ-SYNCED" --> GoSvc
+    GoSvc -- "Outbox Events" --> Kafka["Apache Kafka"]
+    Kafka --> MagConsumer["Magento Consumer"]
 ```
 
 **One core insight:** Debezium reads MySQL's binary log (`binlog`) directly. This means **you never need to modify a single line of Magento PHP code** to stream every data change into Go's database.
@@ -205,12 +192,12 @@ connector.class: io.debezium.connector.mysql.MySqlConnector
 database.hostname: magento-mysql-master
 database.include.list: magento
 table.include.list: magento.customer_entity, magento.catalog_product_entity
-# Debezium reads the binlog — no Magento PHP changes required
+# Debezium reads the binlog (no Magento PHP changes required)
 ```
 
 **Step 3 — Go writes use the Outbox Pattern (atomic):**
 ```go
-// Inside a single DB transaction — zero dual-write risk
+// Inside a single DB transaction (zero dual-write risk)
 tx.Exec(`INSERT INTO magento_customer_token (...) VALUES (...)`)
 tx.Exec(`INSERT INTO magento_outbox (event_type, payload)
          VALUES ('TOKEN_CREATED', $1)`, tokenPayload)
@@ -222,34 +209,23 @@ tx.Exec(`INSERT INTO magento_outbox (event_type, payload)
 
 | What you gain | What you avoid |
 |---|---|
-| Go owns its schema — flatten EAV → 5x faster reads | Never touching Magento PHP code |
+| Go owns its schema: flatten EAV → 5x faster reads | Never touching Magento PHP code |
 | ACID (safe) writes on Go's own DB | Saga complexity on Day 1 |
 | Debezium streams Magento's changes to Go | No dual-write race conditions |
 | Domain-by-domain rollout (Auth first, Checkout last) | No Big Bang cutover risk |
 
 ---
 
-## Option C — Full Database Separation + Event Bus
+## Option C: Full Database Separation + Event Bus
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│                     EVENT BUS (Kafka)                        │
-│  topic: customer.updated │ order.created │ inventory.changed │
-└──────────┬───────────────────────────────┬──────────────────┘
-           │ PUBLISH                       │ CONSUME
-           ▼                               ▼
-┌──────────────────┐          ┌───────────────────────────────┐
-│  PHP Magento     │          │  Go Service (magento-go)      │
-│                  │          │                               │
-│  Magento MySQL   │          │  Go DB (privately owned, flat │
-│  (fully owned)   │          │  schema)                      │
-│                  │          │  CQRS read projections        │
-│  ← Magento must  │          │  customer_flat, order_summary │
-│    publish ALL   │          └───────────────────────────────┘
-│    state changes │                         │ PUBLISH
-│    as events     │◀────────────────────────┘
-│                  │  (compensating events)
-└──────────────────┘
+```mermaid
+flowchart TD
+    Kafka["Event Bus: Apache Kafka (customer.updated, order.created, inventory.changed)"]
+    PHP["PHP Magento + Magento MySQL (must publish ALL state changes)"]
+    GoSvc["Go Service (magento-go) + Private Flat DB (CQRS Projections)"]
+    PHP -- "PUBLISH" --> Kafka
+    Kafka -- "CONSUME" --> GoSvc
+    GoSvc -- "PUBLISH compensating events" --> PHP
 ```
 
 In Option C, both systems are fully isolated. Communication happens **entirely through the event bus**. Each service owns its database outright.
@@ -261,7 +237,7 @@ The core difference is **who publishes the events**:
 | | Option B (CDC) | Option C (Event Bus) |
 |---|---|---|
 | **Who publishes changes?** | Debezium reads the binlog automatically | PHP Magento must write to an outbox table |
-| **Does Magento PHP code need changes?** | ❌ Not required | ✅ **Mandatory** — every state change needs an event |
+| **Does Magento PHP code need changes?** | ❌ Not required | ✅ **Mandatory**: every state change needs an event |
 | **Risk if the PHP team is slow** | Zero (CDC is infrastructure) | High (Go DB will suffer data gaps) |
 | **Sync latency** | 50–200ms (binlog lag) | 10–100ms (if Kafka is healthy) |
 | **Event replay** | Yes (binlog history) | Yes (Kafka retention) |
@@ -275,17 +251,17 @@ The core difference is **who publishes the events**:
 | Criterion | Option A: Shared DB | Option B: CDC + Outbox | Option C: Full Event Bus |
 |---|---|---|---|
 | **Consistency model** | Strong ACID ✅ | ACID writes, eventual reads ⚠️ | Eventual consistency ❌ |
-| **Schema coupling** | Tight — Magento owns it ❌ | Diminishes per domain ⚠️ | Loose — event schema ✅ |
-| **Write conflict risk** | High — race conditions ❌ | Low — independent writes ✅ | None — full isolation ✅ |
+| **Schema coupling** | Tight: Magento owns it ❌ | Diminishes per domain ⚠️ | Loose: event schema ✅ |
+| **Write conflict risk** | High: race conditions ❌ | Low: independent writes ✅ | None: full isolation ✅ |
 | **EAV performance** | Unchanged ❌ | Flatten per domain ⚠️ | Full flatten ✅ |
 | **Independent scaling** | No ❌ | Partial ⚠️ | Complete ✅ |
-| **Go service rollback** | Easy — flip routemode ✅ | Easy per domain ✅ | Hard — event schema backward compat ❌ |
+| **Go service rollback** | Easy: flip routemode ✅ | Easy per domain ✅ | Hard: event schema backward compat ❌ |
 | **Time to Production** | Running today ✅ | 3–6 months ⚠️ | 9–18 months ❌ |
-| **Magento code changes** | None ✅ | **None** (CDC reads the binlog) ✅ | **Mandatory** — event publisher ❌ |
+| **Magento code changes** | None ✅ | **None** (CDC reads the binlog) ✅ | **Mandatory**: event publisher ❌ |
 | **New infrastructure** | None ✅ | Debezium + Kafka ⚠️ | Kafka + Schema Registry + CQRS ❌ |
-| **Debugging difficulty** | Low ✅ | Medium ⚠️ | High — trace across multiple hops ❌ |
-| **Team skills required** | Low ✅ | Medium ⚠️ | High — distributed systems ❌ |
-| **Fault isolation** | None — 1 DB = everything goes down ❌ | Partial ⚠️ | Complete ✅ |
+| **Debugging difficulty** | Low ✅ | Medium ⚠️ | High: trace across multiple hops ❌ |
+| **Team skills required** | Low ✅ | Medium ⚠️ | High: distributed systems ❌ |
+| **Fault isolation** | None: 1 DB = everything goes down ❌ | Partial ⚠️ | Complete ✅ |
 | **Checkout transaction safety** | ACID ✅ | Requires Saga ⚠️ | Saga + compensating transactions ❌ |
 | **Inventory oversell risk** | None (ACID) ✅ | Low if CDC lag < 100ms ⚠️ | High if consumer lag ❌ |
 | **Replay / Audit capability** | None ❌ | Partial (Outbox) ⚠️ | Complete (Kafka retention) ✅ |
@@ -294,7 +270,7 @@ The core difference is **who publishes the events**:
 
 ## Per-Option Risk Table
 
-### Option A — Shared DB risks
+### Option A: Shared DB risks
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
@@ -303,7 +279,7 @@ The core difference is **who publishes the events**:
 | DB bottleneck under scale | **High** | Both sides slow down | Dedicated read replica for Go |
 | Becoming a permanent distributed monolith | **Certain** without a deadline | Architecture debt | Set an explicit Phase 2 deadline |
 
-### Option B — CDC risks
+### Option B: CDC risks
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
@@ -312,7 +288,7 @@ The core difference is **who publishes the events**:
 | MySQL binlog storage pressure | **Low** | Storage cost | Binlog retention policy |
 | Temporary dual-write period | **Medium** | Data drift | Outbox pattern from day one |
 
-### Option C — Full Event Bus risks
+### Option C: Full Event Bus risks
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
@@ -326,7 +302,7 @@ The core difference is **who publishes the events**:
 
 ---
 
-## Decision Framework — Which option is right for you?
+## Decision Framework: Which option is right for you?
 
 ```text
 Q1: Does your team have 2+ engineers with distributed systems experience?
@@ -348,7 +324,7 @@ Q4: Can the Magento PHP team commit to building and maintaining event publishers
 
 ---
 
-## Domain Priority — What to separate first
+## Domain Priority: What to separate first
 
 Not all domains carry the same risk. Migrate in this sequence regardless of whether you choose Option B or C:
 
@@ -390,17 +366,9 @@ additional_for_option_c:
 ## Recommended Roadmap
 
 ```mermaid
-gantt
-    title Enterprise-Grade Strangler Fig Migration Roadmap
-    dateFormat  YYYY-MM
-    section Phase 1
-    Option A + Safety Guardrails (0-6 months)        :a1, 2026-01, 6M
-    Set up CI Schema Verification & routemode        :a2, 2026-02, 4M
-    section Phase 2
-    Option B: Log-based CDC with Debezium (6-12 months) :b1, 2026-07, 6M
-    Split Auth/Customer DB & Flatten EAV             :b2, 2026-08, 5M
-    section Phase 3
-    Option C: Event Bus & Saga Checkout (12-24 months):c1, 2027-01, 12M
+flowchart LR
+    P1["Phase 1 (0-6 months): Option A Shared DB + Guardrails + CI Schema Check + routemode"] --> P2["Phase 2 (6-12 months): Option B Debezium CDC + Split Auth/Customer DB + Flatten EAV"]
+    P2 --> P3["Phase 3 (12-24 months): Option C Kafka Event Bus + Outbox + Saga Checkout"]
 ```
 
 ---
@@ -504,7 +472,7 @@ func ProcessCDCRecord(rawMessage []byte) error {
 
 ---
 
-## ❓ Frequently Asked Questions (FAQ)
+## Frequently Asked Questions (FAQ)
 
 {{< faq q="Why is the Shared Database option considered a 'quick win' yet dangerous to keep long-term?" >}}
 The Shared Database lets the Go team achieve superior performance immediately (startup time drops from PHP's 180ms to Go's 8ms) without building distributed synchronization infrastructure. However, it turns the Magento database into an uncontrolled implicit API. When Magento upgrades (e.g. 2.4.6 to 2.4.7) and renames columns, Go structs silently break or cause severe row-lock conflicts.
@@ -528,11 +496,11 @@ Use a Shadow Traffic Routing model (or the routemode smart proxy). Place a rever
 
 ---
 
-## 🔗 Related Deep Dives & Series
+## Related Deep Dives & Series
 
-- [Zero-Downtime: Moving From Magento to Microservices](/series/magento-migration-vietnam/moving-from-magento-to-microservices/) — The 3-phase monolith decomposition strategy.
-- [Magento to Microservices: When & Why](/series/magento-migration-vietnam/why-migrate-magento-to-microservices/) — Identifying boundaries and opportunity costs.
-- [Banking Microservices Architecture: Go, Saga & Event Sourcing](/posts/banking-microservices-architecture/) — Designing an immutable ledger and the Outbox pattern.
-- [Dapr Workflow Go Guide: Orchestrated Saga Pattern](/posts/dapr-workflow-saga-orchestration-guide/) — Self-healing distributed transaction orchestration.
+- [Zero-Downtime: Moving From Magento to Microservices](/series/magento-migration-vietnam/moving-from-magento-to-microservices/): The 3-phase monolith decomposition strategy.
+- [Magento to Microservices: When & Why](/series/magento-migration-vietnam/why-migrate-magento-to-microservices/): Identifying boundaries and opportunity costs.
+- [Banking Microservices Architecture: Go, Saga & Event Sourcing](/posts/banking-microservices-architecture/): Designing an immutable ledger and the Outbox pattern.
+- [Dapr Workflow Go Guide: Orchestrated Saga Pattern](/posts/dapr-workflow-saga-orchestration-guide/): Self-healing distributed transaction orchestration.
 
 {{< author-cta >}}

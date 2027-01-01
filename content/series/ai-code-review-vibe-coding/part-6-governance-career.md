@@ -1,7 +1,7 @@
 ---
 title: "Part 6: Engineering Governance & Career Evolution — From Syntax Typist to System Orchestrator"
 date: 2026-08-22T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Mastering enterprise AI governance, production observability with OpenTelemetry, redesigned DORA metrics, and the career transition from syntax typist to system orchestrator."
 categories: ["Series", "Software Engineering", "AI", "Engineering Management", "Governance", "Career"]
@@ -144,7 +144,7 @@ The classic DevOps Research and Assessment (DORA) metrics—Deployment Frequency
 
 ### The Code Retention Ratio ($CRR$)
 A critical leading indicator of engineering health in the vibe coding era is the **Code Retention Ratio**:
-$$CRR = rac{	ext{Lines of AI Code Surviving at Day 30}}{	ext{Total Lines of AI Code Generated at Day 0}} 	imes 100\%$$
+$$CRR = \frac{\text{Lines of AI Code Surviving at Day 30}}{\text{Total Lines of AI Code Generated at Day 0}} \times 100\%$$
 
 In healthy organizations practicing Context Engineering and Specification-Driven Development, $CRR$ exceeds **75%**. In dysfunctional organizations suffering from prompt thrashing and code bloating, $CRR$ drops below **20%**, indicating that developers are generating vast mountains of ephemeral code that is discarded or rewritten weeks later.
 

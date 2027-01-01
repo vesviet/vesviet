@@ -1,7 +1,7 @@
 ---
 title: "Executive Summary: Building AI-Native Engineering Organizations in 2026"
 date: 2026-05-12T08:00:00+07:00
-lastmod: 2026-09-08T18:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "A strategic engineering playbook for CTOs, VPs of Engineering, and Principal Architects on transitioning to an AI-Native SDLC in 2026: Private AI Gateways (LiteLLM), Model Context Protocol (MCP 2.0), Redis Semantic Caching, FinOps spend governance, and automated CI/CD quality gates."
 categories: ["Series", "Playbook", "AI Engineering", "Engineering Management"]
@@ -326,11 +326,11 @@ To prevent budget shocks and maintain high developer satisfaction, engineering l
 
 | Operational Metric | Target Production SLA | Warning Threshold (P2 Alert) | Critical Breach (P1 Escalation) | Automated Remediation Runbook |
 |---|---|---|---|---|
-| **Gateway P95 Latency** | $\le 8.5	ext{ ms}$ | $> 15.0	ext{ ms}$ | $> 25.0	ext{ ms}$ | Scale LiteLLM worker replicas 2x via Horizontal Pod Autoscaler |
+| **Gateway P95 Latency** | $\le 8.5\text{ ms}$ | $> 15.0\text{ ms}$ | $> 25.0\text{ ms}$ | Scale LiteLLM worker replicas 2x via Horizontal Pod Autoscaler |
 | **Semantic Cache Hit Ratio** | $65\% - 75\%$ | $< 50\%$ | $< 35\%$ | Re-index vector store and inspect Git commit invalidation webhooks |
 | **Token Cost / Engineer / Month** | $\le \$45.00$ | $> \$80.00$ | $> \$120.00$ | Enforce hard session ceilings; restrict cloud access to senior staff |
 | **AST CI Quality Gate Precision** | $\ge 99.2\%$ | $< 96.0\%$ | $< 92.0\%$ | Halt automated merge pipelines; require dual manual peer reviews |
-| **Incident Triage MTTR** | $\le 3.5	ext{ minutes}$ | $> 8.0	ext{ minutes}$ | $> 15.0	ext{ minutes}$ | Trigger automated rollback script and notify on-call SRE lead |
+| **Incident Triage MTTR** | $\le 3.5\text{ minutes}$ | $> 8.0\text{ minutes}$ | $> 15.0\text{ minutes}$ | Trigger automated rollback script and notify on-call SRE lead |
 
 ---
 

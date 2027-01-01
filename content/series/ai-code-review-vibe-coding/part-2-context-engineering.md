@@ -1,7 +1,7 @@
 ---
 title: "Part 2: Codebase Context Engineering — Repository Indexing, AST Graphs & Cursor Rules"
 date: 2026-08-18T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Mastering context engineering for enterprise codebases: abstract syntax tree graph extraction, modular Cursor rules, semantic symbol indexing, and Model Context Protocol servers."
 categories: ["Series", "Software Engineering", "AI", "Context Engineering", "Architecture"]
@@ -220,17 +220,17 @@ flowchart LR
 
 Selecting the optimal context slice from a 500,000-line repository is fundamentally a constrained optimization problem. If we denote the entire repository's set of code elements as $\mathcal{C} = \{c_1, c_2, \dots, c_N\}$, the objective of the context engine is to select a subset $\mathcal{C}^* \subset \mathcal{C}$ that maximizes semantic relevance to developer prompt $q$ while strictly adhering to token budget ceiling $B$:
 
-$$\mathcal{C}^* = rg\max_{\mathcal{C}' \subseteq \mathcal{C}} \sum_{c \in \mathcal{C}'} \mathcal{R}(c, q) \quad 	ext{subject to} \quad \sum_{c \in \mathcal{C}'} 	ext{Tokens}(c) \le B$$
+$$\mathcal{C}^* = \arg\max_{\mathcal{C}' \subseteq \mathcal{C}} \sum_{c \in \mathcal{C}'} \mathcal{R}(c, q) \quad \text{subject to} \quad \sum_{c \in \mathcal{C}'} \text{Tokens}(c) \le B$$
 
 ### The Tri-Partite Relevance Metric $\mathcal{R}(c, q)$
 Production context engines evaluate candidate code elements across three orthogonal dimensions:
 1. **Lexical Exact Match (BM25)**: Measures exact identifier and variable name occurrences. Critical for locating precise error constants, configuration flags, and specific struct names:
-$$	ext{Score}_{	ext{BM25}}(c, q) = \sum_{t \in q} 	ext{IDF}(t) \cdot rac{f(t, c) \cdot (k_1 + 1)}{f(t, c) + k_1 \cdot (1 - b + b \cdot rac{|c|}{	ext{avgdl}})}$$
+$$\text{Score}_{\text{BM25}}(c, q) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t, c) \cdot (k_1 + 1)}{f(t, c) + k_1 \cdot (1 - b + b \cdot \frac{|c|}{\text{avgdl}})}$$
 2. **Dense Semantic Embedding Similarity ($\cos(\mathbf{e}_c, \mathbf{e}_q)$)**: Captures conceptual intent even when exact keywords differ (e.g., matching "user billing deduction" to `ChargeAccountLedger`).
-3. **AST Graph Proximity ($	ext{Dist}_{	ext{AST}}(c, 	ext{seed})^{-1}$)**: Measures the topological distance in the compiler call graph between candidate element $c$ and the seed files explicitly open in the developer's editor. A helper function called directly by the active controller receives a high graph proximity multiplier; an unreferenced function in an unrelated package receives zero.
+3. **AST Graph Proximity ($\text{Dist}_{\text{AST}}(c, \text{seed})^{-1}$)**: Measures the topological distance in the compiler call graph between candidate element $c$ and the seed files explicitly open in the developer's editor. A helper function called directly by the active controller receives a high graph proximity multiplier; an unreferenced function in an unrelated package receives zero.
 
 The composite scoring function combines these signals via calibrated weights:
-$$\mathcal{R}(c, q) = w_1 \cdot 	ext{Score}_{	ext{BM25}}(c, q) + w_2 \cdot \cos(\mathbf{e}_c, \mathbf{e}_q) + w_3 \cdot rac{1}{1 + \lambda \cdot 	ext{Dist}_{	ext{AST}}(c, 	ext{seed})}$$
+$$\mathcal{R}(c, q) = w_1 \cdot \text{Score}_{\text{BM25}}(c, q) + w_2 \cdot \cos(\mathbf{e}_c, \mathbf{e}_q) + w_3 \cdot \frac{1}{1 + \lambda \cdot \text{Dist}_{\text{AST}}(c, \text{seed})}$$
 
 In empirical benchmarks, setting $w_1 = 0.35$, $w_2 = 0.35$, and $w_3 = 0.30$ reduces retrieval false-positive rates by 74% compared to naive vector-only semantic search.
 
@@ -451,7 +451,7 @@ func main() {
 This Go implementation exemplifies several enterprise principles:
 - **Resilient AST Walking**: Gracefully handles parse errors, skips irrelevant directories (like `vendor` and hidden dot-folders), and ignores test files.
 - **High Concurrency Throughput**: Protected by `sync.RWMutex`, allowing hundreds of concurrent IDE queries without lock starvation.
-- **Zero Pseudo-Code**: Complete, compilable Go 1.25+ standard library implementation with zero third-party dependencies.
+- **Compilable Production Code**: Complete, compilable Go 1.25+ standard library implementation with zero third-party dependencies.
 
 ---
 

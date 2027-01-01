@@ -1,7 +1,7 @@
 ---
 title: "Part 1: Go System Design — CAP, PACELC & Clean Architecture Primer"
 date: 2026-06-18T09:00:00+07:00
-lastmod: 2026-09-09T14:30:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Mastering distributed system design trade-offs in Go: CAP theorem proof, PACELC latency bounds, composite availability mathematics, and Clean Architecture with Go 1.24+ runtime optimizations."
 categories: ["Architecture", "Backend", "Distributed Systems"]
@@ -73,7 +73,7 @@ When designing high-concurrency systems, architects must explicitly identify whi
 Engineering velocity depends on cleanly separating contractual liabilities from internal operational telemetry:
 
 1. **Service Level Indicator (SLI):** A quantifiable, real-time metric measured over a defined measurement window. For example:
-   $$\text{SLI}_{\text{latency}} = \frac{\sum \text{Requests completing in } < 50\text{ms}}{\text{Total Valid Requests}} 	imes 100$$
+   $$\text{SLI}_{\text{latency}} = \frac{\sum \text{Requests completing in } < 50\text{ms}}{\text{Total Valid Requests}} \times 100$$
 2. **Service Level Objective (SLO):** The target threshold agreed upon by engineering and product stakeholders. For example: $99.95\%$ of successful API responses over a rolling 30-day window.
 3. **Service Level Agreement (SLA):** The contractual commitment made to external customers, incorporating financial penalties or service credits when breached:
    $$\text{Error Budget} = 100\% - \text{SLO} = 100\% - 99.95\% = 0.05\%$$
@@ -110,9 +110,7 @@ Because physical networks inevitably experience packet drops, fiber cuts, and ro
 
 In 2012, Professor Daniel Abadi recognized that the CAP theorem was incomplete: network partitions are rare anomalies, whereas network latency during normal operating conditions is continuous. Abadi formulated the **PACELC Theorem**:
 
-$$\text{If } \mathbf{P} \text{ (Partition) } 
-ightarrow \mathbf{A} \text{ or } \mathbf{C}; \quad \mathbf{E} \text{ (Else) } 
-ightarrow \mathbf{L} \text{ or } \mathbf{C}$$
+$$\text{If } \mathbf{P} \text{ (Partition) } \rightarrow \mathbf{A} \text{ or } \mathbf{C}; \quad \mathbf{E} \text{ (Else) } \rightarrow \mathbf{L} \text{ or } \mathbf{C}$$
 
 *   **If there is a Partition ($P$):** Trade off Availability ($A$) versus Consistency ($C$).
 *   **Else ($E$, normal operation):** Trade off Latency ($L$) versus Consistency ($C$).
@@ -129,7 +127,7 @@ flowchart TD
 ```
 
 #### Industrial PACELC Classifications:
-*   **PC/EC (e.g., Google Spanner, CockroachDB):** During partitions, Spanner chooses Consistency ($CP$); during normal operations, Spanner chooses Consistency over Latency ($EC$). To guarantee external consistency, Spanner clients must endure the **TrueTime commit wait** ($\approx 2 	imes \epsilon \approx 8-14\text{ms}$), intentionally paying a latency penalty to ensure all transactions are strictly ordered globally.
+*   **PC/EC (e.g., Google Spanner, CockroachDB):** During partitions, Spanner chooses Consistency ($CP$); during normal operations, Spanner chooses Consistency over Latency ($EC$). To guarantee external consistency, Spanner clients must endure the **TrueTime commit wait** ($\approx 2 \times \epsilon \approx 8-14\text{ms}$), intentionally paying a latency penalty to ensure all transactions are strictly ordered globally.
 *   **PA/EL (e.g., AWS DynamoDB, Apache Cassandra):** During partitions, choose Availability ($AP$); during normal operations, choose Latency ($EL$). Reads return immediately from the nearest replica without synchronous quorum barriers.
 
 ---
@@ -142,10 +140,10 @@ Architects cannot estimate cluster uptime through intuitive guesswork or vendor 
 
 When Service $A$ requires synchronous calls to downstream Service $B$ and Service $C$ to satisfy an incoming request, total availability is calculated via the product of individual availabilities:
 
-$$A_{\text{composite}} = \prod_{i=1}^{n} A_i = A_A 	imes A_B 	imes A_C$$
+$$A_{\text{composite}} = \prod_{i=1}^{n} A_i = A_A \times A_B \times A_C$$
 
 If each of the three services boasts an impressive $99.9\%$ (three nines) uptime:
-$$A_{\text{composite}} = 0.999 	imes 0.999 	imes 0.999 \approx 0.997003 \approx 99.70\%$$
+$$A_{\text{composite}} = 0.999 \times 0.999 \times 0.999 \approx 0.997003 \approx 99.70\%$$
 A seemingly robust chain of three nines services degrades to less than two and a half nines—experiencing over **2.16 hours of unplanned downtime** per month. In an enterprise system with 10 synchronous serial dependencies, overall availability plunges to:
 $$A_{\text{10-services}} = (0.999)^{10} \approx 99.004\% \quad (\approx 7.2 \text{ hours of downtime monthly})$$
 

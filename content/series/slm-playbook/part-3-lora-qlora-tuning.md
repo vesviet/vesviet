@@ -1,7 +1,7 @@
 ---
 title: "Part 3: QLoRA & Axolotl Fine-Tuning on Commodity GPUs"
 date: 2026-08-19T10:00:00+07:00
-lastmod: 2026-09-09T14:00:00+07:00
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Masterclass on fine-tuning 3B–14B models on single 24GB GPUs using 4-bit NormalFloat QLoRA, Double Quantization, Paged Optimizers, and Axolotl pipelines."
 categories: ["Series", "Machine Learning", "AI Infrastructure"]
@@ -34,7 +34,7 @@ keywords: ["qlora fine tuning axolotl", "train slm 24gb gpu", "lora rank alpha t
 
 ## 1. Low-Rank Adaptation (LoRA) Mathematical Foundations
 
-> **BLUF (Bottom Line Up Front):** The Intrinsic Rank Hypothesis proves that task-specific weight updates $\Delta W$ reside in a low-dimensional subspace; parameterizing weight changes as the product of two low-rank matrices $\Delta W = \frac{\alpha}{r} (B \cdot A)$ reduces trainable parameters by 99.5% while matching full fine-tuning performance.
+> **Key takeaway:** The Intrinsic Rank Hypothesis proves that task-specific weight updates $\Delta W$ reside in a low-dimensional subspace; parameterizing weight changes as the product of two low-rank matrices $\Delta W = \frac{\alpha}{r} (B \cdot A)$ reduces trainable parameters by 99.5% while matching full fine-tuning performance.
 
 Full parameter fine-tuning of an 8B model requires backpropagating gradients across all 8 billion parameters in 16-bit floating point. Storing base weights (16GB), gradients (16GB), and AdamW optimizer states (64GB for momentum and variance) demands upwards of **160GB of dedicated VRAM**—mandating an 8x A100 multi-node cluster.
 
@@ -68,7 +68,7 @@ Where:
 
 ## 2. QLoRA: 4-bit NormalFloat & Double Quantization
 
-> **BLUF (Bottom Line Up Front):** QLoRA (Dettmers et al., 2023) introduces 4-bit NormalFloat (NF4), an information-theoretically optimal quantile representation for Gaussian distributed weights, coupled with Double Quantization to reduce 8B model VRAM footprint to 4.4GB.
+> **Key takeaway:** QLoRA (Dettmers et al., 2023) introduces 4-bit NormalFloat (NF4), an information-theoretically optimal quantile representation for Gaussian distributed weights, coupled with Double Quantization to reduce 8B model VRAM footprint to 4.4GB.
 
 While LoRA eliminated adapter gradient overhead, the base model weights $W_0$ remained at 16GB VRAM. QLoRA eliminates this bottleneck through three synergistic innovations:
 
@@ -108,7 +108,7 @@ Paged Optimizers allocate non-critical optimizer state tensors across NVIDIA Uni
 
 ## 3. Exact VRAM Hardware Budgeting (8B and 14B Models)
 
-> **BLUF (Bottom Line Up Front):** Total VRAM consumption during QLoRA fine-tuning is governed by: $VRAM_{total} = Model_{4bit} + Adapters + Gradients + Optimizer_{8bit} + Activations + Driver$; a 14B model with 2,048 sequence length requires exactly 19.1GB VRAM, executing comfortably within a single 24GB RTX 4090.
+> **Key takeaway:** Total VRAM consumption during QLoRA fine-tuning is governed by: $VRAM_{total} = Model_{4bit} + Adapters + Gradients + Optimizer_{8bit} + Activations + Driver$; a 14B model with 2,048 sequence length requires exactly 19.1GB VRAM, executing comfortably within a single 24GB RTX 4090.
 
 $$\text{VRAM}_{\text{total}} = \text{VRAM}_{\text{model\_4bit}} + \text{VRAM}_{\text{adapters}} + \text{VRAM}_{\text{gradients}} + \text{VRAM}_{\text{adamw\_8bit}} + \text{VRAM}_{\text{activations}} + \text{CUDA}_{\text{overhead}}$$
 
@@ -128,7 +128,7 @@ $$\text{VRAM}_{\text{total}} = \text{VRAM}_{\text{model\_4bit}} + \text{VRAM}_{\
 
 ## 4. Production Axolotl YAML Specification
 
-> **BLUF (Bottom Line Up Front):** Axolotl provides a reproducible declarative specification for production fine-tuning; targeting all linear projections (`all-linear`), enabling sample packing (`sample_packing: true`), and applying `neftune_noise_alpha: 5` ensures peak convergence.
+> **Key takeaway:** Axolotl provides a reproducible declarative specification for production fine-tuning; targeting all linear projections (`all-linear`), enabling sample packing (`sample_packing: true`), and applying `neftune_noise_alpha: 5` ensures peak convergence.
 
 ```yaml
 # axolotl_qlora_production.yaml - 2026 Production Specification
@@ -196,7 +196,7 @@ save_total_limit: 3
 
 ## 5. Kernel Optimization & Unsloth Acceleration
 
-> **BLUF (Bottom Line Up Front):** Unsloth replaces PyTorch's generic autograd with custom OpenAI Triton kernels, fusing the vocabulary projection with Cross-Entropy loss to cut peak VRAM by 68% and multiply training throughput by 2.4x on single GPUs.
+> **Key takeaway:** Unsloth replaces PyTorch's generic autograd with custom OpenAI Triton kernels, fusing the vocabulary projection with Cross-Entropy loss to cut peak VRAM by 68% and multiply training throughput by 2.4x on single GPUs.
 
 When training on single workstation GPUs, standard PyTorch autograd allocates a massive intermediate tensor of size `[Batch, Seq_Len, Vocab_Size]` during the final cross-entropy loss computation. For Qwen's 152,000 token vocabulary, this tensor consumes over 5GB of transient VRAM.
 
@@ -263,7 +263,7 @@ print("Export completed: Standalone 16-bit SafeTensors artifact created.")
 
 ## 6. Production Failure Case Study: The Spot Instance Preemption & Checkpoint Corruption
 
-> **BLUF (Bottom Line Up Front):** An engineering team fine-tuning an 8B model on cheap cloud spot instances suffered complete dataset and weight loss when an unexpected cloud provider node termination corrupted their un-flushed Safetensors checkpoint during step 850.
+> **Key takeaway:** An engineering team fine-tuning an 8B model on cheap cloud spot instances suffered complete dataset and weight loss when an unexpected cloud provider node termination corrupted their un-flushed Safetensors checkpoint during step 850.
 
 ### Incident Overview & Failure Timeline
 In November 2025, a machine learning team leveraged preemptible spot instances on a cloud GPU marketplace to fine-tune Llama 3 8B at $0.45/hour.
@@ -311,7 +311,7 @@ Evaluating parameter-efficient adaptation frameworks:
 
 ## 8. Weight-Decomposed Low-Rank Adaptation (DoRA): Mathematical Formulation & Benchmark
 
-> **BLUF (Bottom Line Up Front):** DoRA (Liu et al., 2024) decomposes weights into directional and magnitude components before applying low-rank adaptation, bridging the accuracy gap between full fine-tuning and LoRA with only 12% additional training latency.
+> **Key takeaway:** DoRA (Liu et al., 2024) decomposes weights into directional and magnitude components before applying low-rank adaptation, bridging the accuracy gap between full fine-tuning and LoRA with only 12% additional training latency.
 
 While LoRA linearly scales weight updates via $\Delta W$, empirical analysis reveals that full fine-tuning exhibits fundamentally different directional and magnitude dynamics: full fine-tuning alters magnitude and direction independently, whereas standard LoRA couples them proportionally.
 
@@ -346,7 +346,7 @@ lora_target_modules:
 
 ## 9. Gradient Accumulation & Loss Dynamics on Constrained GPUs
 
-> **BLUF (Bottom Line Up Front):** To simulate an effective batch size of 64 or 128 on a single 24GB GPU, micro-batch sizes must be set to 1 or 2 with 32 to 64 gradient accumulation steps, carefully configuring learning rate warmup to prevent adapter divergence.
+> **Key takeaway:** To simulate an effective batch size of 64 or 128 on a single 24GB GPU, micro-batch sizes must be set to 1 or 2 with 32 to 64 gradient accumulation steps, carefully configuring learning rate warmup to prevent adapter divergence.
 
 When training under strict VRAM caps, setting `per_device_train_batch_size: 1` is mandatory for 8B–14B models with sequence lengths exceeding 2,048 tokens. However, gradient variance across individual single-sample steps introduces training instability.
 
@@ -366,7 +366,7 @@ To maintain numerical equivalence with a true large batch size:
 
 ## 10. Multi-GPU Distributed QLoRA via PyTorch FSDP & DeepSpeed ZeRO-3
 
-> **BLUF (Bottom Line Up Front):** While single-GPU QLoRA caps at 14B models on 24GB VRAM, sharding quantized 4-bit weights across dual RTX 4090s via PyTorch Fully Sharded Data Parallel (FSDP) enables 32B and 70B parameter tuning at sub-$3/hour compute costs.
+> **Key takeaway:** While single-GPU QLoRA caps at 14B models on 24GB VRAM, sharding quantized 4-bit weights across dual RTX 4090s via PyTorch Fully Sharded Data Parallel (FSDP) enables 32B and 70B parameter tuning at sub-$3/hour compute costs.
 
 When scaling past 14B parameters (such as fine-tuning Qwen 2.5 32B or Llama 3.3 70B), a single 24GB card runs out of physical address space even with NF4 quantization. Rather than migrating to expensive multi-node cloud clusters:
 
@@ -376,7 +376,7 @@ When scaling past 14B parameters (such as fine-tuning Qwen 2.5 32B or Llama 3.3 
 
 ---
 
-## ❓ Frequently Asked Questions (FAQ)
+## Frequently Asked Questions (FAQ)
 
 {{< faq q="How should I configure LoRA rank and alpha for domain-specific tasks?" >}}
 For the vast majority of enterprise domain adaptation tasks (Text-to-SQL, JSON extraction, entity classification), rank $r=16$ with alpha $\alpha=32$ represents the optimal configuration. Setting $r > 32$ increases adapter memory footprint and training duration without providing measurable downstream accuracy gains. Always maintain the ratio $\alpha = 2 \times r$ to preserve gradient scaling stability.
@@ -390,9 +390,12 @@ No. During training, QLoRA freezes the base weights in 4-bit NormalFloat, but co
 Yes. With 4-bit NF4 quantization and Double Quantization, the static weights of a 14B model consume approximately 8.2GB VRAM. By setting `sequence_len: 2048`, enabling `gradient_checkpointing: true`, and utilizing `paged_adamw_8bit`, total peak training VRAM remains under 19.5GB, executing reliably on a 24GB NVIDIA RTX 4090 or L4.
 {{< /faq >}}
 
+
+When budgeting dedicated GPU and container orchestration capacity for fine-tuning pipelines on AWS, compare trade-offs in [AWS EKS vs ECS Comparison](/posts/aws-eks-vs-ecs-comparison/).
+
 ---
 
-## 🔗 Next Chapter in the Masterclass Series
+## Next Chapter in the Masterclass Series
 
 🔗 **Next Step:** Proceed to [Part 4: Knowledge Distillation from DeepSeek-R1 & Frontier Teachers](/series/slm-playbook/part-4-knowledge-distillation-r1/) to distill reasoning traces.
 

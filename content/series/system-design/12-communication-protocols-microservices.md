@@ -1,7 +1,7 @@
 ---
 title: "Part 12: High-Performance Transport Protocols & Serialization in Go"
 date: 2026-07-08T09:00:00+07:00
-lastmod: 2026-09-09T14:30:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Master network transport architectures in Go: HTTP/1.1 vs HTTP/2 vs HTTP/3 QUIC, gRPC Protobuf v3 vs FlatBuffers serialization, WebTransport, and Wasm edge components."
 categories: ["Architecture", "Networking", "Performance"]
@@ -124,7 +124,7 @@ To solve bufferbloat, Google engineered **BBR (Bottleneck Bandwidth and Round-tr
    - Max Bandwidth ($B_{\text{max}}$): The highest delivery rate observed over a recent window.
    - Min RTT ($RT_{\text{prop}}$): The physical round-trip propagation delay of the speed of light through fiber.
 2. **Operating at the Kleinrock Optimum:** BBR regulates the inflight data volume to match the exact physical pipe capacity:
-   $$\text{Optimal Inflight Bytes} = B_{\text{max}} 	imes RT_{\text{prop}}$$
+   $$\text{Optimal Inflight Bytes} = B_{\text{max}} \times RT_{\text{prop}}$$
    By preventing router queues from filling up, BBR sustains maximum possible throughput while maintaining minimum latency.
 
 Because HTTP/3 QUIC operates entirely in user-space, applications can toggle between BBRv3, CUBIC, and custom congestion controllers directly in Go application code without requiring root privileges or Linux kernel module modifications!
@@ -329,10 +329,10 @@ Both HTTP/2 and gRPC implement credit-based flow control at two distinct layers:
 #### The Bandwidth-Delay Product (BDP) Bottleneck
 The physical volume of data that can be in flight across a network link is governed by the **Bandwidth-Delay Product (BDP)**:
 
-$$\text{BDP} = \text{Bandwidth} 	imes \text{Round-Trip Time (RTT)}$$
+$$\text{BDP} = \text{Bandwidth} \times \text{Round-Trip Time (RTT)}$$
 
 Consider an inter-region cloud link between US-East and EU-West (10 Gbps network card, 80ms RTT):
-$$\text{BDP} = 10 	imes 10^9 \text{ bits/sec} 	imes 0.080 \text{ sec} = 800,000,000 \text{ bits} = 100 \text{ Megabytes}$$
+$$\text{BDP} = 10 \times 10^9 \text{ bits/sec} \times 0.080 \text{ sec} = 800,000,000 \text{ bits} = 100 \text{ Megabytes}$$
 
 To fully saturate this 10 Gbps fiber link, the sender must keep **100 Megabytes of unacknowledged data in flight**.
 

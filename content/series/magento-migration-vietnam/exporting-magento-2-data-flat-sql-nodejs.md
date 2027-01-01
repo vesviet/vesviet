@@ -3,7 +3,7 @@ title: "Exporting Magento 2 Data: Flatten EAV with SQL & Node.js"
 slug: "exporting-magento-2-data-flat-sql-nodejs"
 author: "Lê Tuấn Anh"
 date: "2024-03-09T10:38:22+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 draft: false
 series: ["magento-migration-vietnam"]
 tags: ["Magento", "Node.js", "Golang", "PostgreSQL"]
@@ -20,7 +20,9 @@ weight: 5
 mermaid: true
 ---
 
-> **Answer-first:** Extracting data from Magento 2's EAV (Entity-Attribute-Value) model requires flattening via multi-layer SQL queries combined with the Store-Scope fallback inheritance algorithm (`COALESCE(cpev_store.value, cpev_default.value)`) and a Node.js streaming pipeline that manages Backpressure. This architecture eliminates any risk of out-of-memory failures (zero-OOM), guarantees idempotent upserts, and isolates faulty records through a Dead-Letter Queue (DLQ) when migrating millions of products to new microservices.
+> **Answer-first:** Extracting Magento 2 EAV catalogs into flat microservice tables requires multi-layer SQL unpivot joins using Store-Scope fallback via COALESCE, non-blocking keyset cursor pagination on a dedicated read replica, and a backpressure-aware Node.js streaming pipeline that guarantees bounded memory under 150MB, idempotent PostgreSQL upserts, and dead-letter queue isolation without stalling production checkouts.
+
+> **Prerequisite:** Familiarity with Magento 2 EAV database tables, MySQL 8.4 indexing and read replicas, Node.js streams with backpressure, PostgreSQL upsert semantics, and basic ETL reconciliation workflows.
 
 > 📦 Browse the complete Magento migration playbook in the [Magento Migration Vietnam series](/series/magento-migration-vietnam/).
 
@@ -343,6 +345,61 @@ runETLPipeline().catch(console.error);
 
 ---
 
+## 5.1 Keyset Cursor Pagination, Incremental Delta Sync, and ID Mapping
+
+When migrating a live Magento 2 storefront in Vietnam that takes 15,000 to 60,000 orders per day, a single full-table snapshot is never enough. By the time the initial catalog export finishes, prices, promotions, and stock quantities have already moved. You need three production safeguards to turn a one-off script into a repeatable zero-downtime migration pipeline:
+
+1. **Keyset (seek) pagination instead of OFFSET**: Filter strictly on `WHERE cpe.entity_id > ? ORDER BY cpe.entity_id ASC LIMIT 1000`. Each batch hits the clustered primary key B-tree in $O(\log N)$ time, keeping throughput flat from row 1 through row 2,000,000.
+2. **Deterministic UUID mapping (`magento_id_map`)**: Legacy Magento integer IDs collide when merging multiple storefronts or regional warehouses. Persist a durable mapping table in PostgreSQL so orders, carts, and refunds reference immutable UUIDv7 identifiers while preserving reverse lookups back to Magento `entity_id`.
+3. **Incremental delta watermark (`updated_at`)**: After the initial snapshot completes, run a scheduled 5-minute delta loop querying `WHERE cpe.updated_at >= ?` with a 60-second overlap buffer to catch long-running MySQL transactions that committed out of timestamp order.
+
+```sql
+-- PostgreSQL mapping table linking legacy Magento integer IDs to UUIDv7 targets
+CREATE TABLE IF NOT EXISTS magento_id_map (
+    entity_type     VARCHAR(32)  NOT NULL,  -- 'product', 'customer', 'order'
+    source_store_id INT          NOT NULL DEFAULT 0,
+    magento_id      BIGINT       NOT NULL,
+    target_uuid     UUID         NOT NULL,
+    checksum_sha256 CHAR(64)     NOT NULL,
+    synced_at       TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (entity_type, source_store_id, magento_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_magento_id_map_target
+    ON magento_id_map (entity_type, target_uuid);
+
+-- Post-migration MySQL 8.4 vs PostgreSQL reconciliation snapshot queries
+-- 1) Run on Magento MySQL Read Replica:
+SELECT
+    COUNT(*)                              AS total_products,
+    SUM(CASE WHEN cpe.sku IS NULL OR cpe.sku = '' THEN 1 ELSE 0 END) AS missing_sku_count,
+    ROUND(SUM(COALESCE(cped.value, 0)), 2) AS sum_base_price,
+    MAX(cpe.updated_at)                   AS high_watermark
+FROM catalog_product_entity cpe
+LEFT JOIN eav_attribute ea
+    ON ea.entity_type_id = 4 AND ea.attribute_code = 'price'
+LEFT JOIN catalog_product_entity_decimal cped
+    ON cped.entity_id = cpe.entity_id
+   AND cped.attribute_id = ea.attribute_id
+   AND cped.store_id = 0;
+
+-- 2) Run on target PostgreSQL and compare row count + exact price sum:
+SELECT
+    COUNT(*)                      AS total_products,
+    ROUND(SUM(price)::NUMERIC, 2) AS sum_base_price,
+    MAX(migrated_at)              AS last_sync_at
+FROM target_products;
+```
+
+### Handling Production Edge Cases During Cutover
+
+- **Configurable and bundle parent-child links**: Export `catalog_product_super_link` and `catalog_product_relation` in a second pass after all simple SKU rows exist in `target_products` so foreign-key constraints never fail mid-stream.
+- **Timezone drift on `updated_at`**: Magento 2 stores timestamps in UTC inside `catalog_product_entity` but local merchant teams often inspect admin exports in `Asia/Ho_Chi_Minh` (`+07:00`). Force `timezone: 'Z'` inside your `mysql2` pool config and `SET time_zone = '+00:00'` on session start.
+- **Reconciliation gate before DNS cutover**: Refuse to switch Envoy or Cloudflare routes until row count delta is `0`, `sum_base_price` matches to the exact cent/dong, and the dead-letter queue file (`failed_products_dlq.jsonl`) contains only triaged legacy orphans approved by merchandising ops.
+- **Go worker handoff for ultra-large catalogs**: For catalogs exceeding 3 million SKUs or multi-storefront B2B pricing tiers, keep the same SQL unpivot and `magento_id_map` schema but replace the Node.js transform worker with a bounded Go 1.25+ pipeline feeding PostgreSQL `COPY FROM STDIN`.
+
+---
+
 ## 6. Comparison of Data Extraction Methods
 
 | Technical Criterion | Magento REST/GraphQL API | MySQL `LIMIT / OFFSET` | SQL Streaming Cursor + Node.js Stream |
@@ -377,6 +434,7 @@ In Magento 1 and early Magento 2 releases, many complex configuration values are
 
 ## 8. Related Technical Reading
 
+- **21-Service E-Commerce Reference Blueprint:** Explore the target domain-isolated architecture in [Architecting 21 E-Commerce Services with Golang and DDD](/posts/architecting-21-service-ecommerce-golang-ddd/).
 - **The Magento Escape Roadmap:** See the decomposition strategy guide at [Leaving Magento for a Microservices Architecture](/series/magento-migration-vietnam/moving-from-magento-to-microservices/).
 - **Evaluating Magento in 2026:** An analysis of the technology investment picture at [Is Magento Still Worth Investing in for 2026?](/series/magento-migration-vietnam/magento-still-worth-investing-2026/).
 - **Composable Commerce Architecture:** The MACH transition guide at [Composable Commerce Architecture & Migration](/series/magento-migration-vietnam/ecommerce-architecture-composable-migration/).

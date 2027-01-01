@@ -2,7 +2,7 @@
 title: "Alipay Double 11 Architecture: Executive Summary Guide"
 slug: "executive-summary"
 date: "2026-05-02T18:10:00+07:00"
-lastmod: "2026-12-03T20:30:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 description: "Alipay Double 11 scaling: 544,000 peak TPS (2019), 583,000 (2020) via LDC unitization, OceanBase Paxos, and production stress testing — 99.99% availability, RPO=0."
 ShowToc: true
@@ -21,7 +21,7 @@ series_order: 1
 ---
 
 
-[🏛️ Anchor Pillar Hub #8: Alipay Double 11 Architecture (544K TPS)](/posts/alipay-double-11-architecture-tps/) | [🗺️ Sitewide Engineering Reading Map](/reading-map/)
+[Alipay Double 11 Architecture (544K TPS)](/posts/alipay-double-11-architecture-tps/) | [Sitewide Engineering Reading Map](/reading-map/)
 
 [← Series hub](/series/alipay-double-11/)
 [Next →](/series/alipay-double-11/phase-1-timeline/)
@@ -43,14 +43,12 @@ The business-side mirror: Alibaba Double 11 GMV grew from ¥0.05B (2009) through
 The era timeline that the rest of this chapter walks through:
 
 ```mermaid
-timeline
-    title Double 11: the scaling eras and their peak records
-    2009 : Inaugural event ~100 TPS (Tmall, Daniel Zhang)
-    2012 : The vertical wall - Oracle lock contention, Hangzhou DC capacity
-    2013-2015 : Distributed pivot - sharding + MQ decoupling
-    2017 : LDC unitization mature - 256K TPS record
-    2019 : OceanBase replaces Oracle - 544K TPS + TPC-C 707M tpmC
-    2020 : Multi-region active-active - 583K TPS
+flowchart LR
+    E2009["2009: ~100 TPS — Tmall Inaugural Event"] --> E2012["2012: Vertical Wall — Oracle Lock Contention"]
+    E2012 --> E2013["2013-2015: Distributed Pivot — Sharding + MQ Decoupling"]
+    E2013 --> E2017["2017: 256K TPS — LDC Unitization Mature"]
+    E2017 --> E2019["2019: 544K TPS — OceanBase Replaces Oracle — (TPC-C 707M tpmC)"]
+    E2019 --> E2020["2020: 583K TPS — Multi-Region Active-Active"]
 ```
 
 Between the inaugural event in 2009 and the peak milestone of 2019, Alipay scaled its transactional capacity by an astronomical **~5,440x**, culminating in a peak throughput of **544,000 transactions per second (TPS)**. Crucially, this scaling was not achieved by sacrificing safety; the system maintained strict **financial-grade reliability (99.99% availability)** and a target of **zero data loss (Recovery Point Objective, RPO = 0)**. 
@@ -242,6 +240,103 @@ Need help implementing high-scale architectures? Feel free to [Get in touch](/hi
 
 🔗 **Next Step:** [Phase 1: Timeline and Scale Evolution](/series/alipay-double-11/phase-1-timeline/)
 
+### Production Reference: LDC Cell Router & Hotspot Account Buffer (Go 1.25)
+
+Aligned with Alipay's Local Data Center (LDC) cell-based multi-active invariant—strictly eliminating cross-city synchronous writes on the critical path while achieving `RPO = 0` via OceanBase Multi-Paxos—the coordinator below routes accounts deterministically to regional cells and batches hotspot merchant credits atomically:
+
+```go
+package ledger
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"hash/fnv"
+	"log/slog"
+	"time"
+)
+
+// CellRouter pins every customer UID deterministically to one LDC cell.
+type CellRouter struct {
+	cells  []string
+	dbPool map[string]*sql.DB
+}
+
+func (r *CellRouter) ResolveDB(userID string) (string, *sql.DB, error) {
+	if len(r.cells) == 0 {
+		return "", nil, errors.New("no active LDC cells configured")
+	}
+	h := fnv.New64a()
+	if _, err := h.Write([]byte(userID)); err != nil {
+		return "", nil, fmt.Errorf("hash user id: %w", err)
+	}
+	cell := r.cells[h.Sum64()%uint64(len(r.cells))]
+	db, ok := r.dbPool[cell]
+	if !ok {
+		return "", nil, fmt.Errorf("cell %s missing database pool", cell)
+	}
+	return cell, db, nil
+}
+
+// HotspotAccountBuffer aggregates high-concurrency micro-credits into atomic bulk commits.
+type HotspotAccountBuffer struct {
+	accountID string
+	deltaChan chan int64
+	flushTick time.Duration
+	logger    *slog.Logger
+}
+
+func (b *HotspotAccountBuffer) StartWorker(ctx context.Context, db *sql.DB) error {
+	ticker := time.NewTicker(b.flushTick)
+	defer ticker.Stop()
+
+	var accumulatedDelta int64
+	flush := func(flushCtx context.Context) error {
+		if accumulatedDelta == 0 {
+			return nil
+		}
+		res, err := db.ExecContext(
+			flushCtx,
+			"UPDATE account_balance SET balance = balance + ?, updated_at = NOW(6) WHERE account_id = ?",
+			accumulatedDelta, b.accountID,
+		)
+		if err != nil {
+			return fmt.Errorf("flush hotspot account %s: %w", b.accountID, err)
+		}
+		rows, err := res.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("check rows affected for %s: %w", b.accountID, err)
+		}
+		if rows != 1 {
+			return fmt.Errorf("expected 1 row updated for %s, got %d", b.accountID, rows)
+		}
+		accumulatedDelta = 0
+		return nil
+	}
+
+	for {
+		select {
+		case delta := <-b.deltaChan:
+			accumulatedDelta += delta
+		case <-ticker.C:
+			if err := flush(ctx); err != nil {
+				b.logger.Error("hotspot buffer flush failed; retaining delta for retry", "err", err, "delta", accumulatedDelta)
+			}
+		case <-ctx.Done():
+			shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+			defer cancel()
+			if err := flush(shutdownCtx); err != nil {
+				return fmt.Errorf("drain hotspot buffer on shutdown: %w", err)
+			}
+			return ctx.Err()
+		}
+	}
+}
+```
+
+---
+
 ## Frequently Asked Questions
 
 {{< faq q="What core design principle allowed Alipay to scale from 100 TPS to 544,000 TPS?" >}}
@@ -258,7 +353,7 @@ Legacy relational databases suffered from high write amplification and cross-dat
 
 ## Architectural Context & Pillar References
 
-## 📚 Research Anchors
+## Research Anchors
 
 | Claim | Source |
 |---|---|
@@ -269,7 +364,7 @@ Legacy relational databases suffered from high write amplification and cross-dat
 
 Full 100-round research dossier: `reports/research-alipay-executive-summary-100-rounds.{md,json}` (mirrored in both repositories). Grounding note: 30% external / 62% series-corpus (the corpus is itself the subject) / 8% verification-labeled. Correction note (Gate 7): the earlier description cited "583k peak TPS" without a year — every figure in this chapter now carries its year and source class. Ant-reported figures are closed-system disclosures; the TPC-C record is the only independently audited number on this page.
 
-## 🔗 Related Deep-Dives
+## Related Deep-Dives
 
 - [Series hub: Alipay Double 11](/series/alipay-double-11/)
 - [Phase 2 — LDC & OceanBase architecture](/series/alipay-double-11/phase-2-architecture/)

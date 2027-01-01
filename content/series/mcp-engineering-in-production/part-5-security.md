@@ -2,7 +2,7 @@
 title: "MCP Security Engineering: Defense-in-Depth, AST Sanitization & Sandbox Isolation"
 slug: "part-5-security"
 date: "2026-06-07T12:00:00+07:00"
-lastmod: "2026-09-09T14:30:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["MCP Security", "OWASP", "Python", "Golang", "Security", "Prompt Injection"]
@@ -22,6 +22,8 @@ weight: 6
 ---
 
 > **Answer-first:** Securing enterprise MCP deployments requires an uncompromising defense-in-depth model that replaces naive regex filtering with AST parameter sanitization, kernel-isolated sandboxing via gVisor, and real-time DLP tokenization. Implementing continuous behavioral authorization and egress network policies neutralizes indirect prompt injection, tool poisoning, and SSRF attacks, guaranteeing that untrusted model completions cannot execute arbitrary code or exfiltrate sensitive corporate data.
+
+> **Prerequisite:** Working familiarity with MCP Gateway multiplexing, rate limiting, and routing boundaries from [Part 4: MCP Gateway Architecture](/series/mcp-engineering-in-production/part-4-gateway/), along with OAuth 2.1 identity concepts and API security fundamentals.
 
 [← Part 4: MCP Gateway Architecture](/series/mcp-engineering-in-production/part-4-gateway/) | [Next Chapter: Part 6: Observability & Audit Trail →](/series/mcp-engineering-in-production/part-6-observability/)
 
@@ -273,8 +275,7 @@ graph LR
 ```
 
 ### Deterministic Tokenization Implementation
-- Every sensitive entity is replaced with a scoped, cryptographically random surrogate token: `john.doe@company.com` $
-ightarrow$ `<REDACTED_EMAIL_8F2A>`.
+- Every sensitive entity is replaced with a scoped, cryptographically random surrogate token: `john.doe@company.com` $\rightarrow$ `<REDACTED_EMAIL_8F2A>`.
 - The mapping is stored in an ephemeral, TTL-bound in-memory cache. If the agent needs to send an email back to the customer, an egress Gateway filter de-tokenizes the placeholder back to the real address upon final human-approved transmission.
 
 ---

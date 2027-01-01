@@ -3,7 +3,7 @@ title: "Part 8: Redis State Store vs Dapr Virtual Actors Showdown"
 slug: "08-redis-state-vs-dapr-virtual-actors"
 author: "Lê Tuấn Anh"
 date: "2026-08-24T14:15:04+07:00"
-lastmod: "2026-11-02T10:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 8
@@ -552,20 +552,15 @@ While Redis enables direct single-hop TCP access to an in-memory master, Dapr in
 To evaluate real-world infrastructure expenditure, we model a high-scale deployment supporting **25,000 sustained agent state mutations/second** with an active keyspace of **500,000 concurrent agent sessions** (average state payload: 4KB).
 
 ```mermaid
-gantt
-    title 3-Year Cumulative FinOps Spend ($USD) at 25,000 Updates/Sec
-    dateFormat  X
-    axisFormat %s
-
-    section Redis Cluster (In-Memory Monoculture)
-    Compute & High-Memory RAM Instances ($148,000) :active, 0, 148
-    Redis Enterprise License & Backup Infra ($72,000) :0, 72
-    Engineering Maintenance & On-Call ($110,000) :0, 110
-
-    section Dapr Virtual Actors + Managed DB
-    Kubernetes App Compute & Sidecars ($68,000) :crit, 0, 68
-    Managed PostgreSQL / DynamoDB Tier ($54,000) :0, 54
-    Engineering Maintenance & On-Call ($38,000) :0, 38
+flowchart LR
+    subgraph Redis["Redis Cluster — In-Memory Monoculture ($330K / 3yr)"]
+        direction LR
+        R1["Compute & High-Memory RAM ($148,000)"] --> R2["Enterprise License & Backup ($72,000)"] --> R3["Engineering Ops & On-Call ($110,000)"]
+    end
+    subgraph Dapr["Dapr Virtual Actors + Managed DB ($160K / 3yr)"]
+        direction LR
+        D1["Kubernetes Compute & Sidecars ($68,000)"] --> D2["Managed PostgreSQL / DynamoDB ($54,000)"] --> D3["Engineering Ops & On-Call ($38,000)"]
+    end
 ```
 
 **Detailed FinOps Breakdown:**
@@ -717,7 +712,7 @@ Dapr Actor Reminders are not stored in volatile memory; they are committed to th
 
 ---
 
-## 🔗 Related Masterclasses & Architecture Pillars
+## Related Masterclasses & Architecture Pillars
 
 * 🚀 **Deep-Dive Engineering:**
   * Explore edge networking & service meshes: [Part 10: Envoy Gateway vs. Cilium eBPF Service Mesh](/series/architectural-tradeoffs-showdowns/10-envoy-gateway-vs-cilium-ebpf-service-mesh/)

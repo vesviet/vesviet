@@ -1,7 +1,7 @@
 ---
 title: "Executive Summary: What is Vibe Coding — And Why Senior Engineers Must Care"
 date: 2026-08-16T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Why Vibe Coding is not a temporary industry fad but a fundamental transformation of software engineering from manual syntax creation to architectural curation and adversarial verification."
 categories: ["Series", "Software Engineering", "AI", "Architecture", "Engineering Management"]
@@ -124,8 +124,8 @@ The statistical divergence exposes the underlying economic reality of generative
 1. **The Velocity Mirage**: While commit volume spikes dramatically under unconstrained vibe coding, over 65% of the newly added code represents redundant boilerplate, bloated abstractions, or unvetted external dependencies that increase the overall attack surface without delivering incremental business value.
 2. **The Asymmetric Verification Cost**: A human engineer requires approximately 4 minutes to review 50 lines of carefully written human code, but requires over 18 minutes to deeply audit the same volume of AI-generated code because every assumption, type conversion, and error boundary must be actively challenged against unseen failure states.
 3. **Compound Regression Probability**: In an enterprise microservices ecosystem with $N$ interconnected services, the probability of an unverified pull request precipitating an end-to-end distributed failure scales superlinearly:
-$$P(	ext{System Failure}) = 1 - (1 - p_{	ext{defect}})^k$$
-where $p_{	ext{defect}}$ represents the per-PR defect escape rate (rising from 0.042 to 0.186 under unconstrained generation) and $k$ represents the weekly deployment frequency. At 50 deployments per week, the probability of experiencing at least one major production regression within any seven-day window approaches 99.9% unless automated multi-agent review gates actively suppress $p_{	ext{defect}}$ below 0.02.
+$$P(\text{System Failure}) = 1 - (1 - p_{\text{defect}})^k$$
+where $p_{\text{defect}}$ represents the per-PR defect escape rate (rising from 0.042 to 0.186 under unconstrained generation) and $k$ represents the weekly deployment frequency. At 50 deployments per week, the probability of experiencing at least one major production regression within any seven-day window approaches 99.9% unless automated multi-agent review gates actively suppress $p_{\text{defect}}$ below 0.02.
 
 The data unequivocally demonstrates that unconstrained vibe coding provides an illusory velocity boost that is quickly erased by downstream operational remediation costs. Conversely, organizations that deploy an automated multi-agent review pipeline achieve the holy grail of software delivery: an 83% increase in sustained developer throughput coupled with a 57% reduction in defect escape rate and a 68% decrease in human reviewer cognitive burden.
 
@@ -390,19 +390,20 @@ An engineering team instituted a strict policy: *"No AI-generated code may be me
 The rise of vibe coding does not signify the obsolescence of human engineers; rather, it signals the definitive demise of **rote syntax typists**. In the pre-AI era, a software engineer could forge a comfortable, decades-long career by simply memorizing language syntax quirks, writing repetitive CRUD boilerplate, and manually wiring REST endpoints to relational database columns. In the post-2026 landscape, these mechanical activities are effectively commoditized: frontier neural models execute them in seconds with near-zero marginal cost.
 
 ```mermaid
-quadrantChart
-    title Engineering Leverage vs System Breadth (2027 Career Map)
-    x-axis Low System Breadth --> High System Breadth
-    y-axis Low Strategic Leverage --> High Strategic Leverage
-    quadrant-1 System Architect & Orchestrator
-    quadrant-2 Security & Compiler Specialist
-    quadrant-3 Deprecated Syntax Typist
-    quadrant-4 Context & Tools Engineer
-    "Legacy Junior Developer": [0.2, 0.2]
-    "Traditional Full-Stack Coder": [0.4, 0.35]
-    "SOTA System Architect": [0.85, 0.9]
-    "Multi-Agent Workflow Lead": [0.75, 0.8]
-    "Security Verification Engineer": [0.45, 0.85]
+flowchart TD
+    Title["Engineering Leverage vs. System Breadth (2027 Career Map)"]
+    subgraph HighLeverage["High Strategic Leverage"]
+        direction LR
+        Q2["Security & Compiler Specialist — Security Verification Engineer (0.45, 0.85)"]
+        Q1["System Architect & Orchestrator — SOTA System Architect (0.85, 0.90) — Multi-Agent Workflow Lead (0.75, 0.80)"]
+    end
+    subgraph LowLeverage["Low Strategic Leverage"]
+        direction LR
+        Q3["Deprecated Syntax Typist — Legacy Junior Developer (0.20, 0.20)"]
+        Q4["Context & Tools Engineer — Traditional Full-Stack Coder (0.40, 0.35)"]
+    end
+    Title --> HighLeverage
+    HighLeverage --> LowLeverage
 ```
 
 The 2027 engineer's defensible market value resides in four higher-order cognitive domains that cannot be outsourced to raw next-token prediction:

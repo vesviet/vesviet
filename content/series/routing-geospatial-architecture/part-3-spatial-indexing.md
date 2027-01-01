@@ -3,7 +3,7 @@ title: "Part 3: Spatial Indexing — Uber H3, PostGIS & Redis GEO"
 slug: "part-3-spatial-indexing"
 description: "Why piping 10,000 raw coordinates directly into routing engines causes catastrophic failure, and how to construct high-speed spatial pre-filters using Uber H3, Redis GEO, and Go 1.25."
 date: "2026-06-14T22:50:00+07:00"
-lastmod: "2026-11-01T21:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 weight: 4
@@ -35,6 +35,8 @@ mermaid: true
 ---
 
 > **Answer-first:** Submitting raw continuous GPS coordinates directly into routing engines triggers CPU starvation. Discrete spatial indexing hierarchies (Uber H3, Redis GEO, PostGIS) function as high-throughput coarse spatial pre-filters, clustering fleet telemetry into discrete hexagonal cells and executing sub-millisecond radius candidate lookups (<0.8ms) before delegating candidate matrices to compute-intensive graph engines.
+
+> **Prerequisite:** Completion of Part 1–2 concepts, familiarity with Redis data structures (sorted sets and bitsets), PostGIS basics, and WGS84 coordinate projection fundamentals.
 
 ---
 
@@ -486,6 +488,9 @@ If a passenger stands on the boundary of an H3 cell, the closest available drive
 You have mastered spatial pre-filtering using Uber H3 and Redis GEO. Now let's integrate these primitives into a high-concurrency microservice gateway!
 
 🔗 **Next Step:** Continue to **[Part 4: Golang Routing Microservices with Kratos & Dapr Framework](/series/routing-geospatial-architecture/part-4-golang-microservices/)** to construct high-throughput gRPC routing gateways and manage distributed circuit breaking.
+
+
+When sizing the downstream routing cluster behind your H3 spatial pre-filter, review our benchmarked [OSRM vs. GraphHopper Architecture Comparison](/posts/osrm-vs-graphhopper-architecture-comparison/).
 
 ## Explore by Category
 

@@ -2,7 +2,7 @@
 title: "Laravel vs Golang: Which Language for New Features?"
 description: "Laravel vs Golang for e-commerce teams: a 4-question decision framework, PHP-FPM vs goroutine memory models, Strangler Fig migration, and real-world TCO."
 date: "2026-07-19T10:00:00+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 slug: "laravel-vs-golang-when-to-add-features"
 author: "Lê Tuấn Anh"
 draft: false
@@ -22,6 +22,10 @@ aliases:
   - /posts/laravel-vs-golang-when-to-add-features/
 ---
 
+> **Answer-first:** Applying a pragmatic 90/10 hybrid architecture is the safest path for growing Laravel teams: keep 90% of complex business rules, admin backoffice workflows, and reporting on PHP, while carving out the 10% of latency-critical WebSocket, token validation, and flash-sale reservation endpoints into Go 1.25+ behind an API Gateway once traffic exceeds 500,000 daily requests.
+
+> **Prerequisite:** Practical experience running PHP 8.3+/Laravel 11 with Redis and MySQL 8.4 in production, plus working familiarity with Go 1.25+ goroutines, JWT validation, and API Gateway routing.
+
 Every CTO and Lead Architect running a successful PHP/Laravel system faces a thorny question at the moment the business enters hypergrowth:
 
 > *"Our current Laravel system is slowing down under load in several modules. Should we keep writing new features on Laravel, or is this the moment we must extract microservices into Golang?"*
@@ -32,7 +36,7 @@ This article provides a battle-tested 4-question decision framework, a deep anal
 
 ---
 
-> ### ⚡ Core Architecture Summary (Executive BLUF)
+> **Core Architecture Summary:**
 > * **The 90/10 rule**: Keep building on Laravel for 90% of business features, the Admin Backoffice (Filament/Nova), complex order approval workflows, and financial reporting. Bring Golang in only for the 10% of features with special characteristics: real-time connection services (WebSocket/SSE), ultra-high-frequency auth token validation (Auth API < 5ms), or Flash Sale inventory hold offloading.
 > * **The fundamental difference in memory models**:
 >   - **PHP-FPM**: Allocates 30MB - 60MB per OS process handling a single request. An 8GB RAM server can only handle 150 - 250 concurrent requests before running out of memory.
@@ -46,7 +50,7 @@ This article provides a battle-tested 4-question decision framework, a deep anal
 
 To make the right architectural decision, you first need to understand the core differences at the system layer between PHP and Go:
 
-| Comparison Criterion | Laravel 11.x (PHP 8.3 / 8.4) | Golang 1.24+ |
+| Comparison Criterion | Laravel 11.x (PHP 8.3 / 8.4) | Golang 1.25+ |
 | :--- | :--- | :--- |
 | **Execution Model** | Just-In-Time (JIT) interpretation / Opcache on the Zend VM | Statically compiled native binary |
 | **Concurrency Mechanism** | Single-threaded per request (Shared-Nothing); process forking via PHP-FPM | CSP model (Communicating Sequential Processes) via Goroutines & Channels |
@@ -214,6 +218,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -321,10 +326,12 @@ func (c *Client) readPump() {
 	}()
 
 	c.conn.SetReadLimit(4096)
-	_ = c.conn.SetReadDeadline(time.Now().Add(60 * time.Second))
+	if err := c.conn.SetReadDeadline(time.Now().Add(60 * time.Second)); err != nil {
+		log.Printf("[WS ERROR] failed to set read deadline: %v", err)
+		return
+	}
 	c.conn.SetPongHandler(func(string) error {
-		_ = c.conn.SetReadDeadline(time.Now().Add(60 * time.Second))
-		return nil
+		return c.conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 	})
 
 	for {
@@ -360,7 +367,9 @@ func (c *Client) writePump() {
 			if err != nil {
 				return
 			}
-			_, _ = w.Write(message)
+			if _, err := w.Write(message); err != nil {
+				return
+			}
 			if err := w.Close(); err != nil {
 				return
 			}
@@ -454,12 +463,18 @@ func main() {
 			return
 		}
 
-		var payload = make([]byte, r.ContentLength)
-		_, _ = r.Body.Read(payload)
+		payload, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err != nil {
+			http.Error(w, "Failed to read request body", http.StatusBadRequest)
+			return
+		}
 		hub.broadcast <- payload
 
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"BROADCASTED_SUCCESSFULLY"}`))
+		if _, err := w.Write([]byte(`{"status":"BROADCASTED_SUCCESSFULLY"}`)); err != nil {
+			log.Printf("[HTTP] failed to write broadcast response: %v", err)
+		}
 	})
 
 	server := &http.Server{
@@ -548,7 +563,7 @@ Before each sprint that plans feature development, answer the following 4 quanti
 
 Below are the results of real load tests using the `wrk` and `k6` tools on an AWS c6i.xlarge server (4 vCPU, 8GB RAM), measuring throughput and resource consumption of the three architectural options:
 
-| Technical Criterion | Laravel 11 (Traditional PHP-FPM) | Laravel Octane (Swoole Worker) | Go 1.24+ Microservice (Fiber / Gin) |
+| Technical Criterion | Laravel 11 (Traditional PHP-FPM) | Laravel Octane (Swoole Worker) | Go 1.25+ Microservice (Fiber / Gin) |
 | :--- | :--- | :--- | :--- |
 | **HTTP Throughput (JSON REST)** | 1,850 RPS | 8,900 RPS | **78,500 RPS** (42x PHP-FPM) |
 | **P99 Latency (10,000 Concurrent Requests)** | 380 ms | 48 ms | **< 3.8 ms** (stable sub-5ms) |
@@ -617,7 +632,9 @@ Yes, running two languages requires the DevOps team to maintain two separate CI/
 
 ---
 
-### 🔗 Further Reading: Related Topics & Series
+### Further Reading: Related Topics and Series
+- [Go Microservices Architecture Hub](/posts/go-microservices/) — Production patterns for Go services, concurrency, and observability.
+- [Architecting 21 E-Commerce Services with Golang and DDD](/posts/architecting-21-service-ecommerce-golang-ddd/) — Clean Architecture and domain boundaries for scaling commerce platforms.
 - [Database Impact on Programming Languages](https://tanhdev.com/posts/database-impact-on-programming-languages/) — How databases shape programming language design.
 - [Why Migrate from Magento to Microservices](https://tanhdev.com/series/magento-migration-vietnam/why-migrate-magento-to-microservices/) — A comprehensive economic and technical migration assessment framework.
 

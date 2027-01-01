@@ -3,7 +3,7 @@ title: "Part 1: Core Routing Algorithms — A* & Dijkstra Visualized"
 slug: "part-1-core-algorithms"
 description: "In-depth visual breakdown of core logistics graph algorithms: Dijkstra, A*, Edge-Based Graphs, and Contraction Hierarchies (CH/CCH) with production Go 1.25 implementations."
 date: "2026-06-14T22:35:00+07:00"
-lastmod: "2026-11-01T21:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 weight: 2
@@ -32,6 +32,8 @@ mermaid: true
 ---
 
 > **Answer-first:** For large-scale Distance Matrix computations $O(N^2)$, single-source Dijkstra combined with Contraction Hierarchies (CH) substantially outperforms A* by generating an entire shortest-path tree in a single pass. Edge-based graph transformations accurately enforce turn prohibitions, while Customizable Contraction Hierarchies (CCH) enable sub-3s dynamic traffic weight updates with sub-millisecond query latencies.
+
+> **Prerequisite:** Solid grasp of weighted directed graphs, priority queues (binary heaps), Go 1.25 interfaces, and basic spatial coordinate systems (WGS84 latitude/longitude).
 
 ---
 

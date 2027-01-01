@@ -2,7 +2,7 @@
 title: "Alipay Double 11 Scale Evolution Timeline: 2009-2026"
 slug: "phase-1-timeline"
 date: "2026-05-02T18:10:00+07:00"
-lastmod: "2026-09-12T12:45:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 description: "Detailed historical timeline of Alipay Double 11 scaling evolution from 2009 to 2026, analyzing traffic crises, resets, and operational maturity."
 ShowToc: true
@@ -48,9 +48,9 @@ The decade-long journey can be divided into four distinct architectural eras, ma
 
 ```mermaid
 graph TD
-    A["Phase 1: Vertical Scaling & Heuristics <br> 2009-2012"] -->|"Centralized DB Bottleneck"| B["Phase 2: Horizontal Unitization - LDC <br> 2013-2014"]
-    B -->|"Confidence & Validation Gap"| C["Phase 3: Production Stress Testing <br> 2014-2018"]
-    C -->|"Resource Cost & Prep Overhead"| D["Phase 4: Cloud-Native & Elasticity <br> 2018-2020+"]
+    A["Phase 1: Vertical Scaling & Heuristics  —  2009-2012"] -->|"Centralized DB Bottleneck"| B["Phase 2: Horizontal Unitization - LDC  —  2013-2014"]
+    B -->|"Confidence & Validation Gap"| C["Phase 3: Production Stress Testing  —  2014-2018"]
+    C -->|"Resource Cost & Prep Overhead"| D["Phase 4: Cloud-Native & Elasticity  —  2018-2020+"]
 
     subgraph Phase 1
         A1["Vertical DB Upgrades"] --> A2["Connection Pool Tuning"]
@@ -183,13 +183,11 @@ The engineering trục (TPS) has a business mirror — Alibaba Double 11 GMV (pr
 And a note that applies to every TPS figure in this chapter — each record carries its year: **256,000 TPS (2017)**, the press-recorded payment milestone; **544,000 TPS (2019)**, the Ant-reported OceanBase peak; **583,000 TPS (2020)**, the Ant-reported multi-region peak. Three records, three years, one system:
 
 ```mermaid
-timeline
-    title GMV × architecture: each generation triggered by the one before
-    2009-2011 : ¥0.05-9B - centralized Oracle, vertical tuning
-    2012-2014 : ¥19-57B - the wall, sharding, LDC debut 2013
-    2015-2017 : ¥91-170B - OceanBase v1.x, automated FLST, 256K TPS
-    2018-2019 : ¥210-268B - OceanBase v2.x, 544K TPS + TPC-C 707M tpmC
-    2020-2021 : ¥498-540B - multi-region active-active, 583K TPS
+flowchart LR
+    G1["2009-2011: CNY 0.05-9B — Centralized Oracle — Vertical Tuning"] --> G2["2012-2014: CNY 19-57B — Scaling Wall, Sharding — LDC Debut (2013)"]
+    G2 --> G3["2015-2017: CNY 91-170B — OceanBase v1.x, FLST — 256K Peak TPS"]
+    G3 --> G4["2018-2019: CNY 210-268B — OceanBase v2.x — 544K TPS / 707M tpmC"]
+    G4 --> G5["2020-2021: CNY 498-540B — Multi-Region Active-Active — 583K Peak TPS"]
 ```
 
 ---
@@ -294,7 +292,7 @@ In the context of Phase 1 Timeline, system reliability depends on clean componen
 
 The per-year TPS table reads as engineering ceilings, not product benchmarks — each row is the peak of that year's architecture on that year's hardware, and the gaps between rows (2012 ~2,000 to 2013 20,000; 2016 200,000 to 2019 544,000) are architecture generations, not tuning increments. Note also what the table deliberately omits: the between-years (2011, 2015, 2018 have no rows because the series corpus anchors only generation-marking years), and the GMV axis runs a separate table because business totals and engineering peaks phase-shift on purpose. Any reading that linearly interpolates missing years, or merges the two tables into one series, is reading a chart that was never drawn.
 
-## 📚 Research Anchors
+## Research Anchors
 
 | Claim | Source |
 |---|---|

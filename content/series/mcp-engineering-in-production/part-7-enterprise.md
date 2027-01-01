@@ -2,7 +2,7 @@
 title: "Enterprise MCP Strategy: Kubernetes Orchestration, Multi-Region & SemVer Governance"
 slug: "part-7-enterprise"
 date: "2026-06-08T12:00:00+07:00"
-lastmod: "2026-09-09T14:30:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Kubernetes", "Architecture", "ArgoCD", "OPA"]
@@ -22,6 +22,8 @@ weight: 8
 ---
 
 > **Answer-first:** Scaling Model Context Protocol across multi-tenant enterprise clusters necessitates Kubernetes deployments with custom SSE connection metrics, multi-region active-active routing, and SemVer 2.0 tool contract governance. Enforcing Open Policy Agent admission controls alongside automated Argo Rollouts canary deployments guarantees zero-downtime upgrades, deterministic backward compatibility, and isolated tenant quotas across high-velocity distributed autonomous agent ecosystems.
+
+> **Prerequisite:** Solid grasp of OpenTelemetry GenAI tracing, latency histograms, and tamper-evident audit logging from [Part 6: Observability & Audit Trail](/series/mcp-engineering-in-production/part-6-observability/), plus practical Kubernetes deployment and progressive delivery experience.
 
 [← Part 6: Observability & Audit Trail](/series/mcp-engineering-in-production/part-6-observability/) | [Series Hub: MCP Engineering in Production →](/series/mcp-engineering-in-production/)
 

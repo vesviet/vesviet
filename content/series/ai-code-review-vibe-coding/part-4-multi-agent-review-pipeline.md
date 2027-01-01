@@ -1,7 +1,7 @@
 ---
 title: "Part 4: Multi-Agent Review Pipeline — AST Analysis, Adversarial Challenger & CI Automation"
 date: 2026-08-20T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Architecting an enterprise multi-agent code review pipeline in GitHub Actions: Generator-Critic pattern, AST structural auditors, adversarial challengers, and consensus gates."
 categories: ["Series", "Software Engineering", "AI", "CI/CD", "Code Review", "DevOps"]
@@ -208,12 +208,9 @@ flowchart LR
 ### The Mathematical Formulation of the Consensus Risk Score
 The consensus engine does not apply naive majority voting. Instead, it computes a Bayesian posterior probability of unhandled operational risk based on observed evidence findings $\mathbf{F} = \{f_1, f_2, \dots, f_m\}$:
 
-$$P(	ext{Risk} \mid \mathbf{F}) = rac{P(	ext{Risk}) \prod_{i=1}^m P(f_i \mid 	ext{Risk})}{P(	ext{Risk}) \prod_{i=1}^m P(f_i \mid 	ext{Risk}) + P(
-eg	ext{Risk}) \prod_{i=1}^m P(f_i \mid 
-eg	ext{Risk})}$$
+$$P(\text{Risk} \mid \mathbf{F}) = \frac{P(\text{Risk}) \prod_{i=1}^m P(f_i \mid \text{Risk})}{P(\text{Risk}) \prod_{i=1}^m P(f_i \mid \text{Risk}) + P(\neg\text{Risk}) \prod_{i=1}^m P(f_i \mid \neg\text{Risk})}$$
 
-Each finding $f_i$ is weighted by the historical precision $\pi_a$ and recall $
-ho_a$ of the emitting agent $a \in \{	ext{AST}, 	ext{Security}, 	ext{Performance}, 	ext{Challenger}\}$. For example, because the AST Invariant Auditor operates with deterministic compiler parsers, its findings carry a precision rating of $\pi_{	ext{AST}} = 0.99$, whereas exploratory boundary challengers carry $\pi_{	ext{Chall}} = 0.78$.
+Each finding $f_i$ is weighted by the historical precision $\pi_a$ and recall $\rho_a$ of the emitting agent $a \in \{\text{AST}, \text{Security}, \text{Performance}, \text{Challenger}\}$. For example, because the AST Invariant Auditor operates with deterministic compiler parsers, its findings carry a precision rating of $\pi_{\text{AST}} = 0.99$, whereas exploratory boundary challengers carry $\pi_{\text{Chall}} = 0.78$.
 
 If the computed posterior risk exceeds the enterprise ceiling of $0.20$, or if any finding is categorized as a `CRITICAL` vulnerability (such as an unauthenticated administrative route or a slopsquatted package), the pull request merge button is locked and an actionable prompt payload is generated for the developer.
 

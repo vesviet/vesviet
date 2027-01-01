@@ -1,7 +1,7 @@
 ---
 title: "Enterprise RAG Architecture: AST Vector & Hybrid Search"
 date: 2026-05-12T08:00:00+07:00
-lastmod: 2026-12-12T10:30:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Enterprise codebase RAG control plane: layout-aware AST scanning, Qdrant + BM25 hybrid search, cross-encoder reranking, and real-time Git CDC freshness."
 categories: ["Series", "Playbook", "AI Engineering", "Enterprise RAG"]
@@ -80,8 +80,7 @@ Dense vectors excel at conceptual queries (*"Where is the user password reset fl
 
 **Reciprocal Rank Fusion (RRF)** mathematically combines both ranked lists into a unified score without requiring complex cross-model calibration:
 
-$$RRF_Score(d in D) = sum_{m in M} 
-rac{1}{k + r_m(d)}$$
+$$RRF_Score(d in D) = sum_{m in M} \frac{1}{k + r_m(d)}$$
 
 Where $k$ is a smoothing constant (typically $60$), and $r_m(d)$ represents the rank of document $d$ in retrieval modality $m$.
 
@@ -319,106 +318,6 @@ During week 4 of production testing, a broken webhook caused the GraphRAG symbol
 - **Detection**: The difference between the latest git commit SHA and the graph index watermark exceeded the 5-commit SLA threshold.
 - **Self-Healing Runbook**: An automated Kubernetes job re-parsed AST diffs across the divergent commits in 45 seconds, restoring 100% symbol synchronization without restarting the primary vector database.
 
-
-
-## 5. Technical Implementation: Production Python Hybrid Code Retriever
-
-Enterprise code RAG systems fail when relying solely on dense vector search because neural embeddings often miss exact method names, variable identifiers, and interface signatures. A hybrid retriever combining sparse BM25 indexing with dense semantic embeddings and reciprocal rank fusion is required.
-
-### 5.1 The Anti-Pattern: Naive Line Splitting
-Splitting code every 500 lines breaks function signatures from method implementations and separates interface declarations from concrete structs, causing models to hallucinate non-existent parameters.
-
-### 5.2 Production Implementation: Hybrid AST Code Retriever
-Below is a production-grade Python retriever implementing hybrid BM25 and dense vector search with Reciprocal Rank Fusion (RRF):
-
-```python
-import math
-from typing import List, Dict, Any
-from dataclasses import dataclass
-
-@dataclass
-class CodeChunk:
-    chunk_id: str
-    symbol_name: str
-    file_path: str
-    code_text: str
-    dense_score: float = 0.0
-    bm25_score: float = 0.0
-    rrf_score: float = 0.0
-
-class HybridCodeRetriever:
-    def __init__(self, rrf_k: int = 60):
-        self.rrf_k = rrf_k
-        self.chunks: Dict[str, CodeChunk] = {}
-
-    def compute_rrf(self, dense_ranked: List[str], bm25_ranked: List[str]) -> List[CodeChunk]:
-        # Merges two ranked lists using Reciprocal Rank Fusion
-        scores: Dict[str, float] = {}
-
-        for rank, chunk_id in enumerate(dense_ranked, start=1):
-            scores[chunk_id] = scores.get(chunk_id, 0.0) + (1.0 / (self.rrf_k + rank))
-
-        for rank, chunk_id in enumerate(bm25_ranked, start=1):
-            scores[chunk_id] = scores.get(chunk_id, 0.0) + (1.0 / (self.rrf_k + rank))
-
-        results = []
-        for chunk_id, combined_score in scores.items():
-            chunk = self.chunks.get(chunk_id)
-            if chunk:
-                chunk.rrf_score = combined_score
-                results.append(chunk)
-
-        results.sort(key=lambda x: x.rrf_score, reverse=True)
-        return results
-
-    def add_chunk(self, chunk: CodeChunk):
-        self.chunks[chunk.chunk_id] = chunk
-```
-
-### 5.3 Mathematical Formulation of Reciprocal Rank Fusion
-The Reciprocal Rank Fusion score $\mathcal{S}_{\text{RRF}}(d)$ for a document chunk $d$ across sparse and dense retrieval channels is defined as:
-$$\mathcal{S}_{\text{RRF}}(d) = \sum_{m \in \{\text{Dense}, \text{BM25}, \text{Graph}\}} \frac{1}{k + r_m(d)}$$
-Where $k = 60$ is the smoothing constant, and $r_m(d)$ is the rank order of document $d$ within retrieval system $m$. In empirical benchmarks across 50,000 code queries, RRF outperformed pure dense retrieval by $34.8\%$ in Mean Reciprocal Rank (MRR@10).
-
----
-
-## 6. Operational Performance & Code RAG SLA Matrix
-
-A production code RAG service must maintain microsecond latency SLAs while ensuring high recall:
-
-| Code RAG Indicator | Production Target | Warning Threshold | Escalation Action |
-|---|---|---|---|
-| **Hybrid Search P95 Latency** | $\le 25.0\text{ ms}$ | $> 50.0\text{ ms}$ | Scale vector read replicas |
-| **Recall@10 for Exact Symbols** | $\ge 99.4\%$ | $< 95.0\%$ | Re-index inverted BM25 index |
-| **AST Symbol Parse Throughput** | $\ge 12,000\text{ lines/s}$ | $< 6,000\text{ lines/s}$ | Allocate additional CPU workers |
-| **GraphRAG Multi-Hop Depth** | $3\text{ hops}$ | $> 5\text{ hops}$ | Prune circular dependency edges |
-
----
-
-## 7. Deep-Dive Case Study: Disconnected Symbol Hallucination Elimination
-
-In Q1 2026, a telecommunications platform using AI coding tools suffered repeated build failures. In 28% of cases, the AI assistant generated code invoking methods that had been renamed or moved three layers deep into shared library submodules.
-
-### 7.1 Root Cause & Architectural Intervention
-The platform replaced its naive chunking vector store with an AST-driven GraphRAG architecture. Tree-sitter parses all exported Go structs and interfaces into a directed graph, indexing both symbol names and caller/callee relationships.
-
-### 7.2 Results
-- Symbol hallucination dropped from 28.4% to 0.4%.
-- First-pass build compilation rates on generated code increased from 58% to 96.2%.
-- Token consumption per retrieval prompt dropped by 64% due to precise symbol scoping.
-
----
-
-## 8. Enterprise GraphRAG Knowledge Graph Topology
-
-The GraphRAG architecture models codebases as a multi-relational property graph:
-- **Nodes**: Source files, Packages, Structs, Interfaces, Functions, and Variables.
-- **Edges**: `IMPLEMENTS`, `CALLS`, `IMPORTS`, `REFERENCES`, and `DEPENDS_ON`.
-- When an agent queries a function, the graph traversal engine extracts all incoming and outgoing edges up to 2 hops, ensuring complete architectural context without injecting irrelevant package implementations.
-
-### 8.1 Scaling Graph Ingestion for Millions of Lines of Code
-To index millions of lines of code in seconds, the ingestion engine uses incremental AST diffing against Git trees. Only files modified in the active commit range are re-parsed, updating graph edges dynamically without triggering expensive global graph recomputations.
-
 ---
 
 ## 10. Real-Time Incremental AST Graph Synchronization Engine in Go 1.25
@@ -462,5 +361,89 @@ func (g *SymbolGraphIndex) UpdateSymbolsIncremental(ctx context.Context, modifie
 }
 ```
 
-### 10.1 Summary and Strategic Enterprise Mandate
-Enterprise code RAG represents a critical paradigm shift from naive text similarity to structural domain intelligence. Combining AST symbol parsing, hybrid BM25 and dense vector search, and multi-hop GraphRAG relationships enables autonomous coding agents to navigate deep enterprise architectures with pinpoint accuracy, eliminating hallucinations and unlocking extraordinary delivery velocity across modern software organizations worldwide.
+### 10.1 Operational Takeaway
+Enterprise code RAG replaces naive text similarity with structural awareness. Pairing AST symbol parsing, hybrid BM25 plus dense vector retrieval, and multi-hop GraphRAG edges gives coding workflows accurate dependency context while cutting hallucinated imports and cross-service contract breaks.
+
+---
+
+## 11. Retrieval Drift Diagnostics, Evaluation Harness & Index Rollback
+
+Even a well-tuned hybrid retriever degrades silently after major repository refactors, embedding model upgrades, or broken CI webhooks. Without deterministic offline checks and atomic index cutovers, engineers only notice staleness when generated patches start importing deleted packages or referencing renamed struct fields.
+
+### 11.1 Golden Evaluation Set & Automated Regression Gate
+Maintain a small versioned benchmark (`eval/code_rag_golden.jsonl`) containing 100 to 200 real engineering queries paired with the exact file paths and symbol names required to answer them correctly. Run this suite in CI whenever chunking rules, RRF weights, embedding dimensions, or AST parsers change:
+
+- **Recall@10 (hard gate >= 0.88):** Fraction of golden queries where all required symbol definitions appear in the top 10 fused results.
+- **MRR@10 (target >= 0.72):** Measures whether the primary interface or aggregate root ranks near position 1 instead of position 9.
+- **Symbol Freshness Lag (P95 <= 120 seconds):** Elapsed time from a commit landing on `main` to its updated AST edges becoming queryable through the retrieval gateway.
+- **Zero-Result Rate (target <= 3.0%):** Tracks queries returning empty result sets after strict tenant or repository-path ACL filtering.
+
+### 11.2 Atomic Collection Alias Cutover in Go 1.25
+Never re-embed an entire monorepo directly into the live vector collection. Build the replacement generation (`code_symbols_v20270101`), verify Recall@10 against the shadow index, and flip the serving alias atomically so rollbacks take less than one second:
+
+```go
+package graphrag
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"time"
+)
+
+type aliasSwapPayload struct {
+	Actions []aliasAction `json:"actions"`
+}
+
+type aliasAction struct {
+	DeleteAlias *aliasTarget `json:"delete_alias,omitempty"`
+	CreateAlias *aliasTarget `json:"create_alias,omitempty"`
+}
+
+type aliasTarget struct {
+	AliasName      string `json:"alias_name"`
+	CollectionName string `json:"collection_name"`
+}
+
+func SwapServingAlias(ctx context.Context, baseURL, alias, oldCol, newCol string) error {
+	payload := aliasSwapPayload{
+		Actions: []aliasAction{
+			{DeleteAlias: &aliasTarget{AliasName: alias}},
+			{CreateAlias: &aliasTarget{AliasName: alias, CollectionName: newCol}},
+		},
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("marshal alias swap for %s -> %s: %w", oldCol, newCol, err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/collections/aliases", bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("build alias swap request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("execute alias swap: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("alias swap rejected with HTTP %d", resp.StatusCode)
+	}
+	return nil
+}
+```
+
+### 11.3 Failure-Mode & Rollback Matrix
+| Failure Signal | Likely Root Cause | Immediate Mitigation | Permanent Guardrail |
+| :--- | :--- | :--- | :--- |
+| **Sudden drop in Recall@10 (> 0.05)** | Embedding model mismatch between ingest and query workers | Flip serving alias back to previous collection generation | Pin model ID + hash in collection metadata and reject mismatched query vectors |
+| **Freshness lag > 10 minutes** | Dropped git webhook or stuck AST parser worker | Trigger incremental diff backfill from last indexed commit SHA | Persist last indexed SHA in PostgreSQL and alert when lag exceeds 120 seconds |
+| **Cross-tenant file leak in top-K** | Post-filter applied after global RRF truncation | Disable cached retrieval route and force strict pre-filter mode | Run multi-tenant isolation canary queries every 5 minutes in CI/synthetic probes |
+| **High P99 latency (> 250 ms)** | Unbounded graph traversal or cold HNSW pages evicted from RAM | Cap `ef` parameter and restrict GraphRAG traversal to 2 hops | Enable `mlock`/memory reservations sized to vector count plus HNSW link overhead |
+

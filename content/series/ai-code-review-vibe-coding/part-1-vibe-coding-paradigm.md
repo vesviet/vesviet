@@ -1,7 +1,7 @@
 ---
 title: "Part 1: The Vibe Coding Paradigm — Non-Technical Velocity vs. Architectural Debt"
 date: 2026-08-17T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 description: "How engineering leaders, product managers, and founders harness AI coding agents without accumulating toxic architectural debt through Specification-Driven Development."
 categories: ["Series", "Software Engineering", "AI", "Product Leadership", "Architecture"]
@@ -395,7 +395,7 @@ func main() {
 This Go implementation enforces several crucial production constraints:
 - **Explicit Negative Path Mandate**: The linter refuses to allow code generation if the specification fails to define HTTP error responses. A coding agent prompted without negative paths will generate happy-path code that panics on network failure.
 - **Invariants as Code**: State invariants (such as idempotency and transaction isolation) are treated as first-class programmatic objects rather than informal natural language notes.
-- **Zero Pseudo-Code**: Complete Go 1.25+ standard library implementation with concurrency safety, explicit context deadlines, and full type definitions.
+- **Compilable Production Code**: Complete Go 1.25+ standard library implementation with concurrency safety, explicit context deadlines, and full type definitions.
 
 ---
 
@@ -434,7 +434,7 @@ During the first sprint, SDD may appear slightly slower than raw, unconstrained 
 
 ---
 
-## 9. Anchor Pillar Hubs & Further Architectural Reference
+## 9. Further Architectural Reference
 
 To explore foundational patterns in enterprise microservices, scalable distributed backends, and AI frontend integrations, consult our technical guides:
 

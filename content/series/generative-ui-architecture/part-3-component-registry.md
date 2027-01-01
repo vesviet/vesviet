@@ -2,7 +2,7 @@
 title: "Component Registry & WebMCP Bridge: Dynamic UI Orchestration"
 slug: "part-3-component-registry"
 date: "2026-05-30T12:00:00+07:00"
-lastmod: "2026-09-21T10:00:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Generative UI", "WebMCP", "Zod", "Architecture"]
@@ -301,7 +301,7 @@ sequenceDiagram
 
 ### Corrective Actions Implemented
 - **Mandatory Dynamic `import()` Loaders**: Prohibited direct component object imports in registry manifests. All component definitions must provide a zero-dependency function closure returning a dynamic import promise (`loader: () => import(...)`).
-- **Automated Bundle Size CI Gate**: Added a GitHub Actions workflow asserting that no individual entry chunk exceeds $150	ext{ KB}$. Any PR causing entry bundle inflation fails automatically.
+- **Automated Bundle Size CI Gate**: Added a GitHub Actions workflow asserting that no individual entry chunk exceeds $150\text{ KB}$. Any PR causing entry bundle inflation fails automatically.
 
 ---
 

@@ -2,7 +2,7 @@
 title: "Executive Summary: Generative UI Architecture & Stream Rendering Guide"
 slug: "executive-summary"
 date: "2026-05-30T12:00:00+07:00"
-lastmod: "2026-09-21T10:00:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Generative UI", "React", "TypeScript", "Frontend", "JSON Schema", "Architecture", "WebMCP"]
@@ -101,7 +101,7 @@ event: ui_commit
 data: {"jsonrpc": "2.0", "method": "commitComponent", "params": {"instanceId": "grid-78a9", "checksum": "sha256:e3b0c44..."}}
 ```
 
-By streaming deltas rather than monolithic payloads, the client begins rendering UI primitives within $78	ext{ ms}$ of request dispatch, providing immediate visual feedback while the LLM continues computing background analytics.
+By streaming deltas rather than monolithic payloads, the client begins rendering UI primitives within $78\text{ ms}$ of request dispatch, providing immediate visual feedback while the LLM continues computing background analytics.
 
 ---
 
@@ -260,7 +260,7 @@ sequenceDiagram
 Engineering teams operating Generative UI systems must enforce seven strict invariants across their deployment pipelines:
 
 - [ ] **Invariant 1 (Monotonic Ordering)**: Every streaming chunk carries a monotonically increasing integer sequence number; out-of-order chunks are quarantined.
-- [ ] **Invariant 2 (Sub-100ms TTFC)**: First component skeleton must mount on the client DOM in under $100	ext{ ms}$ of network transmission.
+- [ ] **Invariant 2 (Sub-100ms TTFC)**: First component skeleton must mount on the client DOM in under $100\text{ ms}$ of network transmission.
 - [ ] **Invariant 3 (Zero DOM XSS)**: Props are strictly constrained to JSON primitives (string, number, boolean, array, object); no raw HTML or script execution is permitted.
 - [ ] **Invariant 4 (Schema Runtime Gate)**: No component can be instantiated without passing a client-side Zod validator.
 - [ ] **Invariant 5 (State Isolation)**: Each dynamic component manages its local state via isolated Nanostores signals to prevent full-tree React re-renders.
@@ -395,7 +395,7 @@ Deceptive UI rendering (such as an LLM generating a fake login prompt) is preven
 {{< /faq >}}
 
 {{< faq "Does Generative UI increase backend LLM token consumption?" >}}
-Surprisingly, no. Structured JSON Schema output typically consumes $20	ext{--}35\%$ fewer tokens than verbose conversational explanations. Instead of generating two paragraphs of text explaining a financial trade, the model generates a concise 45-token JSON tool call containing exact currency figures and stock tickers, reducing LLM generation latency and operational inference costs.
+Surprisingly, no. Structured JSON Schema output typically consumes $20\text{--}35\%$ fewer tokens than verbose conversational explanations. Instead of generating two paragraphs of text explaining a financial trade, the model generates a concise 45-token JSON tool call containing exact currency figures and stock tickers, reducing LLM generation latency and operational inference costs.
 {{< /faq >}}
 
 ---

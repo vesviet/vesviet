@@ -2,7 +2,7 @@
 title: "Part 3: Optimizing Qdrant Hybrid Search: Combining Dense, Sparse Vectors & Hard Filters"
 slug: "part-3-qdrant-hybrid-search"
 date: "2026-06-13T08:00:00+07:00"
-lastmod: "2026-09-11T08:45:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Qdrant", "Hybrid Search", "Vector Database", "HNSW", "Golang"]
@@ -38,7 +38,7 @@ In modern e-commerce search infrastructure, engineering teams often engage in id
 
 ### The Limitations of Dense Vectors
 Dense embedding models (such as `BAAI/bge-m3` or `text-embedding-3-large`) map text sequences into a continuous, high-dimensional vector space ($\mathbb{R}^{1024}$). They excel at understanding conceptual semantics, synonyms, and multi-word intent (*"cozy winter outerwear"* naturally clusters near *"down-filled parkas"*). However, dense models struggle with exact token discriminability:
-*   **Alphanumeric Inability**: A dense vector treats `Sony WH-1000XM4` and `Sony WH-1000XM5` as almost identical coordinates ($	ext{cosine similarity} > 0.98$), frequently returning the discontinued predecessor when the shopper explicitly requested the flagship model.
+*   **Alphanumeric Inability**: A dense vector treats `Sony WH-1000XM4` and `Sony WH-1000XM5` as almost identical coordinates ($\text{cosine similarity} > 0.98$), frequently returning the discontinued predecessor when the shopper explicitly requested the flagship model.
 *   **Part Numbers and Specifications**: Searching for specific hardware dimensions (*"3/8 inch brass hex bolt"*) produces near-identical vectors to *"1/2 inch brass hex bolt"*, resulting in expensive return shipping rates when customers receive incompatible components.
 
 ### The Limitations of Sparse Vectors
@@ -108,14 +108,14 @@ flowchart TD
 ```
 
 ### HNSW Mathematical Formulation
-Hierarchical Navigable Small World (HNSW) graphs organize vectors into layered geometric networks. Upper layers contain long-range highway links for coarse routing, while the bottom layer ($	ext{Layer } 0$) contains dense, local nearest-neighbor connections.
+Hierarchical Navigable Small World (HNSW) graphs organize vectors into layered geometric networks. Upper layers contain long-range highway links for coarse routing, while the bottom layer ($\text{Layer } 0$) contains dense, local nearest-neighbor connections.
 
 The probability of a vector node being present in layer $l$ is governed by a decaying exponential distribution:
 
-$$P(l) = e^{-l \cdot m_L} \quad 	ext{where } m_L = rac{1}{\ln(m)}$$
+$$P(l) = e^{-l \cdot m_L} \quad \text{where } m_L = \frac{1}{\ln(m)}$$
 
 The key tuning parameters for e-commerce catalogs include:
-*   `m = 16`: The number of bi-directional links established per node. Higher values increase recall but expand RAM footprint by $16 	imes 8 	ext{ bytes} = 128 	ext{ bytes}$ per vector.
+*   `m = 16`: The number of bi-directional links established per node. Higher values increase recall but expand RAM footprint by $16 \times 8 \text{ bytes} = 128 \text{ bytes}$ per vector.
 *   `ef_construct = 128`: The search depth evaluated during index construction. A value of 128 ensures 99%+ graph connectivity during bulk catalog imports.
 *   `ef = 64`: The search depth evaluated at runtime query execution. Setting `ef=64` maintains 98.6% recall while restricting scan latency to under 3.5ms.
 
@@ -231,7 +231,7 @@ When an agentic engine retrieves candidate lists from both a dense vector model 
 ### Why Score Normalization Fails
 A common naive approach is min-max normalization:
 
-$$\hat{S} = rac{S - S_{\min}}{S_{\max} - S_{\min}}$$
+$$\hat{S} = \frac{S - S_{\min}}{S_{\max} - S_{\min}}$$
 
 This approach breaks down in production:
 *   Dense cosine similarity scores are bounded in $[-1, 1]$, but in practice cluster tightly in $[0.65, 0.92]$ for language models.
@@ -240,13 +240,13 @@ This approach breaks down in production:
 ### The Reciprocal Rank Fusion (RRF) Solution
 Developed by Cormack et al., **Reciprocal Rank Fusion (RRF)** evaluates candidate position rather than raw score magnitude:
 
-$$	ext{RRF\_Score}(d \in D) = \sum_{m \in M} rac{w_m}{k + r_m(d)}$$
+$$\text{RRF\_Score}(d \in D) = \sum_{m \in M} \frac{w_m}{k + r_m(d)}$$
 
 Where:
-*   $M$ is the set of retrieval models (e.g., $M = \{	ext{Dense}, 	ext{Sparse}\}$).
+*   $M$ is the set of retrieval models (e.g., $M = \{\text{Dense}, \text{Sparse}\}$).
 *   $r_m(d)$ is the 1-based rank position of product $d$ within model $m$'s result list. If a product does not appear in a model's top candidates, its rank is treated as $\infty$.
 *   $k$ is a smoothing constant, empirically calibrated to $k = 60$. It prevents top-ranked candidates in one list from disproportionately penalizing candidates ranked slightly lower in another.
-*   $w_m$ is an optional model weight (typically $w_{	ext{dense}} = 0.6$ and $w_{	ext{sparse}} = 0.4$ for e-commerce).
+*   $w_m$ is an optional model weight (typically $w_{\text{dense}} = 0.6$ and $w_{\text{sparse}} = 0.4$ for e-commerce).
 
 ```mermaid
 flowchart LR
@@ -280,19 +280,18 @@ flowchart LR
 ### The Physics of High-Dimensional Vector RAM
 Every 1024-dimensional floating point vector consumes:
 
-$$	ext{Bytes per Vector} = 1024 	imes 4 	ext{ bytes (FP32)} = 4,096 	ext{ bytes} = 4 	ext{ KB}$$
+$$\text{Bytes per Vector} = 1024 \times 4 \text{ bytes (FP32)} = 4,096 \text{ bytes} = 4 \text{ KB}$$
 
 For a store catalog of 5,000,000 SKUs, holding raw vector embeddings in RAM requires:
 
-$$	ext{RAM}_{	ext{raw}} = 5,000,000 	imes 4 	ext{ KB} = 20 	ext{ GB}$$
+$$\text{RAM}_{\text{raw}} = 5,000,000 \times 4 \text{ KB} = 20 \text{ GB}$$
 
-When factoring in HNSW graph link structures ($16 	ext{ links} 	imes 8 	ext{ bytes} pprox 128 	ext{ bytes/vector}$) and operational buffers, a multi-replica cluster requires hundreds of gigabytes of expensive cloud RAM.
+When factoring in HNSW graph link structures ($16 \text{ links} \times 8 \text{ bytes} \approx 128 \text{ bytes/vector}$) and operational buffers, a multi-replica cluster requires hundreds of gigabytes of expensive cloud RAM.
 
 ### Scalar Quantization (INT8) Mechanics
 Scalar Quantization maps continuous 32-bit floating-point numbers into discrete 8-bit signed integers ($[-128, 127]$):
 
-$$q_i = 	ext{round}\left( rac{v_i - v_{\min}}{v_{\max} - v_{\min}} 	imes 255 
-ight) - 128$$
+$$q_i = \text{round}\left( \frac{v_i - v_{\min}}{v_{\max} - v_{\min}} \times 255 \right) - 128$$
 
 ```mermaid
 flowchart LR
@@ -346,7 +345,7 @@ sequenceDiagram
 ```
 
 ### Forensic Root Cause
-The `ef` parameter determines how many nearest-neighbor candidates are explored at each layer of the HNSW graph during query time. Increasing `ef` from 64 to 512 increases the number of vector distance calculations per query by roughly $8	imes$. Under 8,000 QPS concurrency, this exploded total vector dot-product computations from 500,000 ops/sec to over 4,000,000 ops/sec, completely thrashing CPU L3 caches and exhausting worker thread pools.
+The `ef` parameter determines how many nearest-neighbor candidates are explored at each layer of the HNSW graph during query time. Increasing `ef` from 64 to 512 increases the number of vector distance calculations per query by roughly $8\times$. Under 8,000 QPS concurrency, this exploded total vector dot-product computations from 500,000 ops/sec to over 4,000,000 ops/sec, completely thrashing CPU L3 caches and exhausting worker thread pools.
 
 ### Permanent Architecture Upgrades
 1.  **Strict Parameter Governance**: Runtime `ef` is hardcoded to `ef=64` in production configs, delivering 98.6% recall with sub-4ms latency.

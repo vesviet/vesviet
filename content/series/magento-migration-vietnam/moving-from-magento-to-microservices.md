@@ -3,7 +3,7 @@ title: "Migrating Magento to Microservices with Zero Downtime"
 slug: "moving-from-magento-to-microservices"
 author: "Lê Tuấn Anh"
 date: "2026-04-14T21:20:00+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 draft: false
 series: ["magento-migration-vietnam"]
 tags: ["Magento", "Microservices", "Migration", "Architecture", "Debezium", "Dapr", "Envoy", "Golang"]
@@ -21,10 +21,9 @@ mermaid: true
 aliases:
 ---
 
-> **Core summary (answer-first):** Migrating a massive e-commerce monolith like Magento 2 to a distributed Microservices architecture requires a zero-downtime cutover technique. The only viable strategy in production is a **3-phase Strangler Fig pattern**:
-> 1. **Phase 1 (Read-Path Strangling):** Use Envoy API Gateway to route all read traffic (Catalog/Search) to a new cluster of Go Microservices, while data is synchronized in real time from Magento's MySQL to PostgreSQL/OpenSearch via **Debezium CDC (Change Data Capture)** on the binlog.
-> 2. **Phase 2 (Write-Path & Bidirectional Sync):** Extract the core write domains (Cart, Order, Customer) into independent Microservices, implementing two-way synchronization back to Magento through a **Transactional Outbox Worker** built with Go 1.24 and Apache Kafka to maintain backward compatibility with legacy subsystems (ERP, WMS, Fulfillment).
-> 3. **Phase 3 (Cutover & 30-Day Hot Standby):** Cut over 100% of traffic to the Microservices, keep Magento running as a hot standby replica for 30 days with a rollback capability of under 5 minutes, and only then decommission the physical/EC2 servers.
+> **Prerequisite:** Working experience with Magento 2 EAV schemas, MySQL 8.4 GTID binlogs, Apache Kafka, and Go 1.25+ backend services; see our [21-Service E-Commerce Golang DDD Blueprint](/posts/architecting-21-service-ecommerce-golang-ddd/) for target domain boundaries.
+
+> **Answer-first:** Migrating a high-volume Magento 2 monolith to Go microservices without downtime requires a three-phase Strangler Fig rollout. Route catalog reads through Envoy while Debezium CDC flattens EAV tables from the MySQL binlog, synchronize write domains via transactional outbox workers over Kafka, and retain Magento as a 30-day hot standby enabling five-minute rollback safety.
 
 ---
 
@@ -53,21 +52,21 @@ Before routing a single request through the new system, the chief architect must
 ```mermaid
 graph TD
     subgraph Monolith ["Magento 2 Legacy Monolith"]
-        EAV["EAV Data Model<br/>(400+ Tables, Splitted Attributes)"]
-        SeqID["Sequential Integer IDs<br/>(entity_id INT32/64)"]
-        MySQLBinlog["MySQL InnoDB Engine<br/>Row-based Binlog (GTID)"]
+        EAV["EAV Data Model (400+ Tables, Splitted Attributes)"]
+        SeqID["Sequential Integer IDs (entity_id INT32/64)"]
+        MySQLBinlog["MySQL InnoDB Engine - Row-based Binlog (GTID)"]
     end
 
     subgraph SyncCore ["CDC & Translation Layer"]
-        Debezium["Debezium CDC Connector<br/>(Apache Kafka Connect)"]
-        IDMap["Bi-directional ID Mapping Service<br/>(Redis + PostgreSQL)"]
-        OutboxSync["Go 1.24 Outbox Consumer<br/>(Flattening & Hydration)"]
+        Debezium["Debezium CDC Connector (Apache Kafka Connect)"]
+        IDMap["Bi-directional ID Mapping Service (Redis + PostgreSQL)"]
+        OutboxSync["Go 1.25 Outbox Consumer (Flattening & Hydration)"]
     end
 
     subgraph ModernMesh ["Modern Go Microservices"]
-        CatalogSvc["Catalog Service<br/>(PostgreSQL Document JSONB)"]
-        OrderSvc["Order Service<br/>(Event-Sourced, UUIDv7)"]
-        SearchEngine["OpenSearch Cluster<br/>(Flat Product Index)"]
+        CatalogSvc["Catalog Service (PostgreSQL Document JSONB)"]
+        OrderSvc["Order Service (Event-Sourced, UUIDv7)"]
+        SearchEngine["OpenSearch Cluster (Flat Product Index)"]
     end
 
     EAV -->|Streaming Binlog| Debezium
@@ -669,10 +668,12 @@ func (s *LegacySyncWorker) syncToMagentoWithRetry(ctx context.Context, order Ord
 			_ = resp.Body.Close()
 
 			// 3. Persist the mapping relationship into the database
-			_, _ = s.db.ExecContext(ctx,
+			if _, dbErr := s.db.ExecContext(ctx,
 				"INSERT INTO system_id_mapping (domain, legacy_id, service_uuid) VALUES ('order', $1, $2) ON CONFLICT DO NOTHING",
 				mgResponse.EntityID, order.OrderID,
-			)
+			); dbErr != nil {
+				return fmt.Errorf("persist id mapping for order %s: %w", order.OrderID, dbErr)
+			}
 			return nil
 		}
 
@@ -783,7 +784,7 @@ Migrating a massive monolith like Magento to Microservices is not a code-rewrite
 
 ---
 
-### 🔗 Related Deep-Dive Articles & Guides:
+### Related Deep-Dive Articles & Guides:
 - [Golang Microservices Architecture & DDD: Designing a 21-Service E-Commerce Platform](/posts/architecting-21-service-ecommerce-golang-ddd/)
 - [Mastering Event-Driven Architecture with Dapr & Golang](/posts/mastering-event-driven-architecture-dapr/)
 - [The Microservices Delusion: Why the Golang Modular Monolith Is the Ideal Destination](/posts/microservices-delusion-why-golang-modular-monolith-is-the-destination/)
@@ -791,7 +792,7 @@ Migrating a massive monolith like Magento to Microservices is not a code-rewrite
 
 ---
 
-## ❓ Frequently Asked Questions (FAQ)
+## Frequently Asked Questions (FAQ)
 
 {{< faq q="Why not use Magento Webhooks or Events Observers for synchronization instead of Debezium CDC?" >}}
 Magento Webhooks and Plugin Observers run directly inside the PHP-FPM request processing cycle. If the webhook consumer is slow or Kafka is temporarily down, the PHP process blocks, exhausting PHP-FPM workers and crashing the Magento site. Moreover, bulk data updates performed via direct SQL or cronjobs never trigger observers. Debezium reads directly from the MySQL binlog at the disk I/O layer, fully asynchronously, independent of the PHP runtime, and guarantees capturing 100% of every data change.

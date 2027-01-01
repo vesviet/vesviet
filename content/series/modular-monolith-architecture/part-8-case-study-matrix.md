@@ -1,7 +1,7 @@
 ---
 title: "Modular Monolith Case Studies: Shopify & GitHub Architecture"
 date: "2026-07-03T10:00:00+07:00"
-lastmod: "2026-07-03T14:59:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 description: "Production case study matrix evaluating real-world modular monolith migrations across FinTech, E-Commerce, Shopify, GitHub, and high-scale SaaS platforms."
 slug: "case-study-matrix-modular-monolith-success-stories"
 tags: ["Modular Monolith", "Shopify", "Stack Overflow"]
@@ -24,7 +24,7 @@ aliases:
 ---
 
 
-> **Answer-first:** The Modular Monolith case study matrix evaluates how industry leaders—including Shopify, GitHub, Segment, Etsy, and Stack Overflow—scale core systems using monolithic architecture. These real-world production benchmarks prove that co-locating domains reduces infrastructure expenses, deployment friction, and network latency while maintaining rapid feature velocity across enterprise engineering organizations.
+> **Answer-first:** The Modular Monolith case study matrix evaluates how industry leaders—including Shopify, GitHub, Segment, Etsy, and Stack Overflow—scale high-traffic core systems using disciplined monolithic architecture. These real-world production benchmarks prove that co-locating tightly coupled domains reduces cloud infrastructure expenses, deployment friction, and network serialization latency while preserving rapid feature velocity across large enterprise engineering organizations.
 
 > **Prerequisite:** Before reading this part, please review [Part 7: Extraction Pattern](/series/modular-monolith-architecture/part-7-extraction-pattern/).
 

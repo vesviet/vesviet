@@ -3,7 +3,7 @@ title: "Part 9: Cookie vs. SessionStorage vs. LocalStorage Showdown"
 slug: "09-cookie-vs-sessionstorage-vs-localstorage"
 author: "Lê Tuấn Anh"
 date: "2026-08-26T13:30:00+07:00"
-lastmod: "2026-08-26T13:30:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 9
@@ -123,8 +123,8 @@ U_b = N_r 	imes S_c
 \]
 
 Consider an enterprise e-commerce storefront with:
-* $S_c = 3.8 	ext{ KB}$ (user profile, tracking pixels, session IDs, legacy auth tokens)
-* $N_r = 65 	ext{ requests}$ (1 HTML document, 12 JS chunks, 4 CSS bundles, 38 product thumbnails, 10 API requests)
+* $S_c = 3.8 \text{ KB}$ (user profile, tracking pixels, session IDs, legacy auth tokens)
+* $N_r = 65 \text{ requests}$ (1 HTML document, 12 JS chunks, 4 CSS bundles, 38 product thumbnails, 10 API requests)
 
 \[
 U_b = 65 	imes 3.8	ext{ KB} = 247	ext{ KB of Upload Overhead per Page View!}
@@ -264,7 +264,7 @@ Even if an attacker achieves full remote JavaScript execution via an XSS exploit
 > **Symptom:** During a peak marketing campaign, 12% of mobile shoppers encountered `431 Request Header Fields Too Large` errors from Cloudflare Edge when attempting to view product pages or proceed to checkout.  
 > **Root Cause:** A front-end analytics team configured a cookie to serialize the user's recent browsing history and abandoned cart SKU list (`user_history_state`). As users browsed more items, the cookie expanded to 4.9 KB. Combined with authentication cookies and standard request headers, total header size exceeded Cloudflare's default 8 KB HTTP request header limit.  
 > 📊 **Impact:** Over $140,000 in lost gross merchandise value (GMV) within 4 hours; mobile bounce rate spiked from 22% to 68%.  
-> 📈 **Resolution:** Stripped all user history from cookies. Replaced with an opaque 16-byte UUID referencing an Edge Cloudflare KV session key. Enforced a hard CI/CD linting rule restricting total Set-Cookie header size to $\le 512	ext{ bytes}$.  
+> 📈 **Resolution:** Stripped all user history from cookies. Replaced with an opaque 16-byte UUID referencing an Edge Cloudflare KV session key. Enforced a hard CI/CD linting rule restricting total Set-Cookie header size to $\le 512\text{ bytes}$.  
 > *(Source: Global Fashion D2C Retail Platform Post-Mortem, 2025)*
 
 ---

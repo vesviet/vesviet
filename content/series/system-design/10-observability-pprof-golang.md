@@ -1,7 +1,7 @@
 ---
 title: "Part 10: Observability, Continuous Profiling & Pprof in Go"
 date: 2026-07-02T09:00:00+07:00
-lastmod: 2026-09-09T14:30:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Master enterprise observability in Go: OpenTelemetry 1.35+ OTLP tracing, Prometheus metric exemplars, continuous profiling with Pyroscope, and Go 1.24+ runtime execution tracers."
 categories: ["Architecture", "Observability", "Performance"]
@@ -83,7 +83,7 @@ In time-series databases like Prometheus, M3DB, or VictoriaMetrics, every unique
 $$\text{Total Active Time Series} = \prod_{i=1}^{k} |\text{Label}_i|$$
 
 If an API handles 10 HTTP methods, 50 routes, 100 status codes, and 1,000,000 active user IDs, the metric table creates:
-$$10 	imes 50 	imes 100 	imes 1,000,000 = 50,000,000,000 \text{ time series!}$$
+$$10 \times 50 \times 100 \times 1,000,000 = 50,000,000,000 \text{ time series!}$$
 
 This immediately exhausts RAM on the Prometheus scraper, triggers out-of-memory crashes, corrupts inverted index WAL blocks, and renders the entire monitoring cluster blind.
 
@@ -232,7 +232,7 @@ The Go Garbage Collector is a non-generational, concurrent mark-and-sweep collec
 
 $$\text{Trigger Ratio} = 1 + \frac{\text{GOGC}}{100}$$
 
-In containerized environments (Kubernetes), relying solely on `GOGC=100` is dangerous: if a pod with an 8 GB limit has a 4.1 GB live heap, the GC will not trigger until memory hits $4.1 	imes 2 = 8.2\text{ GB}$, causing the Linux kernel OOM killer to terminate the container!
+In containerized environments (Kubernetes), relying solely on `GOGC=100` is dangerous: if a pod with an 8 GB limit has a 4.1 GB live heap, the GC will not trigger until memory hits $4.1 \times 2 = 8.2\text{ GB}$, causing the Linux kernel OOM killer to terminate the container!
 
 In Go 1.19+ and refined in Go 1.24+, systems eliminate OOM crashes by configuring **`GOMEMLIMIT`**:
 - By setting `GOMEMLIMIT=7200MiB` on an 8 GB container, the Go runtime automatically increases GC pacing frequency as memory approaches 7.2 GB, preventing OOM termination while preserving maximum execution throughput during quiet periods.

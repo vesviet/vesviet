@@ -1,7 +1,7 @@
 ---
 title: "Part 2: SFT Data Engineering: NEFTune & Synthetic Curation"
 date: 2026-08-18T10:00:00+07:00
-lastmod: 2026-09-09T14:00:00+07:00
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 description: "SFT data engineering for SLMs: NEFTune noise (+18.4% AlpacaEval), SemDeDup 45% redundancy pruning, and 13-gram decontamination to eliminate benchmark leakage."
 categories: ["Series", "Machine Learning", "Data Engineering"]
@@ -34,7 +34,7 @@ keywords: ["sft data curation", "neftune embedding noise", "semdedup deduplicati
 
 ## 1. The Modern SFT Paradigm: The LIMA Hypothesis
 
-> **BLUF (Bottom Line Up Front):** Meta AI's LIMA research established that pre-training teaches models 99% of world knowledge, while SFT merely teaches style, format, and interaction protocol; a compact dataset of 1,000–3,500 gold-standard instruction pairs provides optimal alignment while preventing catastrophic forgetting.
+> **Key takeaway:** Meta AI's LIMA research established that pre-training teaches models 99% of world knowledge, while SFT merely teaches style, format, and interaction protocol; a compact dataset of 1,000–3,500 gold-standard instruction pairs provides optimal alignment while preventing catastrophic forgetting.
 
 In early LLM fine-tuning campaigns, engineering teams operated under the flawed assumption that training data volume scaled linearly with downstream model intelligence. For compact Small Language Models (1B–14B parameters), uncurated volume introduces severe degradation:
 
@@ -56,7 +56,7 @@ flowchart TD
 
 ## 2. NEFTune: Mathematical Mechanics of Embedding Noise Injection
 
-> **BLUF (Bottom Line Up Front):** NEFTune injects uniform random noise into input token embeddings during the forward pass scaled by $\alpha / \sqrt{L \cdot d}$; this simple algorithmic regularization prevents token memorization, boosting out-of-distribution reasoning by 18.4% on AlpacaEval with zero additional VRAM consumption.
+> **Key takeaway:** NEFTune injects uniform random noise into input token embeddings during the forward pass scaled by $\alpha / \sqrt{L \cdot d}$; this simple algorithmic regularization prevents token memorization, boosting out-of-distribution reasoning by 18.4% on AlpacaEval with zero additional VRAM consumption.
 
 Introduced by Jain et al. (2023), **NEFTune (Noisy Embedding Fine-Tuning)** provides a mathematically rigorous regularizer that resolves the tendency of small models to memorize training phrasing.
 
@@ -93,7 +93,7 @@ The Euclidean norm of a random vector in $\mathbb{R}^{L \times d}$ scales propor
 
 ## 3. SemDeDup: Semantic Deduplication at Enterprise Scale
 
-> **BLUF (Bottom Line Up Front):** SemDeDup clusters dense sentence embeddings via K-Means and performs localized pairwise cosine comparisons; pruning pairs with similarity $>0.92$ eliminates 45% of redundant samples, slashing training time by half while maintaining full downstream benchmark accuracy.
+> **Key takeaway:** SemDeDup clusters dense sentence embeddings via K-Means and performs localized pairwise cosine comparisons; pruning pairs with similarity $>0.92$ eliminates 45% of redundant samples, slashing training time by half while maintaining full downstream benchmark accuracy.
 
 Traditional deduplication algorithms (MinHash LSH, exact string hashing) only identify lexical verbatim duplicates. They fail completely when encountering **semantic paraphrases**: instructions that convey identical intent using different vocabularies.
 
@@ -114,7 +114,7 @@ To eliminate semantic duplicates without suffering $O(N^2)$ pairwise scaling bot
 
 ## 4. Benchmark Decontamination & Data Leakage Auditing
 
-> **BLUF (Bottom Line Up Front):** Synthetic SFT datasets generated via commercial frontier APIs frequently regurgitate memorized evaluation problems; enforcing a 13-gram sliding window overlap audit and AST structural hashing prevents benchmark leakage and ensures legitimate out-of-distribution capabilities.
+> **Key takeaway:** Synthetic SFT datasets generated via commercial frontier APIs frequently regurgitate memorized evaluation problems; enforcing a 13-gram sliding window overlap audit and AST structural hashing prevents benchmark leakage and ensures legitimate out-of-distribution capabilities.
 
 A persistent vulnerability in modern SLM development is **benchmark contamination**. When using closed commercial LLMs to generate synthetic instruction datasets, teacher models frequently reproduce memorized test questions from MMLU, GSM8K, HumanEval, or Spider.
 
@@ -129,7 +129,7 @@ To prevent evaluation corruption, all candidate SFT datasets must pass an automa
 
 ## 5. Production Failure Case Study: The Healthcare Clinical Extraction Outage
 
-> **BLUF (Bottom Line Up Front):** A healthtech clinical AI assistant fine-tuned on 40,000 uncurated medical records suffered a 38% diagnostic entity omission rate in production because synthetic training data contained 6% label noise and lacked loss masking on clinician question headers.
+> **Key takeaway:** A healthtech clinical AI assistant fine-tuned on 40,000 uncurated medical records suffered a 38% diagnostic entity omission rate in production because synthetic training data contained 6% label noise and lacked loss masking on clinician question headers.
 
 ### Incident Overview
 In January 2026, a US-based healthtech company fine-tuned a 7B model to extract clinical diagnoses, ICD-10 billing codes, and prescription dosages from unstructured physician consultation transcripts.
@@ -265,7 +265,7 @@ class NEFTuneHook:
 
 ## 8. Distributed Apache Ray Pipeline for Multi-Million Dataset Deduplication
 
-> **BLUF (Bottom Line Up Front):** When scaling beyond 500,000 instruction pairs, in-memory single-node K-Means saturates CPU RAM; partitioning embeddings across distributed Ray workers processes 10 million pairs in under 35 minutes across a 4-node cluster.
+> **Key takeaway:** When scaling beyond 500,000 instruction pairs, in-memory single-node K-Means saturates CPU RAM; partitioning embeddings across distributed Ray workers processes 10 million pairs in under 35 minutes across a 4-node cluster.
 
 For large-scale enterprise data warehouses where raw interaction logs span tens of millions of records, single-threaded deduplication scripts encounter memory thrashing. Below is the production Ray cluster pipeline distributing embedding generation and cluster-bound cosine pruning:
 
@@ -342,7 +342,7 @@ def execute_distributed_dedup(records: List[Dict[str, str]], num_workers: int = 
 
 ## 9. Synthetic Multi-Turn Dialogue Expansion & Evol-Instruct Strategies
 
-> **BLUF (Bottom Line Up Front):** Single-turn instruction pairs fail to prepare SLMs for back-and-forth conversational corrections; applying Evol-Instruct mutation prompts expands flat QA pairs into multi-turn trees with simulated human revisions.
+> **Key takeaway:** Single-turn instruction pairs fail to prepare SLMs for back-and-forth conversational corrections; applying Evol-Instruct mutation prompts expands flat QA pairs into multi-turn trees with simulated human revisions.
 
 Enterprise customer interactions are rarely resolved in a single prompt. Users change constraints, provide partial answers, or correct model misunderstandings mid-dialogue. To prepare SLMs for production deployment:
 
@@ -352,7 +352,7 @@ Enterprise customer interactions are rarely resolved in a single prompt. Users c
 
 ---
 
-## ❓ Frequently Asked Questions (FAQ)
+## Frequently Asked Questions (FAQ)
 
 {{< faq q="Why does training loss increase when NEFTune is enabled, and is this dangerous?" >}}
 An increase in training cross-entropy loss is the expected mathematical outcome of NEFTune. By injecting stochastic uniform noise into the input token representations, the optimizer is prevented from minimizing loss through trivial lexical pattern memorization. While training loss registers higher, validation loss on clean held-out evaluation sets drops, and downstream generative accuracy improves significantly.
@@ -370,9 +370,12 @@ Loss Masking assigns `label = -100` to all prompt and user input tokens. PyTorch
 Choose prompt engineering and in-context RAG when integrating dynamic, rapidly updating enterprise knowledge or when query volume does not justify model training and hosting costs. Choose Supervised Fine-Tuning (SFT) when you must enforce rigid output schemas (JSON/SQL), reduce prompt token overhead by 70%, achieve sub-50ms inference latency, or teach the model novel reasoning styles and proprietary API protocols.
 {{< /faq >}}
 
+
+Explore adjacent distributed engineering and data architecture guides across the [Engineering Reading Map](/reading-map/) to align dataset pipelines with downstream platform standards.
+
 ---
 
-## 🔗 Next Chapter in the Masterclass Series
+## Next Chapter in the Masterclass Series
 
 🔗 **Next Step:** Proceed to [Part 3: QLoRA & Axolotl Fine-Tuning on Commodity GPUs](/series/slm-playbook/part-3-lora-qlora-tuning/) for fine-tuning scripts on single 24GB GPUs.
 

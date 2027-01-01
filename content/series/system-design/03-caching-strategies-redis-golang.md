@@ -1,7 +1,7 @@
 ---
 title: "Part 3: Caching Strategies, Redis/Valkey & Stampede Prevention"
 date: 2026-06-20T09:00:00+07:00
-lastmod: 2026-09-09T14:30:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Production caching patterns in Go: Cache-Aside, Write-Through, XFetch probabilistic early expiration, Singleflight deduplication, Bloom filters, and Dragonfly/Valkey multi-tier architectures."
 categories: ["Architecture", "Database", "Performance"]
@@ -126,7 +126,7 @@ Under `singleflight.Group`, when Request 1 initiates a database query for key `p
 
 While `singleflight` protects an individual server process, a distributed cluster of 50 gateway nodes would still dispatch 50 simultaneous queries to the database. To solve this globally, computer scientists Babak Vattani et al. developed the **XFetch Algorithm**:
 
-$$\text{should\_refresh} = - \beta 	imes \delta 	imes \ln(\text{rand}()) > (\text{TTL}_{\text{remaining}})$$
+$$\text{should\_refresh} = - \beta \times \delta \times \ln(\text{rand}()) > (\text{TTL}_{\text{remaining}})$$
 
 Where:
 *   $\delta$: The measured compute time required to generate/fetch the value from the database (in seconds).
@@ -166,8 +166,7 @@ A Bloom filter is a space-efficient probabilistic data structure consisting of a
 1. **Adding an element:** Pass the key through $k$ hash functions to obtain $k$ bit positions, setting each to 1.
 2. **Querying an element:** If any of the $k$ bit positions is 0, the element is **definitely not in the dataset**. The gateway immediately returns an HTTP 404 response without querying Redis or PostgreSQL.
 3. **False Positive Probability ($p$):** Given $n$ elements and bit array size $m$:
-   $$p \approx \left(1 - e^{-kn/m}
-ight)^k$$
+   $$p \approx \left(1 - e^{-kn/m}\right)^k$$
    For $10,000,000$ records, a Bloom filter configured with $m = 100\text{MB}$ and $k = 7$ guarantees a false positive rate of less than $0.1\%$, completely shielding databases from denial-of-service penetration attacks.
 
 ---
@@ -500,7 +499,7 @@ Migrating an active production service from a single monolithic database to a mu
 ## ❓ Frequently Asked Questions (FAQ)
 
 {{< faq q="How does the XFetch algorithm decide which client performs the background cache refresh?" >}}
-The decision is entirely probabilistic and decentralized. Each time a client reads a cached key, it evaluates the formula: $- \beta 	imes \delta 	imes \ln(\text{rand}()) > \text{TTL}_{\text{remaining}}$. Because $\text{rand}()$ generates a uniform random number between 0 and 1, $-\ln(\text{rand}())$ follows an exponential distribution. As the key draws closer to its expiration timestamp, the probability of exceeding the remaining TTL escalates. Statistically, exactly one client will cross the threshold and trigger the background update just before expiration, avoiding any redundant network traffic.
+The decision is entirely probabilistic and decentralized. Each time a client reads a cached key, it evaluates the formula: $- \beta \times \delta \times \ln(\text{rand}()) > \text{TTL}_{\text{remaining}}$. Because $\text{rand}()$ generates a uniform random number between 0 and 1, $-\ln(\text{rand}())$ follows an exponential distribution. As the key draws closer to its expiration timestamp, the probability of exceeding the remaining TTL escalates. Statistically, exactly one client will cross the threshold and trigger the background update just before expiration, avoiding any redundant network traffic.
 {{< /faq >}}
 
 {{< faq q="What is the primary operational trade-off between Cache-Aside and Write-Through caching?" >}}

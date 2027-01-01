@@ -3,7 +3,7 @@ title: "Is Magento Still Worth It in 2026? The 2.4.9 Reality"
 slug: "magento-still-worth-investing-2026"
 author: "Lê Tuấn Anh"
 date: "2026-05-17T11:50:00+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 draft: false
 weight: 1
 series: ["magento-migration-vietnam"]
@@ -23,6 +23,10 @@ aliases:
 mermaid: true
 ---
 
+> **Prerequisite:** Basic familiarity with Magento 2 Adobe Commerce architecture, Composer dependency management, and MySQL 8.4 operations; review our [21-Service E-Commerce Golang DDD Architecture](/posts/architecting-21-service-ecommerce-golang-ddd/) for the target microservices blueprint.
+
+> **Answer-first:** Magento 2.4.9 remains worthwhile only for complex B2B wholesalers and multi-warehouse catalogs with seasoned in-house engineers who own the source code. Standard D2C stores exhausted by fragmented security patches, PHP 8.5 upgrades, and OpenSearch 3 overhead should adopt Mage-OS, isolate integrations through Clean Core event workers, or replatform to SaaS or Go microservices.
+
 In the 2026 e-commerce technology landscape, the question that most Chief Technology Officers (CTOs), Principal Engineers, and investors are wrestling with is not *"Is Magento good?"* or *"Is Magento dead?"*. The truly decisive question is: **"Is Magento still a sustainably profitable investment for your business, given the new infrastructure requirements (PHP 8.5, OpenSearch 3, Valkey 8), rising personnel costs, and the rise of Composable Headless solutions?"**
 
 Magento (Adobe Commerce) still commands unmatched processing power for massive commerce ecosystems with hundreds of tiered price tables, multi-layered B2B discount structures, and complex multi-warehouse integrations. However, the price of maintaining that freedom keeps climbing. Many businesses find themselves in a "sunk cost" trap: 70% of the engineering budget does not go toward building new features but is consumed by fixing patch conflicts (Patch conflicts), upgrading staging environments, and repairing plugins that break on every version bump.
@@ -31,7 +35,7 @@ This article provides an objective, battle-tested technical analysis: dissecting
 
 ---
 
-> ### ⚡ Core Architecture Summary (Executive BLUF)
+> ### Core Architecture Summary
 > * **Who should stay**: Wholesale B2B businesses, multi-national marketplaces with complex promotion/customs tax logic, and organizations with a seasoned in-house engineering team that owns the source code.
 > * **Who should leave now**: Standard D2C retail businesses that prioritize time-to-market, and teams exhausted by maintaining MySQL/OpenSearch servers. Shopify Plus or a SaaS solution delivers a 2 - 3x superior TCO.
 > * **The 2026 patch nightmare**: Adobe has abandoned regular cumulative maintenance releases (`2.4.8-pX`) in favor of shipping individual `.patch` files, causing dependency conflicts to explode in `composer.json` and triggering false alarms during PCI-DSS audits.
@@ -218,17 +222,21 @@ func (d *Dispatcher) ProcessOutboxEvents(ctx context.Context) error {
 	for _, e := range events {
 		success := d.dispatchWithRetry(ctx, e)
 		if success {
-			_, _ = tx.ExecContext(ctx, `
+			if _, err := tx.ExecContext(ctx, `
 				UPDATE magento_outbox_events
 				SET status = 'PROCESSED', processed_at = NOW()
 				WHERE id = ?
-			`, e.ID)
+			`, e.ID); err != nil {
+				return fmt.Errorf("mark outbox event %d processed: %w", e.ID, err)
+			}
 		} else {
-			_, _ = tx.ExecContext(ctx, `
+			if _, err := tx.ExecContext(ctx, `
 				UPDATE magento_outbox_events
 				SET attempts = attempts + 1, last_error = 'DISPATCH_TIMEOUT'
 				WHERE id = ?
-			`, e.ID)
+			`, e.ID); err != nil {
+				return fmt.Errorf("increment outbox retry for event %d: %w", e.ID, err)
+			}
 		}
 	}
 
@@ -397,7 +405,7 @@ Businesses should plan their exit from Magento immediately if they fall into any
 
 ---
 
-### 🔗 Related deep dives & series:
+### Related deep dives & series:
 - [Magento AI Integration Strategy & Architecture](/series/magento-migration-vietnam/magento-ai-integration-strategy-architecture/) — Building a CDC architecture that syncs data to a Vector DB.
 - [AWS MySQL 8 EOL & The Magento 2.4.8 Upgrade Plan](/posts/aws-mysql-8-eol-magento-2-4-8-upgrade-architecture/) — A safe upgrade and testing strategy on AWS.
 - [Moving from Magento to Microservices](/series/magento-migration-vietnam/moving-from-magento-to-microservices/) — The journey of decomposing a large monolithic system.

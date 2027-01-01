@@ -3,13 +3,13 @@ title: "CVRP & VRPTW Fleet Optimization: Go ALNS Routing Engine"
 slug: "cvrp-vrptw-alns-fleet-optimization-golang-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-08-15T08:00:00+07:00"
-lastmod: "2027-01-01T13:30:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 tags: ["golang", "routing", "vrp", "logistics", "algorithms", "microservices", "Geospatial"]
 categories: ["Architecture", "Engineering", "Backend"]
 description: "Solve CVRP/VRPTW at scale in Go 1.25+. Decouple OSRM/GraphHopper distance matrices from ALNS heuristics to route 500+ stops under 800ms with zero allocations."
 cover:
-  image: "/images/posts/graphhopper-cover-1.jpg"
+  image: "/images/posts/warehouse-picker-routing-optimization.jpg"
   alt: "CVRP VRPTW and ALNS Fleet Optimization Architecture in Golang"
   relative: false
 canonicalURL: "https://tanhdev.com/posts/cvrp-vrptw-alns-fleet-optimization-golang-architecture/"

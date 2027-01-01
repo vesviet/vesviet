@@ -1,7 +1,7 @@
 ---
 title: "Part 6: Enterprise vLLM Deployment, Quantization & Evals"
 date: 2026-08-19T13:00:00+07:00
-lastmod: 2026-09-09T14:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Enterprise SLM serving masterclass: PagedAttention v2, Multi-Head Latent Attention KV compression, AWQ/FP8, dynamic Multi-LoRA, and CI/CD eval gates."
 categories: ["Series", "Machine Learning", "AI Infrastructure"]
@@ -34,7 +34,7 @@ keywords: ["vllm production deployment", "pagedattention v2 memory management", 
 
 ## 1. The GPU Memory Wall & Arithmetic Intensity in Autoregressive Serving
 
-> **BLUF (Bottom Line Up Front):** LLM generation is divided into a compute-bound prefill phase and a memory-bandwidth-bound decode phase; in the decode phase, arithmetic intensity collapses to near 1 FLOP/byte, making memory bandwidth and KV cache geometry the primary determinants of throughput.
+> **Key takeaway:** LLM generation is divided into a compute-bound prefill phase and a memory-bandwidth-bound decode phase; in the decode phase, arithmetic intensity collapses to near 1 FLOP/byte, making memory bandwidth and KV cache geometry the primary determinants of throughput.
 
 Serving deep autoregressive models is structurally bifurcated across two distinct operational regimes:
 
@@ -71,7 +71,7 @@ For an 8B model sustaining 32 concurrent users across 4,096 tokens, KV cache alo
 
 ## 2. PagedAttention v2 & Continuous Batching Architecture
 
-> **BLUF (Bottom Line Up Front):** PagedAttention (Kwon et al., UC Berkeley 2023) applies OS-style virtual memory paging to KV caches, slicing tensors into non-contiguous physical blocks and reducing memory fragmentation from 80% to under 4%.
+> **Key takeaway:** PagedAttention (Kwon et al., UC Berkeley 2023) applies OS-style virtual memory paging to KV caches, slicing tensors into non-contiguous physical blocks and reducing memory fragmentation from 80% to under 4%.
 
 Legacy serving architectures allocated static, contiguous memory buffers sized to the maximum possible sequence length. Because production prompts vary widely in length, **60% to 80% of VRAM remained trapped in unused allocation buffers**.
 
@@ -93,7 +93,7 @@ flowchart LR
 
 ## 3. KV Cache Compression: Multi-Head Latent Attention (MLA)
 
-> **BLUF (Bottom Line Up Front):** DeepSeek's Multi-Head Latent Attention (MLA) projects Key and Value tensors into a compressed low-dimensional latent space ($d_c = 512$), slashing KV cache memory consumption by 85% to 93% while preserving full multi-head expressive diversity.
+> **Key takeaway:** DeepSeek's Multi-Head Latent Attention (MLA) projects Key and Value tensors into a compressed low-dimensional latent space ($d_c = 512$), slashing KV cache memory consumption by 85% to 93% while preserving full multi-head expressive diversity.
 
 While Grouped-Query Attention (GQA) reduces KV cache by collapsing head counts, long context windows (32k–128k) still exhaust GPU memory.
 
@@ -115,7 +115,7 @@ By deploying MLA-native fused CUDA kernels in vLLM, distilled models from DeepSe
 
 ## 4. Quantization Breakdown: AWQ vs GPTQ vs Native FP8
 
-> **BLUF (Bottom Line Up Front):** 4-bit Activation-Aware Weight Quantization (AWQ) preserves the top 1% salient weights identified by activation magnitude, achieving 99.1% FP16 accuracy retention on commodity 24GB GPUs; native FP8 remains the enterprise standard on modern datacenter silicon.
+> **Key takeaway:** 4-bit Activation-Aware Weight Quantization (AWQ) preserves the top 1% salient weights identified by activation magnitude, achieving 99.1% FP16 accuracy retention on commodity 24GB GPUs; native FP8 remains the enterprise standard on modern datacenter silicon.
 
 Evaluating model weight quantization strategies for production deployment:
 
@@ -133,7 +133,7 @@ AWQ (Lin et al., MIT 2023) demonstrated that neural weights are not uniformly cr
 
 ## 5. Dynamic Multi-LoRA Serving with Punica SGMV Kernels
 
-> **BLUF (Bottom Line Up Front):** Instead of provisioning isolated GPU instances for distinct enterprise teams, vLLM's dynamic Multi-LoRA capability uses Punica Segmented Gather Matrix-Vector (SGMV) kernels to serve dozens of specialized adapters from a single base model instance with sub-5ms swapping overhead.
+> **Key takeaway:** Instead of provisioning isolated GPU instances for distinct enterprise teams, vLLM's dynamic Multi-LoRA capability uses Punica Segmented Gather Matrix-Vector (SGMV) kernels to serve dozens of specialized adapters from a single base model instance with sub-5ms swapping overhead.
 
 In enterprise deployments, specialized task models are ubiquitous: legal compliance, SQL generation, customer support triage, and code review.
 
@@ -201,7 +201,7 @@ The vLLM server exposes native `/metrics` endpoints for automated alerting:
 
 ## 7. Production Failure Case Study: The KV Cache Thrashing Outage
 
-> **BLUF (Bottom Line Up Front):** Configuring `gpu_memory_utilization: 0.98` without Chunked Prefill caused an unexpected traffic spike to trigger continuous CPU-to-GPU KV cache swapping (thrashing), locking up inference threads and elevating P99 latency to 45 seconds.
+> **Key takeaway:** Configuring `gpu_memory_utilization: 0.98` without Chunked Prefill caused an unexpected traffic spike to trigger continuous CPU-to-GPU KV cache swapping (thrashing), locking up inference threads and elevating P99 latency to 45 seconds.
 
 ### Incident Timeline & Autopsy
 ```
@@ -232,7 +232,7 @@ The vLLM server exposes native `/metrics` endpoints for automated alerting:
 
 ## 8. Automated CI/CD Regression Gate: LLM-as-a-Judge
 
-> **BLUF (Bottom Line Up Front):** Checkpoint promotion requires automated regression gating; evaluating candidates across 500 test cases using automated judge models (Claude 3.5 Sonnet or GPT-4o) prevents deployment of subtly degraded models.
+> **Key takeaway:** Checkpoint promotion requires automated regression gating; evaluating candidates across 500 test cases using automated judge models (Claude 3.5 Sonnet or GPT-4o) prevents deployment of subtly degraded models.
 
 ```mermaid
 flowchart LR
@@ -273,7 +273,7 @@ Comparing deployment paradigms for enterprise Small Language Models:
 
 ## 10. Speculative Decoding with Lightweight Draft Models (Qwen 0.5B + 7B)
 
-> **BLUF (Bottom Line Up Front):** Speculative decoding leverages a compact 0.5B draft model to generate $K=4$ speculative candidate tokens, verified in parallel by the 7B target model in a single forward step; this achieves a 2.4x end-to-end latency speedup with zero mathematical or syntactic accuracy loss.
+> **Key takeaway:** Speculative decoding leverages a compact 0.5B draft model to generate $K=4$ speculative candidate tokens, verified in parallel by the 7B target model in a single forward step; this achieves a 2.4x end-to-end latency speedup with zero mathematical or syntactic accuracy loss.
 
 In latency-critical developer workflows (such as code completion in IDEs or interactive customer service chat), single-token autoregressive generation can feel sluggish.
 
@@ -293,13 +293,13 @@ sequenceDiagram
 ### Key Engineering Advantages:
 1. **Identical Tokenizer Alignment:** Pairing `Qwen/Qwen2.5-0.5B` with `Qwen/Qwen2.5-7B` guarantees 100% token ID parity, eliminating cross-model vocabulary translation overhead.
 2. **Minimal VRAM Footprint:** Storing the 0.5B draft model in 4-bit requires merely 650MB VRAM, fitting comfortably alongside the primary model on an RTX 4090.
-3. **High Acceptance Rate on Structured Syntax:** In JSON generation and Python boilerplate tasks, token acceptance rates ($lpha$) consistently exceed 85%, accelerating decode throughput from 35 tok/s to over 85 tok/s.
+3. **High Acceptance Rate on Structured Syntax:** In JSON generation and Python boilerplate tasks, token acceptance rates ($\alpha$) consistently exceed 85%, accelerating decode throughput from 35 tok/s to over 85 tok/s.
 
 ---
 
 ## 11. Kubernetes Autoscaling via Custom Prometheus Metrics (KPA & HPA)
 
-> **BLUF (Bottom Line Up Front):** Standard CPU/Memory autoscalers fail for LLM inference because memory is intentionally pegged at 90%+ for KV cache; autoscaling production pods based on Prometheus `vllm:num_requests_waiting` ensures responsive elastic scaling under load spikes.
+> **Key takeaway:** Standard CPU/Memory autoscalers fail for LLM inference because memory is intentionally pegged at 90%+ for KV cache; autoscaling production pods based on Prometheus `vllm:num_requests_waiting` ensures responsive elastic scaling under load spikes.
 
 When orchestrating vLLM clusters in enterprise Kubernetes environments, deploying custom metrics via Prometheus Adapter is mandatory:
 
@@ -338,7 +338,7 @@ When serving more than 30 dynamic LoRA adapters simultaneously using the Punica 
 
 ---
 
-## ❓ Frequently Asked Questions (FAQ)
+## Frequently Asked Questions (FAQ)
 
 {{< faq q="How does vLLM handle serving 20 distinct fine-tuned LoRA adapters without VRAM exhaustion?" >}}
 By enabling `--enable-lora` and specifying `--max-loras 20`, vLLM retains the base model in memory while dynamically loading lightweight adapter weights (30MB–50MB each). Utilizing Punica's Segmented Gather Matrix-Vector (SGMV) kernels, the engine processes requests for different adapters in a single batched forward pass with less than 8% overhead.
@@ -352,9 +352,12 @@ AWQ protects salient weights based on activation distributions rather than weigh
 Enable Chunked Prefill (`--enable-chunked-prefill`) whenever serving workloads combine long input prompts (such as 4k–8k token RAG documents) with interactive real-time user chats. Chunking prompts into 512-token segments prevents GPU compute monopolization, stabilizing inter-token latency under 35ms.
 {{< /faq >}}
 
+
+When deploying vLLM clusters behind production API gateways and container orchestrators, pair this guide with [AWS EKS vs ECS Comparison](/posts/aws-eks-vs-ecs-comparison/) and [Building Production Go Microservices](/posts/go-microservices/).
+
 ---
 
-## 🏁 SLM Engineering Playbook Conclusion
+## SLM Engineering Playbook Conclusion
 
 Congratulations on completing the entire **SLM Engineering Playbook 2026–2027**!  
 From hybrid architecture design (Part 1), SFT data curation (Part 2), QLoRA fine-tuning (Part 3), DeepSeek-R1 reasoning distillation (Part 4), preference alignment (Part 5), to high-throughput vLLM serving (Part 6)—you now command the comprehensive engineering blueprint for delivering sovereign, cost-efficient, and enterprise-grade Small Language Models.

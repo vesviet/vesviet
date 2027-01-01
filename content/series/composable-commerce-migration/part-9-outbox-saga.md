@@ -1,11 +1,11 @@
 ---
 title: "Part 9: Transactional Outbox & Sagas for Event Delivery"
 date: 2026-06-05T10:00:00+07:00
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 author: "Lê Tuấn Anh"
-description: "How the Checkout→Order→Payment saga works: a PostgreSQL transactional outbox, saga choreography, idempotency keys, and circuit breakers."
+description: "How the Checkout to Order to Payment saga works: a PostgreSQL transactional outbox with SKIP LOCKED, saga choreography, Redis Lua stock fencing, idempotency keys, and circuit breakers."
 categories: ["Series", "Software Engineering", "Distributed Systems"]
-tags: ["Transactional Outbox", "Saga Pattern", "Distributed Systems", "Kafka", "Golang", "Microservices"]
+tags: ["Transactional Outbox", "Saga Pattern", "Distributed Systems", "Dapr", "Golang", "Microservices"]
 series: ["composable-commerce-migration"]
 weight: 10
 slug: "part-9-outbox-saga"
@@ -17,7 +17,7 @@ cover:
   image: "/images/posts/default-post.png"
   alt: "Part 9: Transactional Outbox & Distributed Sagas in Composable Commerce"
   relative: false
-keywords: ["transactional outbox pattern", "orchestrated saga ecommerce", "distributed transactions golang", "kafka outbox"]
+keywords: ["transactional outbox pattern", "saga choreography ecommerce", "distributed transactions golang", "redis lua stock reservation"]
 mermaid: true
 ---
 
@@ -25,404 +25,505 @@ mermaid: true
 
 ---
 
-> **Answer-first:** Handle distributed transactions when a customer places an order by combining the Transactional Outbox pattern in PostgreSQL with Saga Choreography over Dapr Pub/Sub, guaranteeing eventual consistency across Cart, Order, Payment, and Fulfillment.
+> **Answer-first:** Reliable checkout processing across Cart, Order, Warehouse, and Payment services pairs a PostgreSQL transactional outbox with choreography-based Sagas over Dapr PubSub. Writing state and events inside one transaction eliminates phantom publishes, while SKIP LOCKED polling, Redis Lua fencing, idempotency keys, circuit breakers, and compensating refunds prevent double charges and stuck orders across failures.
+
+> **Prerequisite:** Readers should understand database-per-service isolation from [Part 1](/series/composable-commerce-migration/part-1-ddd-decomposition/), Go 1.25 database transactions, Dapr PubSub at-least-once semantics, and basic Redis scripting.
 
 ---
 
-When a customer hits the order button on the Composable Commerce platform, up to 7 events must fire in sequence across 4 fully independent services: Order created → Payment authorized → Stock reserved → Fulfillment triggered → Notification sent → Loyalty points awarded → Shipping label generated. Any single link in this chain can snap. The network can drop. The database can crash. A third-party payment gateway can time out.
+When a customer clicks **Place Order** on the Composable Commerce platform, up to seven state transitions ripple across independent services: Order created, Payment authorized, Stock reserved, Fulfillment scheduled, Notification sent, Loyalty points awarded, and Shipping label generated. Any link can fail: network partitions, database failovers, or third-party payment gateway timeouts.
 
-Without a reliability mechanism, a mere 2% error rate at any step means 2% of all orders end up stuck in a dangling, inconsistent state, forcing humans to jump in and clean up by hand.
+Without durable delivery and compensation, even a 2% step failure rate strands 2% of orders in inconsistent half-paid states requiring manual ops cleanup. Pairing a **Transactional Outbox** with **Saga Choreography** guarantees eventual consistency across all services without introducing a global two-phase commit lock.
 
-**Answer-first:** To decisively solve the dual-write problem to 2026 standards, the platform uses a **choreography-based Saga** combined with a **Transactional Outbox on PostgreSQL** (instead of relying on Dapr's built-in outbox). Events are written to the outbox table atomically within the same transaction as the business change. Relaying is done by a background OutboxProcessor (leveraging PostgreSQL's `SELECT ... FOR UPDATE SKIP LOCKED` trick to avoid contention between replicas), which then publishes to Dapr PubSub. While CDC (Change Data Capture) with Debezium is the popular choice, the Polling + SKIP LOCKED approach proves remarkably effective and easy to operate for teams that do not want to shoulder extra Kafka Connect infrastructure. Every event handler must be designed to be idempotent to neutralize duplicate delivery, and any failure automatically triggers compensating transactions.
+For the broader domain layout governing these bounded contexts, see [Architecting a 21-Service E-Commerce Platform with Golang and DDD](/posts/architecting-21-service-ecommerce-golang-ddd/).
 
-## 1. Why Choreography Instead of Orchestration?
+## 1. Choreography vs. Orchestration Trade-offs
 
-There are two schools of thought for implementing a Saga:
+Two models dominate distributed Saga design:
 
-**Orchestration**: Stand up an "Order Saga Orchestrator" service in the middle, and this maestro points fingers and issues commands to each service in order, handling any trouble itself:
-```
-Orchestrator → "Reserve the stock" → Warehouse Service
-Orchestrator ← "Stock reserved" ← Warehouse Service
-Orchestrator → "Charge the card" → Payment Service
-...
-```
+- **Orchestration:** A central coordinator sends sequential commands (`ReserveStock`, `ChargeCard`, `CreateShipment`) and drives rollback steps itself. It centralizes debugging and workflow state, at the cost of a single coordination service (or durable workflow engine such as Temporal) that teams must operate.
+- **Choreography:** Each service emits domain events (`orders.order.created`, `warehouse.stock.reserved`, `payment.captured`) and interested consumers react independently without tight coupling.
 
-**Choreography**: Services shout out (emit) domain events on their own, and other services that are listening know to jump in and dance along:
-```
-Order Service shouts: "order.created"
-  → Warehouse Service hears it → reserves stock → shouts back "warehouse.stock.reserved"
-  → Payment Service hears it → charges the customer → shouts back "payment.captured"
-  → Fulfillment Service hears it → creates a fulfillment task → shouts back "fulfillment.created"
-```
+This platform chooses **choreography** for core checkout for three practical reasons:
 
-Our platform sides with **choreography** for three reasons:
-1. No deadly single point of failure (no orchestrator that, if it dies, takes the whole crowd down with it)
-2. Services are fully decoupled from each other — Order Service does not even care whether Payment Service exists
-3. Each service freely decides its own retry and error-handling strategy without anyone micromanaging
+1. **No single runtime coordinator bottleneck** for simple 3-to-4-step purchase flows.
+2. **Loose service coupling:** Order Service does not call Loyalty or Notification synchronously and survives their outages effortlessly.
+3. **Independent retry policies:** Payment retries and circuit breakers evolve without redeploying Order Service.
 
-The trade-off: debugging gets harder (tracing a pile of scattered events is much tougher than reading one orchestrator's logs). But no worries — OpenTelemetry distributed tracing sorts that out — every event carries a `correlation_id` that stitches the whole saga chain together.
+The real cost of choreography is observability. Once a saga spans five services, debugging via plain logs fails. Propagating a single `correlation_id` inside OpenTelemetry trace context and Dapr event metadata stitches every asynchronous hop back into one timeline.
 
-## 2. The Order Saga Flow
+## 2. The Order Saga Flow (Happy Path and Compensation)
 
-```
-Customer checks out
-        │
-        ▼
-┌─────────────────┐
-│  Checkout Svc   │  Validate cart, compute the final total
-│                 │  Call Order Service over gRPC
-└────────┬────────┘
-         │ gRPC: CreateOrder
-         ▼
-┌─────────────────┐
-│   Order Svc     │  Spawn an order with status: PENDING
-│                 │  Drop an event into the outbox: "orders.order.created"
-└────────┬────────┘
-         │ Dapr Pub/Sub (async)
-         ├──────────────────────────────────┐
-         │                                  │
-         ▼                                  ▼
-┌─────────────────┐                ┌─────────────────┐
-│  Warehouse Svc  │                │   Payment Svc   │
-│ Reserve stock   │                │ Charge customer │
-│ Emits:          │                │ Emits:          │
-│ "stock.reserved"│                │ "payment.       │
-└────────┬────────┘                │  captured"      │
-         │                         └────────┬────────┘
-         │                                  │
-         └──────────────┬───────────────────┘
-                        │ Both events fly back to Order Service
-                        ▼
-               ┌─────────────────┐
-               │   Order Svc     │  Status → CONFIRMED
-               │                 │  Emits: "order.confirmed"
-               └────────┬────────┘
-                        │
-                        ▼
-               ┌─────────────────┐
-               │  Fulfillment    │  Create the picking task
-               │  Svc            │  Emits: "fulfillment.created"
-               └────────┬────────┘
-                        │
-                        ├── Notification Svc → send the customer a confirmation email
-                        └── Loyalty Svc → award loyalty points
+```mermaid
+sequenceDiagram
+    participant Checkout as Checkout Service
+    participant Order as Order Service (PG)
+    participant Dapr as Dapr PubSub
+    participant WH as Warehouse Service
+    participant Pay as Payment Service
+    participant Fulfill as Fulfillment Service
+
+    Checkout->>Order: gRPC CreateOrder (request_id)
+    Order->>Order: BEGIN: INSERT order + outbox_events -> COMMIT
+    Order-->>Dapr: OutboxProcessor emits orders.order.created
+    par Parallel reactions
+        Dapr->>WH: orders.order.created
+        WH->>WH: Redis Lua atomic hold (15m TTL + fence)
+    and
+        Dapr->>Pay: orders.order.created
+        Pay->>Pay: Dedup check + capture charge
+    end
+    alt Stock reserved AND payment captured
+        WH-->>Dapr: warehouse.stock.reserved
+        Pay-->>Dapr: payment.captured
+        Dapr->>Order: Confirm order -> CONFIRMED
+        Order-->>Dapr: orders.order.confirmed
+        Dapr->>Fulfill: Create picking slip (idempotent)
+    else Stock insufficient (Compensation)
+        WH-->>Dapr: warehouse.stock.insufficient
+        Dapr->>Order: Update status -> CANCELLED + outbox
+        Order-->>Dapr: orders.order.cancelled
+        Dapr->>Pay: Issue automatic refund -> payment.refunded
+    end
 ```
 
-## 3. A Homegrown Transactional Outbox on PostgreSQL
+## 3. PostgreSQL Transactional Outbox Schema and State Machine
 
-The system deliberately avoids Dapr's built-in outbox component (`dapr-outbox`). Why: Dapr's outbox is tightly coupled to its state store (actor state store), inflates operational complexity, and reduces visibility — you cannot clearly see what is sitting in the outbox waiting. Instead, we roll our own with a wonderfully simple PostgreSQL table:
+This platform maintains a lightweight, explicit `outbox_events` table inside each service's PostgreSQL database rather than coupling to Dapr's actor-backed outbox state store. Ops engineers can inspect stuck events with a single SQL query and replay safely.
 
 ```sql
 -- migrations/00005_create_outbox_events.sql
 CREATE TABLE outbox_events (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    topic           VARCHAR(256) NOT NULL,     -- e.g. "orders.order.created"
+    topic           VARCHAR(256) NOT NULL,
     payload         JSONB NOT NULL,
     status          VARCHAR(32) NOT NULL DEFAULT 'PENDING',
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    next_retry_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     processed_at    TIMESTAMPTZ,
     retry_count     INT NOT NULL DEFAULT 0,
     last_error      TEXT,
-    correlation_id  UUID,                       -- The thread stitching the saga's events together for tracing
-
-    -- Index so the outbox processor can find pending events fast
+    correlation_id  UUID NOT NULL,
     CONSTRAINT outbox_status_check CHECK (status IN ('PENDING', 'DELIVERED', 'FAILED'))
 );
 
-CREATE INDEX idx_outbox_pending ON outbox_events (status, created_at)
-WHERE status = 'PENDING';
+CREATE INDEX idx_outbox_pollable
+    ON outbox_events (next_retry_at, created_at)
+    WHERE status = 'PENDING';
 ```
 
-The critical pattern here is: **the outbox event must be INSERTed within the SAME transaction as the business state change**:
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: INSERT inside business tx
+    PENDING --> DELIVERED: Dapr PublishEvent OK
+    PENDING --> PENDING: Transient error (retry_count < max, backoff)
+    PENDING --> FAILED: retry_count >= max_retries (alert ops)
+    FAILED --> PENDING: Manual replay after root-cause fix
+    DELIVERED --> [*]
+```
+
+Every state mutation writes both the aggregate table and `outbox_events` inside one transaction:
 
 ```go
 // order-service/internal/biz/order_usecase.go
+package biz
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+)
 
 func (uc *OrderUseCase) CreateOrder(ctx context.Context, order *Order) (*Order, error) {
-    var created *Order
+	var created *Order
+	err := uc.db.WithTx(ctx, func(tx *sql.Tx) error {
+		var txErr error
+		created, txErr = uc.repo.CreateWithTx(ctx, tx, order)
+		if txErr != nil {
+			return fmt.Errorf("create order: %w", txErr)
+		}
 
-    err := uc.db.WithTx(ctx, func(tx *sql.Tx) error {
-        var err error
+		payload, txErr := json.Marshal(map[string]any{
+			"order_id":    created.ID,
+			"customer_id": created.CustomerID,
+			"items":       created.Items,
+			"total":       created.Total,
+			"created_at":  created.CreatedAt,
+		})
+		if txErr != nil {
+			return fmt.Errorf("marshal order.created payload: %w", txErr)
+		}
 
-        // 1. Write the order to the orders table
-        created, err = uc.repo.CreateWithTx(ctx, tx, order)
-        if err != nil {
-            return fmt.Errorf("creating order: %w", err)
-        }
-
-        // 2. Insert the outbox event within that SAME transaction
-        //    If this transaction rolls back, the event vanishes with it — atomically
-        return uc.outbox.InsertWithTx(ctx, tx, outbox.Event{
-            Topic:         "orders.order.created",
-            CorrelationID: order.RequestID,  // Doubles as the idempotency key and the tracing ID
-            Payload: map[string]interface{}{
-                "order_id":    created.ID,
-                "customer_id": created.CustomerID,
-                "items":       created.Items,
-                "total":       created.Total,
-                "created_at":  created.CreatedAt,
-            },
-        })
-    })
-    if err != nil {
-        return nil, err
-    }
-
-    return created, nil
+		return uc.outbox.InsertWithTx(ctx, tx, OutboxEvent{
+			Topic:         "orders.order.created",
+			CorrelationID: order.RequestID,
+			Payload:       payload,
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 ```
 
-If the `CreateOrder` database write fails (disk full, constraint violation, etc.), the transaction rolls back immediately — which means the outbox event was never inserted. There will never be a phantom event announcing an order that does not exist.
+## 4. Production Go 1.25 `OutboxProcessor` with `SKIP LOCKED`
 
-## 4. OutboxProcessor: Publishing Events With a Delivery Guarantee
-
-The `common/worker` OutboxProcessor quietly runs in the background inside every service:
-
-```go
-// order-service/cmd/order-service/main.go
-
-processor := worker.NewOutboxProcessor(db, daprClient, worker.OutboxConfig{
-    PollInterval: 500 * time.Millisecond,   // Peek at the table every half second for new events
-    BatchSize:    100,                       // Grab 100 events per batch
-    MaxRetries:   5,                         // Stubbornly retry 5 times, then seal it away as FAILED
-    RetryBackoff: worker.ExponentialBackoff(1*time.Second, 16*time.Second),
-})
-processor.Start(ctx)
-```
-
-The processor's loop:
+Multiple service replicas safely poll the same `outbox_events` table without distributed locks by claiming disjoint rows with `FOR UPDATE SKIP LOCKED`. Notice proper transaction management (`defer tx.Rollback()`), `rows.Close()`, explicit error returns on every `ExecContext`, and exponential backoff written directly to `next_retry_at`:
 
 ```go
 // common/worker/outbox_processor.go
+package worker
 
-func (p *OutboxProcessor) processOnce(ctx context.Context) {
-    // Pick up pending events (locking them so other processors cannot interfere)
-    events, err := p.db.QueryWithLock(ctx, `
-        SELECT id, topic, payload, correlation_id, retry_count
-        FROM outbox_events
-        WHERE status = 'PENDING'
-        ORDER BY created_at ASC
-        LIMIT $1
-        FOR UPDATE SKIP LOCKED  -- The masterstroke that lets many processors work in parallel without stepping on each other
-    `, p.config.BatchSize)
-    if err != nil { return }
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log/slog"
+	"time"
 
-    for _, event := range events {
-        // Publish to Dapr PubSub (backed by Redis Streams)
-        err := p.daprClient.PublishEvent(ctx, "pubsub", event.Topic, event.Payload,
-            dapr.PublishEventWithMetadata(map[string]string{
-                "correlationId": event.CorrelationID.String(),
-            }),
-        )
+	dapr "github.com/dapr/go-sdk/client"
+)
 
-        if err != nil {
-            p.db.Exec(ctx, `
-                UPDATE outbox_events
-                SET retry_count = retry_count + 1,
-                    last_error = $2,
-                    status = CASE WHEN retry_count + 1 >= $3 THEN 'FAILED' ELSE status END
-                WHERE id = $1
-            `, event.ID, err.Error(), p.config.MaxRetries)
-            continue
-        }
+type OutboxConfig struct {
+	PollInterval time.Duration
+	BatchSize    int
+	MaxRetries   int
+	BaseBackoff  time.Duration
+}
 
-        // Stamp as delivered
-        p.db.Exec(ctx, `
-            UPDATE outbox_events
-            SET status = 'DELIVERED', processed_at = NOW()
-            WHERE id = $1
-        `, event.ID)
-    }
+type OutboxRow struct {
+	ID            string
+	Topic         string
+	Payload       []byte
+	CorrelationID string
+	RetryCount    int
+}
+
+type OutboxProcessor struct {
+	db         *sql.DB
+	daprClient dapr.Client
+	cfg        OutboxConfig
+}
+
+func (p *OutboxProcessor) ProcessBatch(ctx context.Context) error {
+	tx, err := p.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		return fmt.Errorf("begin outbox tx: %w", err)
+	}
+	defer func() {
+		if rbErr := tx.Rollback(); rbErr != nil && rbErr != sql.ErrTxDone {
+			slog.Error("outbox rollback failed", "err", rbErr)
+		}
+	}()
+
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id, topic, payload, correlation_id, retry_count
+		FROM outbox_events
+		WHERE status = 'PENDING' AND next_retry_at <= NOW()
+		ORDER BY created_at ASC
+		LIMIT $1
+		FOR UPDATE SKIP LOCKED
+	`, p.cfg.BatchSize)
+	if err != nil {
+		return fmt.Errorf("select pending outbox events: %w", err)
+	}
+
+	var batch []OutboxRow
+	for rows.Next() {
+		var r OutboxRow
+		if scanErr := rows.Scan(&r.ID, &r.Topic, &r.Payload, &r.CorrelationID, &r.RetryCount); scanErr != nil {
+			_ = rows.Close()
+			return fmt.Errorf("scan outbox row: %w", scanErr)
+		}
+		batch = append(batch, r)
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return fmt.Errorf("iterate outbox rows: %w", err)
+	}
+	if err := rows.Close(); err != nil {
+		return fmt.Errorf("close outbox rows: %w", err)
+	}
+	if len(batch) == 0 {
+		return tx.Commit()
+	}
+
+	for _, ev := range batch {
+		pubErr := p.daprClient.PublishEvent(
+			ctx,
+			"pubsub",
+			ev.Topic,
+			ev.Payload,
+			dapr.PublishEventWithMetadata(map[string]string{
+				"correlationId": ev.CorrelationID,
+			}),
+		)
+		if pubErr != nil {
+			nextRetries := ev.RetryCount + 1
+			status := "PENDING"
+			if nextRetries >= p.cfg.MaxRetries {
+				status = "FAILED"
+			}
+			delay := p.cfg.BaseBackoff * (1 << min(nextRetries-1, 5))
+			nextAt := time.Now().UTC().Add(delay)
+			if _, execErr := tx.ExecContext(ctx, `
+				UPDATE outbox_events
+				SET retry_count = $2,
+				    last_error = $3,
+				    status = $4,
+				    next_retry_at = $5
+				WHERE id = $1
+			`, ev.ID, nextRetries, pubErr.Error(), status, nextAt); execErr != nil {
+				return fmt.Errorf("mark outbox retry %s: %w", ev.ID, execErr)
+			}
+			continue
+		}
+
+		if _, execErr := tx.ExecContext(ctx, `
+			UPDATE outbox_events
+			SET status = 'DELIVERED', processed_at = NOW(), last_error = NULL
+			WHERE id = $1
+		`, ev.ID); execErr != nil {
+			return fmt.Errorf("mark outbox delivered %s: %w", ev.ID, execErr)
+		}
+	}
+
+	return tx.Commit()
 }
 ```
 
-The magic is in `FOR UPDATE SKIP LOCKED`: it lets a whole squad of Order Service pods run OutboxProcessor simultaneously with zero conflicts. Every pod grabs its own private batch of events.
+> **Delivery note:** Because `PublishEvent` runs inside the DB commit window, if the pod dies strictly between `PublishEvent` succeeding and `tx.Commit()`, the event will publish twice once the row lock releases. That guarantees **at-least-once delivery** — consumers must always enforce idempotency.
 
-## 5. Idempotency: The Nemesis of Duplicate Delivery
+## 5. Sub-Millisecond Stock Fencing with Redis Lua and Idempotency Keys
 
-Dapr PubSub, backed by Redis Streams, promises at-least-once delivery — meaning an event may knock on the door twice (rare, but entirely possible when flaky network conditions force retries). Therefore, every event handler must strictly follow the idempotency principle:
+Holding row locks on relational inventory tables during checkout authorization stalls worker pools when shoppers abandon payment. Instead, Warehouse Service reserves inventory atomically inside single-threaded Redis Lua in under `0.2ms` with a monotonic fencing token and automatic 15-minute expiry:
+
+```lua
+-- warehouse-service/scripts/reserve_stock.lua
+-- KEYS[1]: stock:{sku_id}
+-- KEYS[2]: res:{order_id}:{sku_id}
+-- ARGV[1]: quantity, ARGV[2]: ttl_seconds, ARGV[3]: fence_token
+if redis.call('EXISTS', KEYS[2]) == 1 then
+    return 2 -- Already reserved (idempotent replay)
+end
+local cur = tonumber(redis.call('GET', KEYS[1]) or '-1')
+local qty = tonumber(ARGV[1])
+if cur >= qty and qty > 0 then
+    redis.call('DECRBY', KEYS[1], qty)
+    redis.call('HSET', KEYS[2], 'qty', qty, 'fence', ARGV[3])
+    redis.call('EXPIRE', KEYS[2], tonumber(ARGV[2]))
+    return 1 -- Reserved
+end
+return 0 -- Insufficient stock
+```
+
+Returning `2` when the reservation key already exists turns duplicate `orders.order.created` deliveries into safe no-ops without double-deducting inventory.
+
+In PostgreSQL consumers, persist idempotency keys atomically using `INSERT ... ON CONFLICT DO NOTHING`:
+
+```sql
+-- migrations/00006_create_processed_events.sql
+CREATE TABLE processed_events (
+    dedup_key     VARCHAR(256) PRIMARY KEY,
+    processed_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at    TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX idx_processed_events_expiry ON processed_events (expires_at);
+```
+
+Here is the concrete Go 1.25 `ClaimOnce` implementation guarding consumer handlers against concurrent duplicate deliveries:
+
+```go
+// common/idempotency/pg_store.go
+package idempotency
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+)
+
+type PGStore struct {
+	db *sql.DB
+}
+
+func NewPGStore(db *sql.DB) *PGStore {
+	return &PGStore{db: db}
+}
+
+// ClaimOnce atomically reserves dedupKey; returns false if already processed.
+func (s *PGStore) ClaimOnce(ctx context.Context, dedupKey string, ttl time.Duration) (bool, error) {
+	if ttl <= 0 {
+		ttl = 7 * 24 * time.Hour
+	}
+	res, err := s.db.ExecContext(ctx, `
+		INSERT INTO processed_events (dedup_key, expires_at)
+		VALUES ($1, $2)
+		ON CONFLICT (dedup_key) DO NOTHING
+	`, dedupKey, time.Now().UTC().Add(ttl))
+	if err != nil {
+		return false, fmt.Errorf("insert dedup key %s: %w", dedupKey, err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("rows affected for dedup key %s: %w", dedupKey, err)
+	}
+	return affected == 1, nil
+}
+```
+
+### Operational Failure Modes and Replay Queries
+
+| Failure Mode | Impact | Preventive Control |
+| :--- | :--- | :--- |
+| **Poison-pill payload in outbox** | Blocks worker retries until `MaxRetries` reached | Cap backoff at 32x base delay; transition to `FAILED` and alert on-call |
+| **Out-of-order cancel arrives before reserve** | Late cancellation leaves orphaned Redis stock hold | Monotonic fencing tokens reject stale cancels; 15m TTL auto-expires orphan holds |
+| **Redis LRU evicts active hold key** | Oversell window opens during flash-sale RAM spike | Enforce `maxmemory-policy noeviction` on reservation Redis shard |
+| **Bloat in `outbox_events` table** | Polling query slows under millions of `DELIVERED` rows | Partial index on `status = 'PENDING'` + nightly batched purge of rows older than 14 days |
+
+Inspect stuck events and safely requeue them after deploying a downstream fix:
+
+```sql
+-- Audit FAILED outbox rows grouped by topic and error snippet
+SELECT topic, LEFT(last_error, 80) AS err_prefix, COUNT(*) AS failed_count, MIN(created_at) AS oldest
+FROM outbox_events
+WHERE status = 'FAILED'
+GROUP BY topic, err_prefix
+ORDER BY failed_count DESC;
+
+-- Requeue verified transient failures for immediate pickup
+UPDATE outbox_events
+SET status = 'PENDING', retry_count = 0, next_retry_at = NOW()
+WHERE status = 'FAILED'
+  AND topic = 'orders.order.created'
+  AND created_at >= NOW() - INTERVAL '6 hours';
+```
 
 ```go
 // warehouse-service/internal/biz/stock_usecase.go
+package biz
 
-func (uc *StockUseCase) HandleOrderCreated(ctx context.Context, event *events.OrderCreated) error {
-    // Check whether we have already processed this event
-    if processed, _ := uc.dedup.Has(ctx, event.OrderID + ":stock-reserve"); processed {
-        log.Debugf("Caught a duplicate event for order %s, skipping", event.OrderID)
-        return nil
-    }
-
-    // Proceed: reserve stock for each item in the order
-    for _, item := range event.Items {
-        if err := uc.ReserveStock(ctx, item.ProductID, item.Quantity); err != nil {
-            // Out of stock → shout the compensation event
-            return uc.events.Publish(ctx, "warehouse.stock.insufficient", &events.StockInsufficient{
-                OrderID:   event.OrderID,
-                ProductID: item.ProductID,
-                Requested: item.Quantity,
-            })
-        }
-    }
-
-    // Mark as processed (TTL: 7 days — wide enough to span any retry window)
-    uc.dedup.Set(ctx, event.OrderID + ":stock-reserve", 7*24*time.Hour)
-
-    // Publish the happy-path event
-    return uc.events.Publish(ctx, "warehouse.stock.reserved", &events.StockReserved{
-        OrderID: event.OrderID,
-        Items:   event.Items,
-    })
-}
-```
-
-The deduplication key pattern: `{order_id}:{handler_name}`. This lets multiple handlers within the same service process the same event completely independently of each other (e.g. `order-123:stock-reserve` and `order-123:loyalty-check`).
-
-## 6. Compensation: When the Saga Breaks Down Midway
-
-If the stock reservation collapses (out of stock) while the Payment Service has already charged the customer, a compensation chain fires immediately:
-
-```
-warehouse.stock.insufficient (shouted by Warehouse Svc)
-        │
-        ├──► Order Svc: flip status → CANCELLED, shout "order.cancelled"
-        │
-        └──► Payment Svc: hears "order.cancelled" → dutifully issues a refund
-                          → shouts "payment.refunded"
-```
-
-These compensation events also go into the transactional outbox — guaranteeing delivery even if the service responsible for compensation is down and gasping for recovery.
-
-```go
-// order-service/internal/biz/order_usecase.go
-
-func (uc *OrderUseCase) HandleStockInsufficient(ctx context.Context, event *events.StockInsufficient) error {
-    return uc.db.WithTx(ctx, func(tx *sql.Tx) error {
-        // Cancel the order
-        if err := uc.repo.UpdateStatusWithTx(ctx, tx, event.OrderID, OrderStatusCancelled); err != nil {
-            return err
-        }
-
-        // Insert the compensation event within the SAME transaction
-        return uc.outbox.InsertWithTx(ctx, tx, outbox.Event{
-            Topic: "orders.order.cancelled",
-            Payload: map[string]interface{}{
-                "order_id": event.OrderID,
-                "reason":   "INSUFFICIENT_STOCK",
-                "product_id": event.ProductID,
-            },
-        })
-    })
-}
-```
-
-The Payment Service catches a whiff of `orders.order.cancelled` and automatically refunds the customer in full — no human needs to wade in and manually handle out-of-stock cases.
-
-## 7. Resilience: Circuit Breaker + Retry Shields
-
-The `common/errors` package comes fully armed with circuit breakers for every outbound call (payment gateways, shipping APIs):
-
-```go
-// common/client/resilience.go — mandatory for all service-to-service calls
-
-// Circuit breaker configuration (locked in by ADR-020)
-cb := gobreaker.NewCircuitBreaker(gobreaker.Settings{
-    Name:        "payment-gateway",
-    MaxRequests: 5,                           // Half-open: let 5 test requests through
-    Interval:    60 * time.Second,            // Reset the failure count every 60s
-    Timeout:     30 * time.Second,            // Stay open (tripped) for 30s before trying again
-    ReadyToTrip: func(counts gobreaker.Counts) bool {
-        return counts.ConsecutiveFailures >= 5 // 5 consecutive failures trips the breaker immediately
-    },
-})
-
-// Retry with exponential backoff (ADR-020)
-retrier := retry.New(
-    retry.WithMaxRetries(3),
-    retry.WithBackoff(retry.ExponentialBackoff(1*time.Second, 16*time.Second)),
-    retry.WithJitter(0.2),  // Add ±20% jitter to avoid the thundering herd effect
+import (
+	"context"
+	"fmt"
+	"time"
 )
-```
 
-Circuit breaker states:
-- **Closed** (normal): calls flow freely, nothing blocks them
-- **Open** (tripped): fail fast immediately, no waiting around, the saga triggers compensation on its own
-- **Half-Open** (recovering): let 5 brave test requests through; if they survive → Closed
+func (uc *StockUseCase) HandleOrderCreated(ctx context.Context, event *OrderCreated) error {
+	dedupKey := fmt.Sprintf("%s:stock-reserve", event.OrderID)
+	claimed, err := uc.dedup.ClaimOnce(ctx, dedupKey, 7*24*time.Hour)
+	if err != nil {
+		return fmt.Errorf("claim dedup key %s: %w", dedupKey, err)
+	}
+	if !claimed {
+		return nil // Duplicate delivery safely ignored
+	}
 
-Thanks to this, one slow payment gateway cannot drag every order through 30-second timeouts — after tasting 5 failures, the circuit breaker trips and chokes off all new calls for 30 seconds (fail fast), then tentatively tries again.
+	var reserved []OrderItem
+	for _, item := range event.Items {
+		ok, err := uc.ReserveStockLua(ctx, event.OrderID, item.ProductID, item.Quantity, event.FenceToken)
+		if err != nil {
+			// Roll back partial holds before returning retryable error
+			if relErr := uc.releaseReserved(ctx, event.OrderID, reserved, event.FenceToken); relErr != nil {
+				return fmt.Errorf("reserve %s failed (%w) and release failed: %w", item.ProductID, err, relErr)
+			}
+			return fmt.Errorf("reserve stock for %s: %w", item.ProductID, err)
+		}
+		if !ok {
+			if relErr := uc.releaseReserved(ctx, event.OrderID, reserved, event.FenceToken); relErr != nil {
+				return fmt.Errorf("release partial holds for order %s: %w", event.OrderID, relErr)
+			}
+			return uc.emitStockInsufficient(ctx, event, item)
+		}
+		reserved = append(reserved, item)
+	}
 
-## 8. Distributed Tracing: Stalking a Saga's Footprints
-
-Every event must carry a `correlation_id` (minted right at checkout, propagated through all downstream events):
-
-```go
-// Every single event carries a correlation_id for tracing
-type OrderCreated struct {
-    OrderID       string    `json:"order_id"`
-    CustomerID    string    `json:"customer_id"`
-    CorrelationID string    `json:"correlation_id"`  // One ID shared by the entire saga family
-    // ...
+	return uc.emitStockReserved(ctx, event)
 }
 ```
 
-Open Jaeger (OpenTelemetry), paste the `correlation_id` into the search box, and admire the full saga timeline:
+## 6. Compensating Transactions and Circuit Breakers
 
+When Warehouse emits `warehouse.stock.insufficient` after Payment has already captured funds, Order Service cancels the order and writes `orders.order.cancelled` into its outbox in one transaction. Payment Service consumes that cancellation event, issues a full refund with idempotency key `{order_id}:refund`, and publishes `payment.refunded`.
+
+To keep slow external payment gateways from tying up goroutines, every outbound RPC uses `gobreaker` plus jittered exponential backoff (locked in by ADR-020):
+
+```go
+// common/client/resilience.go
+package client
+
+import (
+	"time"
+
+	"github.com/sony/gobreaker/v2"
+)
+
+func NewPaymentBreaker(name string) *gobreaker.CircuitBreaker[[]byte] {
+	return gobreaker.NewCircuitBreaker[[]byte](gobreaker.Settings{
+		Name:        name,
+		MaxRequests: 5,
+		Interval:    60 * time.Second,
+		Timeout:     30 * time.Second,
+		ReadyToTrip: func(counts gobreaker.Counts) bool {
+			return counts.ConsecutiveFailures >= 5
+		},
+	})
+}
 ```
+
+Once five consecutive calls fail, the breaker opens for 30 seconds, failing fast in sub-millisecond time so the checkout saga triggers compensation immediately instead of stacking 30-second timeouts across pods.
+
+## 7. Distributed Tracing and Broker Comparison
+
+Every message carries `correlation_id`, allowing engineers to reconstruct the full timeline inside Jaeger:
+
+```text
 Trace: order-saga-correlation-id-xyz
-├── [0ms]    Checkout Service: gRPC CreateOrder call
-├── [12ms]   Order Service: CreateOrder (PostgreSQL write + outbox insert)
-├── [14ms]   OutboxProcessor: publishes the orders.order.created event
-├── [20ms]   Warehouse Service: handles HandleOrderCreated (reserves stock)
-├── [25ms]   Payment Service: handles HandleOrderCreated (charges the customer)
-├── [180ms]  Payment Service: runs ProcessPayment (calls the external gateway)
-├── [200ms]  Payment Service: publishes the payment.captured event
-├── [22ms]   Warehouse Service: publishes the warehouse.stock.reserved event
-├── [210ms]  Order Service: handles HandlePaymentCaptured + HandleStockReserved
-├── [215ms]  Order Service: flips status → CONFIRMED, publishes order.confirmed
-└── [230ms]  Fulfillment Service: handles HandleOrderConfirmed (picking task created)
+  [0ms]   Checkout Service: gRPC CreateOrder
+  [12ms]  Order Service: PostgreSQL order + outbox COMMIT
+  [14ms]  OutboxProcessor: publish orders.order.created
+  [20ms]  Warehouse Service: Redis Lua atomic reserve
+  [25ms]  Payment Service: dedup claim + charge request
+  [180ms] Payment Service: gateway response + payment.captured
+  [210ms] Order Service: CONFIRMED + outbox COMMIT
+  [230ms] Fulfillment Service: idempotent picking manifest created
 ```
 
-Total time to run the full saga course: ~230ms for a smooth-sailing order (no payment gateway congestion). If the payment gateway turns sluggish: roughly 2–5 seconds. And if you are unlucky enough to trip the circuit breaker: immediate failure + a compensation chain that fires in just ~50ms.
-
-## Why Build Outbox Polling Yourself Instead of Using Dapr or Debezium CDC?
-
-Dapr has a native outbox and the 2026 market loves CDC (Change Data Capture) with Debezium. But this platform hand-builds Outbox Polling on PostgreSQL, for three core reasons:
-
-1. **Visibility & Control**: With polling, a single `SELECT * FROM outbox_events WHERE status = 'FAILED'` instantly surfaces stuck events. It is easy to intervene, tweak retry counts, or reprocess by hand. Dapr buries state inside actors, and Debezium requires digging through Kafka admin tooling (far more complicated).
-
-2. **Infra Simplicity**: CDC requires feeding an extra Kafka Connect cluster and Debezium workers. For a small team or a system not yet scaling to tens of thousands of TPS, building the background worker directly inside each service's pod saves a mountain of operational cost.
-
-3. **Atomicity with PostgreSQL**: `FOR UPDATE SKIP LOCKED` acts as the perfect barrier, letting dozens of replicas poll the outbox simultaneously with zero row contention, solving the coordination problem without a distributed lock.
-
-The price: you grow extra code you have to maintain (`common/worker/outbox_processor.go`). However, packaging it into the shared `common/worker` library keeps the whole microservice ecosystem running smoothly.
+| Outbox Relay Approach | Operational Overhead | Cluster RAM Baseline | End-to-End Relay Lag | Best Fit |
+| :--- | :--- | :--- | :--- | :--- |
+| **PostgreSQL Polling + SKIP LOCKED** | Lowest (in-service Go worker) | 0 extra infra | 100–500 ms | Under 10K events/sec, small SRE team |
+| **Dapr Native Outbox** | Low (tied to actor state store) | ~64 MB/sidecar | 10–50 ms | Teams already using Dapr State Stores |
+| **Debezium CDC + NATS JetStream** | Medium (single Go binary broker) | `< 200 MB` (3-node) | `< 5 ms` | Real-time event mesh, low-latency edges |
+| **Debezium CDC + Kafka KRaft** | High (Connect + KRaft ops) | 8–16 GB (3-node) | 5–15 ms | High-volume analytics lakes and multi-team CDC |
 
 ## Next Steps
 
-[Part 10: ADR Walkthrough](/series/composable-commerce-migration/part-10-adr-walkthrough/) shines a light on all 24 Architecture Decision Records — the documents that back every major technology call on this platform, from "why hug Dapr instead of raw Kafka" to "why Kustomize outshines Helm" to "why we dropped Gin for go-kratos." Each ADR is a window into the trade-offs that shaped the platform you have been following.
+Every pattern in this migration — Dapr PubSub, Kratos v2, Kustomize, Goose migrations, and Warehouse-owned stock — was recorded deliberately as an Architecture Decision Record. Continue to [Part 10: ADR Walkthrough — 24 Architecture Decisions](/series/composable-commerce-migration/part-10-adr-walkthrough/) for the complete decision log and trade-off analysis.
 
-## FAQ
+## Frequently Asked Questions
 
-### Saga pattern vs two-phase commit — when do you use which?
+{{< faq question="When should you choose a Saga over two-phase commit (2PC)?" >}}
+Two-phase commit holds distributed locks across every participant until a coordinator finishes voting, sacrificing throughput and availability whenever one service stalls or dies. Sagas achieve eventual consistency with local ACID transactions and explicit compensating actions, keeping services independently deployable. For high-throughput e-commerce checkouts targeting sub-200ms p99 latency, Sagas are the practical default.
+{{< /faq >}}
 
-**Two-phase commit (2PC)** promises strict ACID guarantees across distributed resources by puppeteering a coordinator and participants — the catch being that it blocks everyone until the coordinator finishes its verdict, it is slow, and it falls over if the coordinator dies suddenly. **Saga** is more nimble: it delivers eventual consistency through compensating transactions without a global lock. Use 2PC when: you demand strict synchronous consistency and can stomach 50–200ms of latency per transaction. Use Saga when: you want high throughput, your services need to be independently deployable, or you lack the patience for a limping coordinator in the way (typical for e-commerce checkout and order processing). Facing 10,000+ orders/day with sub-100ms latency targets, 2PC was a non-starter from day one.
+{{< faq question="How is the Transactional Outbox different from Event Sourcing?" >}}
+Event Sourcing replaces mutable entity tables with an append-only event log and reconstructs current state by replaying history. The Transactional Outbox keeps normal relational tables such as orders and customers as the source of truth, attaching an outbox_events table solely to guarantee atomic event publication alongside state updates. You get reliable messaging without rewriting every query around event replay.
+{{< /faq >}}
 
-### What is the real difference between the Outbox pattern and Event Sourcing?
+{{< faq question="Why use PostgreSQL FOR UPDATE SKIP LOCKED instead of Debezium CDC for the outbox?" >}}
+Polling with SKIP LOCKED requires zero extra infrastructure such as Kafka Connect clusters and lets on-call engineers inspect or replay FAILED events using plain SQL. It comfortably handles thousands of events per second across multiple Go replicas without row contention. Move to log-based CDC when polling queries add measurable database CPU load or when downstream consumers demand sub-10ms relay latency.
+{{< /faq >}}
 
-**Event Sourcing** stores the entire history of state changes as a stream of events — the current state is rebuilt by replaying from the beginning. Each entity gets an append-only event log; and naturally there is no separate "current state" table at all. **The Transactional Outbox**, on the other hand, is a delivery guarantee mechanism — it guarantees that events are published right alongside the primary state change, but that state itself is still stored normally in good old relational tables. This platform swipes the card on the Outbox pattern (Event Sourcing is overkill): the services happily keep using regular `orders`, `products`, and `customers` tables for current state, with the `outbox_events` trailer hitched on as the delivery vehicle for state-change notifications to the rest of the gang.
-
-### How do idempotency keys prevent double-charging when a payment is retried?
-
-Every `CreateOrder` call carries a `request_id` (a UUID generated client-side). When the Payment Service receives the `order.created` event, it stamps `{order_id}:{payment-capture}` into the deduplication table with a 7-day TTL. If that pesky event comes around a second time (a network-triggered retry), the second attempt returns early because the key is already registered in the dedup table — the payment capture code never runs. Instead, the result of the earlier successful capture is fetched and returned. This guarantees the customer's wallet gets charged exactly once, no matter how many times Dapr PubSub re-delivers the event.
-
----
-
-*This article is part of the **[Composable Commerce Migration Series](/series/composable-commerce-migration/)**. See the full table of contents to get the complete architectural context.*
-
-*Need help assessing the risks of an upcoming platform migration? → [Book a 1:1 Architecture Consultation](/hire/)*
+{{< faq question="How do idempotency keys and Redis Lua fencing stop double charges and overselling?" >}}
+Every CreateOrder call carries a client-generated UUID request_id that threads through correlation_id and consumer dedup keys formatted as order_id:handler_name. Payment checks and claims that key inside PostgreSQL before calling the gateway, preventing duplicate charges on retries. Meanwhile, Warehouse executes stock reservation inside single-threaded Redis Lua with a monotonic fencing token so stale cancellations arriving out of order cannot return already-allocated stock.
+{{< /faq >}}
 
 ---
 
----
+*This article is part of the [Composable Commerce Migration Series](/series/composable-commerce-migration/). Browse related distributed systems guides in the [Architecture Reading Map](/reading-map/).*
 
----
-
-[← Previous Chapter: Part 8: Phase 3 — Full Cutover Zero Downtime](/series/composable-commerce-migration/part-8-phase3-full-cutover/) | [Series Hub](/series/composable-commerce-migration/) | [Next Chapter: Part 10: 24 Architecture Decisions (ADRs) →](/series/composable-commerce-migration/part-10-adr-walkthrough/)
+*Designing resilient checkout sagas for high-volume retail? [Book a 1:1 Architecture Consultation](/hire/).*

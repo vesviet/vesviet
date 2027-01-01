@@ -2,7 +2,7 @@
 title: "Bonus: The 90-Day Transition Path — From Code Typist to AI System Architect"
 slug: "bonus-transition-path"
 date: "2026-05-15T08:00:00+07:00"
-lastmod: "2026-09-29T08:30:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Career", "Python", "Software Engineering", "Strategy"]
@@ -36,21 +36,18 @@ This transition does not happen by accident. It demands a structured, 90-day del
 - **Phase 3 (Days 61–90)**: *AI-Native Enterprise Infrastructure & Continuous Evals* — Deploying private AI gateways, vector semantic caching, and automated LLM-as-a-Judge CI/CD gates.
 
 ```mermaid
-gantt
-    title The 90-Day AI System Architect Transition Roadmap
-    dateFormat  YYYY-MM-DD
-    section Phase 1: Context & AST
-    Master Protobuf & OpenAPI 3.1 Schemas      :done, p1_1, 2026-06-01, 10d
-    TDD & Skeleton-First Prompting             :done, p1_2, after p1_1, 10d
-    Automated Invariant & AST Linting          :done, p1_3, after p1_2, 10d
-    section Phase 2: Swarms & MCP
-    Build Custom Python/Go MCP 2.0 Servers     :active, p2_1, 2026-07-01, 10d
-    Orchestrate Go errgroup Swarm Dispatcher   :p2_2, after p2_1, 10d
-    Sandboxed Tool Execution & Security Audits :p2_3, after p2_2, 10d
-    section Phase 3: Infrastructure & Evals
-    Deploy AI Gateway & Redis Semantic Cache   :p3_1, 2026-08-01, 10d
-    Implement Distributed Circuit Breakers     :p3_2, after p3_1, 10d
-    Integrate OpenTelemetry GenAI & Ragas Evals:p3_3, after p3_2, 10d
+flowchart LR
+    subgraph P1["Phase 1: Context & AST (Days 1-30)"]
+        A1["Master Protobuf & OpenAPI 3.1 (10d)"] --> A2["TDD & Skeleton-First Prompting (10d)"] --> A3["Automated Invariant & AST Linting (10d)"]
+    end
+    subgraph P2["Phase 2: Swarms & MCP (Days 31-60)"]
+        B1["Build MCP 2.0 Servers (10d)"] --> B2["Go errgroup Swarm Dispatcher (10d)"] --> B3["Sandboxed Tool Audits (10d)"]
+    end
+    subgraph P3["Phase 3: Infra & Evals (Days 61-90)"]
+        C1["AI Gateway & Redis Cache (10d)"] --> C2["Distributed Circuit Breakers (10d)"] --> C3["OTel GenAI & Ragas Evals (10d)"]
+    end
+    A3 --> B1
+    B3 --> C1
 ```
 
 ---
@@ -318,6 +315,7 @@ To demonstrate tangible competency to hiring committees or corporate leadership,
 1. **An Open-Source MCP 2.0 Tool Server**: A fully functional Go or Python MCP server that exposes real system capabilities (such as database telemetry or container inspection) over stdio or Server-Sent Events (SSE).
 2. **A Production Semantic Cache Proxy**: A lightweight reverse proxy written in Go demonstrating Redis vector search with cosine similarity thresholds ($S \ge 0.92$), complete with benchmark suites proving latency reductions from 2,000ms down to sub-5ms.
 3. **An Automated LLM-as-a-Judge Evaluation Pipeline**: A GitHub Actions workflow running Ragas or DeepEval test suites against golden datasets, proving that prompt alterations cannot degrade application quality.
+4. **Weekly Architectural Decision Records (ADRs)**: Document every trade-off involving latency budgets, cache invalidation, and fallback isolation in version-controlled Markdown files so engineering leaders can verify your progression from task execution to system-level ownership across all three 30-day milestones.
 
 ---
 

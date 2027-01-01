@@ -3,7 +3,7 @@ title: "Part 2: Environment Setup with Docker, OSM & Golang"
 slug: "part-2-environment-setup"
 description: "Production-grade deployment blueprint for local and cloud routing engines using OpenStreetMap PBF extracts, GraphHopper Java 21, OSRM shared memory, and a resilient Go 1.25 client."
 date: "2026-06-14T22:45:00+07:00"
-lastmod: "2026-11-01T21:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 weight: 3
@@ -35,7 +35,9 @@ mermaid: true
 
 ---
 
-> **Answer-first:** Production deployment of routing engines requires extracting OpenStreetMap `.osm.pbf` bounding boxes via Osmium, allocating 4GB+ JVM heap memory for GraphHopper 11.0, configuring 2GB+ POSIX shared memory (`/dev/shm`) for OSRM, and connecting a resilient Go 1.25 API gateway with exponential backoff and automated transport connection pooling.
+> **Answer-first:** Production deployment of open-source routing engines requires extracting OpenStreetMap `.osm.pbf` bounding boxes via Osmium, allocating 4GB+ JVM heap memory for GraphHopper 11.0, configuring 2GB+ POSIX shared memory (`/dev/shm`) for OSRM, and connecting a resilient Go 1.25 API gateway equipped with exponential backoff, strict context timeouts, and automated HTTP transport connection pooling.
+
+> **Prerequisite:** Working Docker Engine and Compose v2 environment, basic Linux POSIX memory concepts (`/dev/shm`), JVM heap tuning fundamentals, and Go 1.25 `net/http` client configuration.
 
 ---
 
@@ -644,6 +646,9 @@ Execute `osmium fileinfo hcmc.osm.pbf`. This command validates file headers, bou
 With your containerized routing cluster fully operational and integrated with a resilient Go 1.25 client, you are ready to master discrete spatial partitioning algorithms!
 
 🔗 **Next Step:** Continue to **[Part 3: Spatial Indexing — Uber H3, PostGIS & Redis GEO](/series/routing-geospatial-architecture/part-3-spatial-indexing/)** to explore hexagonal hierarchical indexing and sub-millisecond proximity queries.
+
+
+For deeper architectural trade-offs between the two containerized routing engines deployed in this chapter, see [OSRM vs. GraphHopper Architecture Comparison](/posts/osrm-vs-graphhopper-architecture-comparison/).
 
 ## Explore by Category
 

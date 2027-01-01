@@ -3,7 +3,7 @@ title: "Part 7: Load Testing & Production Hardening"
 slug: "part-7-load-testing-production"
 description: "Mastering 50,000 RPS load testing for geospatial routing: Eliminating Coordinated Omission in K6, tuning deep Linux kernel network parameters, and building high-throughput Go 1.25 load generators."
 date: 2026-06-15T07:20:00+07:00
-lastmod: "2026-11-01T21:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 weight: 8
@@ -30,7 +30,9 @@ mermaid: true
 
 ---
 
-> **Answer-first:** Load testing geospatial routing engines at 50,000 RPS demands eradicating Coordinated Omission via open-model constant-arrival rate scheduling, tuning core Linux kernel network parameters (`tcp_tw_reuse = 1`, expanding `ip_local_port_range` to `1024-65535`, setting `somaxconn` to `65535`), enabling persistent HTTP/2 connection multiplexing, and driving synthetic traffic with a zero-allocation Go 1.25 load generator utilizing `sync.Pool` and `iter.Seq2` sequence pipelines to capture true P99 latency bounds under production saturations.
+> **Answer-first:** Load testing routing engines at 50,000 RPS requires eliminating Coordinated Omission through open-model constant-arrival-rate scheduling, tuning Linux kernel sockets (`tcp_tw_reuse`, `ip_local_port_range`, `somaxconn`), and enabling HTTP/2 multiplexing. Driving synthetic traffic via a zero-allocation Go 1.25 generator backed by `sync.Pool` and `iter.Seq2` captures authentic P99 tail latency under full CPU saturation.
+
+> **Prerequisite:** Familiarity with Linux `sysctl` networking knobs, HTTP/2 connection multiplexing, percentile latency analysis (P95/P99 histograms), and Go 1.25 benchmarking or k6 scripting.
 
 ---
 

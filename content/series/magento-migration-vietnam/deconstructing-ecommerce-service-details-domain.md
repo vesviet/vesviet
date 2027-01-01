@@ -3,7 +3,7 @@ title: "Deconstructing the E-Commerce Ecosystem: Services by Domain"
 slug: "deconstructing-ecommerce-service-details-domain"
 author: "Lê Tuấn Anh"
 date: "2026-04-12T08:00:00+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 draft: false
 series: ["magento-migration-vietnam"]
 tags: ["Domain-Driven Design", "Microservices", "Architecture", "Golang", "gRPC", "Protobuf"]
@@ -21,6 +21,10 @@ mermaid: true
 aliases:
 ---
 
+> **Answer-first:** Decomposing a Magento commerce monolith into 21 Go microservices requires strict Domain-Driven Design boundaries across six core domains, database-per-service isolation banning cross-schema JOINs, optimistic concurrency control with version checks and non-negative constraints to prevent overselling, and asynchronous Saga choreography over Protobuf v3 CloudEvents for resilient cross-domain checkout without distributed two-phase commit locks or shared bottlenecks.
+
+> **Prerequisite:** Working familiarity with Go 1.25+, relational database indexing, Domain-Driven Design bounded contexts, gRPC/Protobuf v3 contracts, and asynchronous message brokers such as Apache Kafka or Dapr pub/sub.
+
 *"Why does an e-commerce system need as many as 21 independent microservices? Isn't that overkill — making the problem more complicated than it needs to be?"*
 
 This is the familiar question every Lead Architect faces when proposing to restructure a monolith that is collapsing under its own load. The answer, a law of software engineering, is **Conway's Law** — *Systems designed by organizations inevitably mirror the communication structure of the organizations that built them*.
@@ -31,7 +35,7 @@ By rigorously applying **Domain-Driven Design (DDD)**, we decomposed the entire 
 
 ---
 
-> ### ⚡ Core Architecture Summary (Executive BLUF)
+> **Core Architecture Summary:**
 > * **Bounded Context boundary principle**: 6 core domains — Commerce Flow, Product & Content, Logistics & WMS, Post-Purchase, Identity & Access, Platform Operations.
 > * **Absolute data isolation (Database Isolation)**: 21 services own 21 independent schemas/databases. Cross-database JOIN queries are 100% forbidden; data exchange happens only via gRPC APIs or the Kafka/Dapr Event Mesh.
 > * **Anti-overselling with Optimistic Concurrency Control (OCC)**: The Warehouse Service uses an incrementing `version` column combined with the database constraint `CHECK (available_qty >= 0)`, completely eliminating the risk of overselling inventory during Flash Sale events.
@@ -342,7 +346,6 @@ package models
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -466,7 +469,7 @@ Yes. With fewer than 15 engineers, running 21 microservices creates an overwhelm
 
 ---
 
-### 🔗 Related deep dives & series:
+### Related deep dives and series:
 - [Architecting 21 E-Commerce Services with Golang & DDD](/posts/architecting-21-service-ecommerce-golang-ddd/) — Clean Architecture with Kratos, Saga Orchestration, and OCC in detail.
 - [The 21 Microservices Architecture Blueprint Diagram](/posts/blueprint-ecommerce-microservices-architecture-diagram/) — A comprehensive map of the data flow across 21 services.
 - [Real-Time Inventory Sync with Kafka, Debezium & Redis](/posts/real-time-inventory-ecommerce-architecture/) — Setting up a lock-free CDC architecture.

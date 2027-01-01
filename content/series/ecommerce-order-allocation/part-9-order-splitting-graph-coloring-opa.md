@@ -2,7 +2,7 @@
 title: "Part 9: SKU Incompatibilities, Graph Coloring & Open Policy Agent (OPA)"
 slug: "part-9-order-splitting-graph-coloring-opa"
 date: 2026-05-06T20:30:00+07:00
-lastmod: 2026-09-21T14:00:00+07:00
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Resolving complex physical and regulatory SKU incompatibilities: Graph vertex coloring via DSATUR, declarative Open Policy Agent (OPA) rules, and carton minimization."
 categories: ["Series", "Algorithms", "Optimization", "System Design"]
@@ -445,6 +445,41 @@ When packing incidents occur (such as a crushed box or a broken perfume bottle d
 ### Chemical Interaction Matrices & Material Safety Data Sheets (MSDS)
 Every catalog SKU onboarded into the inventory master database contains a normalized GHS (Globally Harmonized System of Classification and Labelling of Chemicals) profile. By cross-referencing GHS hazard codes (such as H225 for highly flammable liquids and H301 for toxic if swallowed), the automated OPA policy engine creates immutable verification checksums preventing toxic chemical vapor cross-contamination.
 
+### Edge-Case Policy Rules: Recursive Bundle Expansion & Transitive Temperature Limits
+Production catalogs routinely sell composite gift bundles and multi-pack SKUs whose inner components carry conflicting storage requirements. A flat pairwise check fails when SKU `KIT-CLEANING-PRO` nests bleach alongside microfiber cloths, or when a chilled cosmetic serum shares a carton with dry-ice-packed seafood:
+
+```rego
+package logistics.packing.incompatibility
+
+# Fail-closed guard: expand composite bundles before evaluating edges
+effective_hazards[code] {
+    some comp in input.item.components
+    code := comp.ghs_code
+}
+
+effective_hazards[code] {
+    code := input.item.ghs_code
+}
+
+# Reject co-packing when dry ice sublimation risk overlaps non-vented airtight goods
+deny_co_pack[msg] {
+    input.item_a.coolant == "DRY_ICE"
+    input.item_b.packaging_seal == "HERMETIC_PRESSURE_SENSITIVE"
+    msg := sprintf("CO2 sublimation hazard between %s and %s", [input.item_a.sku, input.item_b.sku])
+}
+
+# Enforce regional carrier override: air-freight disables lithium-ion exception caps
+deny_co_pack[msg] {
+    input.carrier_mode == "AIR_EXPRESS"
+    some item in [input.item_a, input.item_b]
+    item.un_number == "UN3481"
+    item.watt_hour_rating > 100
+    msg := sprintf("IATA PI967 limit exceeded for %s on air express", [item.sku])
+}
+```
+
+When OPA returns any `deny_co_pack` violation, the Go allocation engine adds an undirected conflict edge with `weight=math.MaxInt32` before invoking DSATUR, guaranteeing fail-closed parcel separation even when SKU bundles evolve daily.
+
 ## 8. Architectural Integrations
 
 This SKU incompatibility and graph coloring engine connects directly into our core distributed systems blueprints:
@@ -474,4 +509,3 @@ Rather than making an out-of-process HTTP call to an external OPA server, the Go
 {{< /faq >}}
 
 
-<!-- SOTA Masterclass 2027: Rigorous graph coloring and OPA policy engine verification. -->

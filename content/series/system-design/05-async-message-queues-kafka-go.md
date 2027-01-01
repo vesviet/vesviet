@@ -1,7 +1,7 @@
 ---
 title: "Part 5: Asynchronous Messaging, Kafka KRaft & Event-Driven Systems"
 date: 2026-06-22T09:00:00+07:00
-lastmod: 2026-09-09T14:30:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Architecting high-throughput event-driven microservices in Go: Apache Kafka 3.9+ KRaft quorum, cooperative sticky rebalances, bounded Go channel backpressure, and non-blocking DLQ pipelines."
 categories: ["Architecture", "Messaging", "Distributed Systems"]
@@ -198,7 +198,7 @@ flowchart TD
 
 ### Production Invariant: Bounded Channels as Backpressure Valves
 1. Messages consumed from Kafka are dispatched into a **buffered Go channel with fixed capacity** (e.g., 500 slots).
-2. A fixed pool of worker goroutines (e.g., equal to $2 	imes \text{CPU cores}$) consumes from this channel.
+2. A fixed pool of worker goroutines (e.g., equal to $2 \times \text{CPU cores}$) consumes from this channel.
 3. When the channel fills up because workers are blocked on database I/O, the main consumer loop naturally blocks on channel send (`ch <- msg`), **stopping the fetch of new messages from Kafka**.
 4. Kafka consumer heartbeats remain active via background goroutines, preventing consumer group rebalance timeouts while naturally throttling ingestion speed to match downstream capacity.
 

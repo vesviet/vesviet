@@ -3,7 +3,7 @@ title: "Executive Summary: Geospatial & Routing Architecture"
 slug: "executive-summary"
 description: "Comprehensive architectural overview of high-throughput in-memory routing engines and distance matrix APIs built with Go 1.25, GraphHopper, OSRM, Redis, and Uber H3 spatial indexing."
 date: "2026-06-14T22:35:00+07:00"
-lastmod: "2026-11-01T21:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 weight: 1
@@ -38,6 +38,8 @@ mermaid: true
 ---
 
 > **Answer-first:** High-concurrency routing architectures decouple fast graph-traversal engines (OSRM, GraphHopper) from spatial indexing pipelines (Uber H3) using a Go 1.25 API gateway and Redis semantic caching. This architecture resolves $100 \times 100$ distance matrices in under 22ms while reducing graph calculation load by 92% compared to un-cached routing engines, maintaining sub-30ms P99 latency at 50,000 QPS.
+
+> **Prerequisite:** Familiarity with Go 1.25 concurrency primitives, Redis Cluster fundamentals, REST/gRPC API gateways, and basic graph shortest-path concepts (time complexity and adjacency lists).
 
 ---
 

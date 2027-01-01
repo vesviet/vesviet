@@ -1,11 +1,11 @@
 ---
 title: "Part 10: ADR Walkthrough — 24 Architecture Decisions"
 date: 2026-06-15T10:00:00+07:00
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 author: "Lê Tuấn Anh"
-description: "A recap of 24 core architecture decision records behind Composable Commerce: Dapr vs Kafka, Kustomize vs Helm, go-kratos vs Gin, Goose vs golang-migrate."
+description: "A recap of 24 core architecture decision records behind Composable Commerce: Dapr vs raw Redis/Kafka, Kustomize vs Helm, go-kratos v2 vs Gin, Goose vs golang-migrate, and ADR-024 inventory ownership."
 categories: ["Series", "Software Engineering", "Architecture"]
-tags: ["Microservices", "Golang", "System Design"]
+tags: ["Microservices", "Golang", "System Design", "ADR", "Dapr", "Kubernetes"]
 series: ["composable-commerce-migration"]
 weight: 11
 slug: "part-10-adr-walkthrough"
@@ -18,256 +18,304 @@ cover:
   alt: "Part 10: ADR Walkthrough — 24 Architecture Decisions"
   relative: false
 keywords: ["architecture decision records", "24 adr walkthrough", "dapr vs kafka", "goose vs golang migrate"]
+mermaid: true
 ---
 
 [← Previous Chapter: Part 9: Transactional Outbox & Saga Pattern](/series/composable-commerce-migration/part-9-outbox-saga/) | [Series Hub](/series/composable-commerce-migration/)
 
 ---
 
-> **Answer-first:** A recap of the 24 Architecture Decision Records (ADRs) distilled from a real-world migration project: why Dapr was chosen over Kafka for Pub/Sub, database-per-service, Wire dependency injection, and the zero-downtime cutover strategy.
+> **Answer-first:** Twenty-four Architecture Decision Records document the trade-offs behind this 21-service Go commerce migration, written between November 2025 and March 2026. Key choices favor portability, explicitness, and fault isolation over short-term convenience: Dapr PubSub over raw Redis Streams, Kratos v2 dual transport over Gin, Kustomize over Helm, Goose transactional migrations, and Warehouse-owned inventory decoupled from Catalog reads.
+
+> **Prerequisite:** Read the series overview in [Part 0](/series/composable-commerce-migration/part-0-executive-summary/) or skim [Part 9](/series/composable-commerce-migration/part-9-outbox-saga/) to see how event-driven constraints shape these decisions in practice.
 
 ---
 
-21 services. 24 decisions. Three and a half months of weighing options, all carefully recorded in Architecture Decision Records (ADRs).
+21 services. 24 recorded decisions. Three and a half months of architectural trade-offs captured in concise Architecture Decision Records (ADRs).
 
-An ADR is a short, tidy document that answers one question decisively: "Why did we commit to option X when options Y and Z looked just as good?" Without ADRs, all architectural knowledge lives fragile and undocumented in engineers' heads. The day one of them resigns, that knowledge walks out the door with them — and the new team taking over will end up dismantling and rebuilding a component in exactly the same way the previous team once eagerly tried and rejected.
+An ADR answers one question plainly: why commit to option X when options Y and Z looked credible? Without written ADRs, design rationale walks out the door whenever a senior engineer changes teams. The next cohort inevitably re-implements rejected patterns and pays the exact same tuition twice.
 
-This article walks you through all 24 ADRs of the Composable Commerce platform, grouped by category, with emphasis on the decisions that sound counter-intuitive. Most ADRs are only a summary paragraph long; the decisions that raise the most eyebrows get a deeper dissection.
+## 1. The Decision Timeline and Dependency Graph
 
-**Answer-first:** The 24 ADRs converge on three recurring philosophies: (1) **choosing resilience over simplicity** — choosing Dapr instead of raw Redis, Kustomize instead of Helm, and the outbox pattern instead of firing events directly in-process; (2) **choosing standardization over freedom** — every service must fit the same Kratos v2 five-layer mold, share the same `common` library, and use the same Goose migrations; (3) **choosing explicitness over implicit understanding** — ADR-001 (the event-driven architecture) was signed off a full 3 months before any line of code was written, guaranteeing that every service, from day one, was forced to treat events as a first-class constraint.
-
-## The Decision Timeline: What Does It Reveal?
-
-Before diving into the content of the decisions, look at the timeline:
-
-```
-2025-11-17: ADR-001 — Event-Driven Architecture
-            (The only standalone decision made in 2025. A full 3 months ahead of everything else.)
-
-2026-02-03: ADR-002 through ADR-020 — 19 decisions born in a single day
-            (Do not misunderstand: this was the outcome of a team-wide alignment session, not 19 casual nods)
-
-2026-02-12: ADR-021 — Who Owns Price & Stock Data
-            (Surfaced after the first integration test exposed an unclear ownership boundary)
-
-2026-03-02: ADR-022, ADR-023, ADR-024 — EAV + Caching + Inventory
-            (Emerged after the EAV migration grind revealed the gaps in earlier decisions)
+```mermaid
+flowchart LR
+    A1["2025-11-17: ADR-001 (Event-Driven First)"] --> A2["2026-02-03: ADR-002..020 (19 Core Alignment ADRs)"]
+    A2 --> A21["2026-02-12: ADR-021 (Price and Stock Ownership)"]
+    A21 --> A22["2026-03-02: ADR-022..024 (EAV, Cache, Inventory)"]
+    A1 -.->|"Drives"| Dapr["Dapr PubSub (ADR-003)"]
+    A1 -.->|"Drives"| Outbox["Outbox + Sagas (Part 9)"]
+    A22 -.->|"Revealed by spike"| Fix["Hardcoded EAV ID Ban"]
 ```
 
-**The fact that ADR-001 sits alone on the timeline 3 months earlier is the single most revealing detail about this platform's nature.** The team committed to an event-driven architecture back in November 2025 — before any other decision existed. "Events are first-class citizens" is the founding principle; everything else grew out of it. Dapr (ADR-003), the saga pattern (Part 9), dual-write via events (Part 7), and the Transactional Outbox (Part 9) are all downstream descendants of ADR-001.
+**ADR-001 stands alone three months ahead of every other decision.** Committing to event-driven communication in November 2025 shaped everything downstream: Dapr PubSub (ADR-003), event-driven dual-write (Part 7), Transactional Outbox + Sagas (Part 9), and read-model projections for inventory (ADR-024).
 
-The burst of 19 decisions on February 3 was in reality an architecture alignment session: the things teams had already informally agreed upon during design were finally put down on paper and made official.
+The cluster of 19 ADRs on February 3, 2026 came from a formal alignment review committing informal agreements to paper. The final three (ADR-022 through ADR-024) emerged directly from integration-test friction during EAV extraction — proof that real implementation pressure surfaces ownership gaps upfront diagrams miss.
 
-## Group 1: Architecture & Design (ADR-001 to ADR-004)
+## 2. Group 1: Architecture & Design (ADR-001 to ADR-004)
 
 ### ADR-001: Event-Driven Architecture (2025-11-17)
-**Decision**: Use Dapr Pub/Sub backed by Redis Streams for ALL transactional events
+**Decision:** Use Dapr PubSub backed by Redis Streams for all transactional domain events.
 
-This is the thesis decision. This ADR establishes the constitutional law: every meaningful state change — an order created, a payment captured, an inventory reservation confirmed, a customer profile updated — must be expressed as a domain event. Services react to events; direct service-to-service calling is forbidden. Direct calls (gRPC) are only permitted for synchronous, user-facing flows where latency is critical.
-
-The implication: **events are contracts, not buried implementation details**. Changing an event's schema is a breaking change, forcing all 500 subscribers to update in lockstep. The team strapped this iron discipline on back in November 2025.
+Every meaningful state transition — order created, payment captured, stock reserved, customer updated — publishes a versioned event contract. Synchronous gRPC calls stay restricted to user-facing latency-sensitive reads or command intake. Treating events as public contracts forces backward-compatible schema evolution across downstream subscribers.
 
 ### ADR-002: Microservices Architecture
-**Decision**: 21 services divided into 6 bounded context groups
+**Decision:** Decompose commerce into 21 services across bounded contexts aligned to team ownership.
 
-This ADR invokes Conway's Law quite openly: *"number of services ≈ number of teams × 2–3."* With a handful of engineering teams, 21 services is a tailored fit. Hand this platform to a 5-person team, and the right number of services would be around 5–7.
+Following Conway's Law (`services ≈ teams × 2–3`), 21 services fit a multi-squad retail engineering org. For a 5-person startup, a **Go modular monolith** with clean package boundaries beats 21 services on every operational metric:
 
-### ADR-003: Dapr Instead of Raw Redis Streams
-**Counter-intuitive decision.** Most Go microservices tutorials go straight at raw Redis:
+| Dimension | Go Modular Monolith | 21 Microservices (K8s) | SpinKube WebAssembly |
+| :--- | :--- | :--- | :--- |
+| **Operational Overhead** | Lowest (single binary) | Highest (cluster SRE needed) | Medium (Wasm runtime) |
+| **Inter-Module Latency** | `< 10 ns` (function call) | `2–15 ms` (gRPC hop) | `< 0.1 ms` (component model) |
+| **Cold Start** | ~50 ms | 2–8 seconds (pod init) | `< 1 ms` |
+| **RAM Baseline** | 40–80 MB total | 1.2–3.5 GB aggregate | ~5 MB/component |
+
+### ADR-003: Dapr Abstraction Over Raw Redis Streams
+**Counter-intuitive decision.** Rather than calling `go-redis` `XAdd` directly inside every service, publishers call Dapr:
 
 ```go
-// ❌ Raw Redis Streams — the style found in countless tutorials
-client := redis.NewClient(...)
-client.XAdd(ctx, &redis.XAddArgs{Stream: "orders", Values: event})
+// Portable broker call: swap Redis Streams for NATS JetStream or Kafka via YAML manifest
+err := daprClient.PublishEvent(ctx, "pubsub", "orders.order.created", payload,
+	dapr.PublishEventWithMetadata(map[string]string{
+		"correlationId": correlationID,
+	}),
+)
+if err != nil {
+	return fmt.Errorf("publish orders.order.created: %w", err)
+}
 ```
 
-```go
-// ✅ Dapr PubSub — the style this platform uses
-daprClient.PublishEvent(ctx, "pubsub", "orders.order.created", payload)
-```
+| Broker Metric | Apache Kafka (KRaft) | NATS JetStream (Go) | Redis Streams (via Dapr) |
+| :--- | :--- | :--- | :--- |
+| **Runtime** | JVM / Scala | Single Go binary (`< 30 MB`) | C in-memory store |
+| **3-Node Baseline RAM** | 8–16 GB | `< 200 MB` | Variable by retention |
+| **End-to-End Latency** | 5–15 ms | `< 1 ms` | `< 1–3 ms` |
+| **Operational Burden** | High (dedicated ops) | Low (single binary) | Low (existing Redis) |
 
-The difference: Dapr puts an abstraction wall in front of the underlying broker. Today it is Redis Streams. Tomorrow it could become Azure Service Bus or AWS SNS — without moving a single line of code. The only thing that changes is the `pubsub` component name declared in the Dapr manifest.
+**Trade-off paid:** Dapr injects a sidecar costing ~64 MB RAM per pod (~1.3 GB across 21 services). In return, migrating from Redis Streams to NATS JetStream or cloud-managed queues requires only a component YAML swap, not a 21-repo rewrite.
 
-The price to swallow: Dapr injects a sidecar container into every pod (costing ~64MB of RAM per service). Multiplied across 21 services on a 3-node cluster: roughly 1.3GB of RAM. The team agreed to pay this tax in exchange for portability — the freedom to run anywhere.
+### ADR-004: Database-per-Service
+**Decision:** Every service owns an isolated PostgreSQL database; cross-database SQL `JOIN`s are forbidden.
 
-### ADR-004: Database-Per-Service
-**Decision**: Each service owns its own PostgreSQL database. Cross-database queries are strictly forbidden.
+This rule forced the dynamic EAV flattening pipeline in [Part 5](/series/composable-commerce-migration/part-5-eav-schema-migration/). Services needing foreign data either invoke a synchronous gRPC query or maintain an event-fed read model.
 
-This is the root cause that produced the sweat-drenched EAV migration saga (Part 5). Without the database-per-service rule, Catalog Service could have quietly queried Magento's legacy MySQL tables directly. Forced down this path, Catalog Service had to build its own normalized schema — which gave birth to the entire EAV extraction pipeline in Part 5.
+## 3. Group 2: Technology Ecosystem (ADR-005 to ADR-007)
 
-Iron discipline: any service that covets data owned by another has exactly two options: (a) swallow its pride and make a gRPC call, or (b) maintain its own read model — a denormalized copy continuously warmed by domain events. Cross-boundary `JOIN` queries are absolutely forbidden.
+### ADR-005: Go 1.25 + go-kratos v2
+| Framework | Strengths | Rejected Because |
+| :--- | :--- | :--- |
+| **Gin** | Fast, massive ecosystem | No native gRPC transport; duplicates handler wiring |
+| **Echo** | Clean middleware API | Same dual-transport gap as Gin |
+| **go-kratos v2 (v2.9)** | DDD layout, Protobuf-generated HTTP+gRPC, Wire DI, clean Go 1.25 support | Steeper onboarding curve |
 
-## Group 2: Technology Ecosystem (ADR-005 to ADR-007)
+ADR-002 mandated dual HTTP+gRPC endpoints per service. Kratos v2 generates both transports from a single `.proto` definition and leverages Go 1.25 container-aware `GOMAXPROCS` defaults.
 
-### ADR-005: Go 1.25 + go-kratos v3
-**Counter-intuitive decision.** The finals featured three Go HTTP frameworks facing off:
+### ADR-006: Consul Alongside Kubernetes DNS
+Use K8s DNS for intra-cluster service discovery and Consul for cross-cluster failover and legacy external endpoints where K8s DNS cannot span clusters.
 
-| Framework | Strengths | Rejected because |
-|---|---|---|
-| **Gin** | Fast, hugely popular, enormous ecosystem | No native gRPC transport; supporting it means writing double the code (HTTP + gRPC) |
-| **Echo** | Elegant API, excellent middleware pipeline | Same missing-gRPC situation as Gin |
-| **go-kratos v3** | DDD-style code layout, dual transport out of the box, Wire DI, perfect Go 1.25 compatibility | Steeper learning curve |
-
-Kratos won decisively because ADR-002 mandated that every service speak both protocols (HTTP+gRPC). With Gin or Echo, you would implement a full set of HTTP handlers AND THEN have to build a separate gRPC server — effectively coding every endpoint twice. Kratos v3 goes further: from a single proto file, it generates both HTTP and gRPC as first-class citizens, while taking advantage of Go 1.25's automatic container-aware GOMAXPROCS optimization.
-
-### ADR-006: Service Discovery With Consul
-**Counter-intuitive decision.** Most Kubernetes-native platforms entrust their lives to K8s DNS. This platform greedily uses both:
-- K8s DNS for discovering neighbors within the same cluster
-- Consul for cross-cluster connections and calling external services
-
-Consul was chosen because the platform's future roadmap includes multi-datacenter expansion. K8s DNS is blind across clusters. Consul's service mesh health checking also decisively outclasses K8s's modest liveness probes for service discovery purposes.
-
-### ADR-007: Docker Multi-Stage + Distroless
-**Decision**: Multi-stage Docker builds with a distroless base image for production
-
+### ADR-007: Multi-Stage Docker + Distroless Images
 ```dockerfile
-# Two clear stages: build with Go, run on distroless
 FROM golang:1.25-alpine AS builder
 WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-RUN go build -o /app/service ./cmd/order-service
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /app/service ./cmd/order-service
 
-FROM gcr.io/distroless/base-debian12
+FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=builder /app/service /service
+USER nonroot:nonroot
 ENTRYPOINT ["/service"]
 ```
 
-A distroless image is stripped bare: no shell, no package manager, no `curl` — shrinking the attack surface roughly 10x compared to Alpine. The trade-off: if you ever need to debug, you have to attach a debug sidecar via `kubectl exec`; there is no casually shelling in with `bash`.
+Distroless strips shells, package managers, and `curl`, shrinking the CVE surface dramatically. Debugging relies on ephemeral containers (`kubectl debug`) rather than shelling directly into production pods.
 
-## Group 3: Deployment & Operations (ADR-008 to ADR-010)
+## 4. Group 3: Deployment & Operations (ADR-008 to ADR-010)
 
-### ADR-008: GitLab CI (over GitHub Actions)
-The team was already rooted in GitLab for code hosting. GitLab CI's reusable pipeline templates (via the `include:` keyword in `.gitlab-ci.yml`) let the central DevOps team forge polished build + test + deploy pipelines that all 21 service repos automatically inherit.
+### ADR-008: GitLab CI Reusable Templates
+Standardized `.gitlab-ci.yml` includes propagate linting, vulnerability scans, Docker builds, and GitOps image tag bumps across all 21 repositories from one central template.
 
-### ADR-009: ArgoCD + Kustomize (instead of Helm)
-**Counter-intuitive decision.** Helm reigns as Kubernetes' package manager. Why defect to Kustomize?
-
+### ADR-009: ArgoCD + Kustomize Over Helm
 | Criterion | Helm | Kustomize |
-|---|---|---|
-| **Templates** | Go templates littered with `{{ }}` brackets | Strategic merge patches |
-| **Complexity** | High (tangled template functions, if/else conditions) | Low (well-behaved YAML patches) |
-| **Debugging** | You must run `helm template` to see what YAML it produces | Pure YAML from top to bottom, right before your eyes |
-| **Learning curve** | Fairly steep | Nearly flat (as long as you can read K8s YAML) |
+| :--- | :--- | :--- |
+| **Templating** | Nested Go templates (`{{ }}`) | Pure YAML strategic merge patches |
+| **Diff Review** | Requires `helm template` rendering | Directly readable in PR diffs |
+| **Drift Protection** | Manual unless paired with ArgoCD | Native ArgoCD reconciliation |
 
-With one team managing 24 services, Helm's templating complexity quickly becomes technical debt. Kustomize's pure-YAML patches are approachable for anyone with basic Kubernetes knowledge — including junior engineers who have never touched Helm. The base+overlay pattern also fits the team's dev, staging, production environment-splitting habits perfectly.
+For internal platform services with uniform deployment shapes, Kustomize overlays (`base` + `dev`/`staging`/`production`) avoid turning deployment YAML into a secondary programming language.
 
-### ADR-010: The Prometheus + Grafana + Jaeger Trinity
-A standard, uncontroversial observability stack. The nice part: Jaeger integrates with OpenTelemetry embedded deep at the `common/metrics` library level — meaning all 21 services automatically get distributed tracing for free the moment they import `common v1.9.5`.
+### ADR-010: Prometheus, Grafana, and Jaeger (OpenTelemetry)
+Embedding OpenTelemetry instrumentation inside the shared `common/metrics` package grants every importing service unified RED metrics and trace propagation automatically.
 
-## Group 4: API & Integration (ADR-011 to ADR-013)
+## 5. Group 4: API & Integration (ADR-011 to ADR-013)
 
-### ADR-011: Both gRPC + REST (Dual Protocol)
-A single proto file yields both gRPC handlers and HTTP routes (via the magic of `google/api/annotations.proto`). No duplication. External clients are welcomed with REST; internal services call gRPC for speed. This technique was laid out in detail in Part 4 of the series.
+- **ADR-011 (Dual Protocol):** Single Protobuf contracts expose REST via `google/api/annotations.proto` for browsers/mobile and gRPC for low-latency service-to-service hops.
+- **ADR-012 (Elasticsearch for Search):** Chosen over Meilisearch, Typesense, and PostgreSQL full-text search for Vietnamese diacritic analyzers and complex EAV faceted aggregations across 10,000+ SKUs.
+- **ADR-013 (JWT + RBAC):** Auth Service mints signed JWTs verified at the edge gateway; role-based permissions (`orders:create`, `products:edit`) keep authorization policies auditable without ABAC rule sprawl.
 
-### ADR-012: Elasticsearch Guards the Search Domain
-**Decision**: Use Elasticsearch (turning away Meilisearch, Typesense, and PostgreSQL's full-text tricks)
+## 6. Group 5: Configuration & Data (ADR-014 to ADR-015)
 
-When you have to carry more than 10,000 SKUs stuffed with EAV attributes and support the Vietnamese language (a diacritic-heavy, finicky language), Elasticsearch's Vietnamese analyzer and multi-field aggregation capabilities are what seal the deal. Search Service listens to events from Catalog Service to build its indexes — never touching each other's databases.
+- **ADR-014 (Layered Config):** Non-secret defaults in Git (`configs/config.yaml`), environment overrides in K8s ConfigMaps, credentials injected via Vault/SOPS-backed Secrets.
+- **ADR-015 (Goose Over golang-migrate and Atlas):** Goose wraps each SQL migration in an explicit transaction (`BEGIN; ... COMMIT;`), preventing half-applied schema breakage on PostgreSQL financial tables.
 
-### ADR-013: JWT + RBAC Authentication
-JWT tokens are issued by the Auth Service and strictly verified at the Gateway before being allowed into the internal services. Authorization uses RBAC (no ABAC) — permissions are granted at the role level (e.g. `orders:create`, `products:edit`) rather than inspected down to the resource level.
+## 7. Group 6: Frontend & Developer Experience (ADR-016 to ADR-020)
 
-## Group 5: Configuration & Data (ADR-014 to ADR-015)
+- **ADR-016 (React 19 + Next.js 15):** App Router SSR and React Server Components protect organic storefront SEO while React Compiler removes boilerplate memoization; internal admin dashboards stay lightweight CSR.
+- **ADR-017 (Shared Common Library):** Centralizing logging, auth middleware, cache stampede guards, and outbox workers in `common v1.9.5` deleted 4,150 duplicated lines across 19 repos.
+- **ADR-018 (K3d + Tilt Local Clusters):** Replaces Docker Compose so developers test real Dapr sidecar injection, ConfigMap mounts, and resource limits locally on an 8 GB RAM laptop.
+- **ADR-019 (Structured Logs with Correlation IDs):** Every log line carries `service`, `trace_id`, `correlation_id`, `user_id`, and `request_id` for instant cross-service filtering in Loki.
+- **ADR-020 (Circuit Breaker + Retry Standard):** Trips after 5 consecutive failures, stays open 30–60s, tests 5 half-open probes, and uses jittered exponential backoff (`1s -> 2s -> 4s -> 8s -> 16s`).
 
-### ADR-014: go-kratos Configuration Paired With K8s ConfigMaps
-The configuration hierarchy: `configs/config.yaml` (the sensible defaults, committed to git) → K8s ConfigMap (environment-specific values, never committed) → K8s Secrets (credentials, managed by Vault/SOPS).
+## 8. Group 7: Data Ownership & Caching (ADR-021 to ADR-024)
 
-### ADR-015: Goose Handles All Schema Migrations
-**Counter-intuitive decision.** Two formidable rivals were passed over:
+- **ADR-021 (Price & Stock Ownership):** Breaks Magento's coupled product model into three bounded authorities: Pricing owns prices, Warehouse owns quantities, Promotion owns discounts.
+- **ADR-022 (Dynamic EAV SQL Pivoting):** Forbids hardcoded Magento `attribute_id` integers after early extraction spikes broke across staging and production environments; requires lookup by `eav_attribute.attribute_code`.
+- **ADR-023 (Single-Flight Cache + Distributed Worker Standard):** Unifies 10 drifting custom outbox/cache snippets into one audited module using `golang.org/x/sync/singleflight` and Redis fencing:
 
-- **golang-migrate**: quite popular, but it does not wrap each migration in a transaction by default. If a migration dies halfway, your schema is stuck in a partial state.
-- **Atlas**: automatic analysis and diffing. Impressive, but it strips developers of explicit control over each migration step.
+```go
+// common/cache/singleflight_loader.go
+package cache
 
-Goose wisely wraps every migration in a `BEGIN; ... COMMIT;` sandwich — if a migration chokes midway, it rolls back entirely. For an e-commerce database that stores money, atomicity is non-negotiable.
+import (
+	"context"
+	"fmt"
+	"time"
 
-## Group 6: Frontend & Development (ADR-016 to ADR-020)
+	"golang.org/x/sync/singleflight"
+)
 
-### ADR-016: React + Next.js
-**Decision**: React 19 + Next.js 15 (App Router + RSC)
+type Store interface {
+	Get(ctx context.Context, key string) ([]byte, bool, error)
+	Set(ctx context.Context, key string, value []byte, ttl time.Duration) error
+}
 
-Next.js 15's Server-Side Rendering (SSR) and React Server Components (RSC) are lifelines for SEO. Beyond that, React 19's React Compiler automatically optimizes performance (memoization) without sprinkling `useMemo` everywhere. Online shoppers in Vietnam overwhelmingly find products through Google. A pure-CSR storefront (Create React App style) would rank poorly. The admin dashboard, on the other hand, can happily use React without SSR.
+type Loader struct {
+	group singleflight.Group
+	store Store
+	ttl   time.Duration
+}
 
-### ADR-017: The Common Library Architecture
-As analyzed in Part 3, the `gitlab.com/ta-microservices/common v1.9.5` library has eliminated 4,150 duplicated lines across 19 services. The commandment: *"Do not copy-paste middleware. Extract and abstract it."*
+func (l *Loader) GetOrLoad(ctx context.Context, key string, fetch func(context.Context) ([]byte, error)) ([]byte, error) {
+	if cached, hit, err := l.store.Get(ctx, key); err == nil && hit {
+		return cached, nil
+	}
 
-### ADR-018: K3d + Tilt Is Enough for Local Development
-**Decision**: Use K3d (lightweight K3s running in Docker) + Tilt hot reload — throw Docker Compose in the trash
+	val, err, _ := l.group.Do(key, func() (any, error) {
+		data, fetchErr := fetch(ctx)
+		if fetchErr != nil {
+			return nil, fmt.Errorf("fetch key %s: %w", key, fetchErr)
+		}
+		if setErr := l.store.Set(ctx, key, data, l.ttl); setErr != nil {
+			return nil, fmt.Errorf("cache key %s: %w", key, setErr)
+		}
+		return data, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return val.([]byte), nil
+}
+```
 
-Docker Compose has a habit of failing to simulate Dapr sidecar injection, shrugging at K8s resource limits, and giving up on ConfigMap/Secret mounts. Developers who cling to Compose locally invariably sing the same tune when shipping to Kubernetes staging: "it works on Compose, fails on K8s." K3d squeezes a complete Kubernetes environment onto a laptop (requiring 8GB of RAM to carry all 21 services).
+### ADR-024: Inventory Data Ownership (The 17 KB Debate)
 
-### ADR-019: Structured Logging With Correlation IDs
-Every log line must be stamped with the full set: `service`, `trace_id`, `correlation_id`, `user_id`, `request_id`. These correlation IDs propagate into event metadata over Dapr. Drop one `correlation_id` into Grafana Loki's search box and the entire request journey across 5+ services is laid bare.
+ADR-024 consumed 3x the length of any other decision record because it settled the toughest boundary dispute: should Catalog query Warehouse synchronously on every product view, or own stock directly?
 
-### ADR-020: Error Handling & Resilience
-Circuit breaker configuration (ADR-020): 5 consecutive failures → reject all new calls for 60 seconds (open) → let 5 trial requests through (half-open) → if they survive, close the gates as usual (closed). Exponential backoff: 1s → 2s → 4s → 8s → 16s → give up.
+```mermaid
+flowchart TD
+    subgraph Rejected["Rejected: Sync gRPC Coupling"]
+        U1["Shopper Loads PDP"] --> C1["Catalog Service"]
+        C1 -->|"Sync gRPC (Latency + Outage Risk)"| W1["Warehouse Service"]
+    end
+    subgraph Accepted["Accepted: Event-Driven Projection (ADR-024)"]
+        W2["Warehouse Service (Source of Truth)"] -->|"warehouse.stock.changed"| D2["Dapr PubSub"]
+        D2 --> C2["Catalog Read Model (in_stock bool)"]
+        U2["Shopper Loads PDP"] --> C2
+    end
+```
 
-## Group 7: Data & Domain (ADR-021 to ADR-024)
+**Final ruling:** Warehouse Service owns authoritative stock counts and reservations. Catalog Service stores only a pre-computed read-only indicator (`in_stock: true/false`) updated via `warehouse.stock.changed` events. If Warehouse suffers a total outage, shoppers continue browsing the storefront without interruption and checkout guards stock accurately during reservation.
 
-### ADR-021: Price & Stock Data Ownership
-**Decision**: Pricing Service rules the price domain; Warehouse Service controls stock quantities; Promotion Service legislates discounts.
+## 9. Complete 24-ADR Quick Reference Matrix
 
-This decision targets a classic architectural blunder of Magento: forcing both price and stock to live as attributes subordinate to a product. In this composable platform, they are liberated into independent entities belonging to separate business capabilities. Catalog Service only knows what a product *looks like* (what). Pricing Service knows what it *costs* (how much). And Warehouse Service is the only one that can count *how many exist*.
+Use this table as an engineering audit checklist when adapting these choices to your own platform:
 
-### ADR-022: Dynamic SQL Pivoting for EAV
-A foundational decision underpinning Part 5 of the series: hardcoding attribute IDs is absolutely forbidden. The pattern of looking up attributes via `eav_attribute.attribute_code` is the safe migration approach. This ADR was written on March 2, 2026 — immediately after the EAV spike exposed a bad habit: the team's initial extraction scripts were brazenly hardcoding IDs.
+| ADR | Date | Decision | Primary Rejected Option | Key Trade-off Accepted |
+| :--- | :--- | :--- | :--- | :--- |
+| ADR-001 | 2025-11-17 | Event-driven architecture first | Sync REST mesh | Higher tracing complexity for loose coupling |
+| ADR-002 | 2026-02-03 | 21 services by bounded context | Single monolith | Operational overhead balanced by multi-team autonomy |
+| ADR-003 | 2026-02-03 | Dapr PubSub abstraction | Direct Redis Streams SDK | ~64 MB sidecar RAM per pod for broker portability |
+| ADR-004 | 2026-02-03 | Database-per-service (PG) | Shared MySQL schema | No cross-DB joins; explicit read models required |
+| ADR-005 | 2026-02-03 | Go 1.25 + go-kratos v2 | Gin / Echo | Steeper DDD onboarding for dual HTTP+gRPC generation |
+| ADR-006 | 2026-02-03 | Consul + K8s DNS | K8s DNS only | Extra control plane for future multi-cluster failover |
+| ADR-007 | 2026-02-03 | Multi-stage Distroless images | Alpine runtime | No interactive shell; rely on ephemeral debug containers |
+| ADR-008 | 2026-02-03 | GitLab CI shared templates | GitHub Actions | Aligned with existing Git hosting and runner fleet |
+| ADR-009 | 2026-02-03 | ArgoCD + Kustomize | Helm charts | Less third-party templating power for cleaner YAML diffs |
+| ADR-010 | 2026-02-03 | Prometheus + Grafana + Jaeger | Vendor SaaS APM | Self-hosted storage ops for predictable cost at scale |
+| ADR-011 | 2026-02-03 | Dual gRPC + REST via Protobuf | REST-only JSON | Protobuf compile step for faster internal RPCs |
+| ADR-012 | 2026-02-03 | Elasticsearch for search | PostgreSQL FTS / Meilisearch | JVM cluster memory for Vietnamese analyzers and facets |
+| ADR-013 | 2026-02-03 | JWT + RBAC at gateway | ABAC policy engine | Simpler auditability; coarse-grained role design |
+| ADR-014 | 2026-02-03 | Kratos YAML + K8s ConfigMap | Env-only 12-factor | Extra layering discipline for clean secret separation |
+| ADR-015 | 2026-02-03 | Goose transactional migrations | golang-migrate / Atlas | Explicit SQL authoring over automatic schema diffs |
+| ADR-016 | 2026-02-03 | React 19 + Next.js 15 App Router | Pure CSR SPA | SSR runtime cost to preserve organic storefront SEO |
+| ADR-017 | 2026-02-03 | Shared `common v1.9.5` library | Per-repo copy-paste | Coordinated library releases to eliminate 4,150 dup lines |
+| ADR-018 | 2026-02-03 | K3d + Tilt local dev | Docker Compose | Higher laptop RAM (8 GB) for real Dapr parity |
+| ADR-019 | 2026-02-03 | Structured JSON logs + corr ID | Unstructured text logs | Log volume management for instant cross-service search |
+| ADR-020 | 2026-02-03 | Circuit breaker + jittered retry | Bare HTTP timeouts | Slightly more client config to stop cascading outages |
+| ADR-021 | 2026-02-12 | Split Price, Stock, Promo owners | Coupled product record | Extra cross-service events to prevent team contention |
+| ADR-022 | 2026-03-02 | Dynamic EAV SQL pivoting | Hardcoded `attribute_id` | Slight extraction overhead for env-safe migrations |
+| ADR-023 | 2026-03-02 | Shared singleflight + worker kit | Custom per-service workers | Central review bottleneck for consistent retry semantics |
+| ADR-024 | 2026-03-02 | Warehouse owns stock + projection | Sync Catalog-to-Warehouse RPC | Eventual `in_stock` display for catalog outage immunity |
 
-### ADR-023: Standardizing the Caching Layer + Worker Patterns
-This ADR is the key that unlocked the `common v1.9.5` library: bundling single-flight cache stampede protection, a RedLock distributed cronjob, and the outbox processor into one common library. Before this ADR was signed (March 2026), 10 services had produced 10 self-declared outbox implementations with slight variations.
+## 10. Five Most Counter-Intuitive Decisions
 
-### ADR-024: Inventory Data Ownership (17KB Long — The Biggest Battle)
-At a lean 17KB, ADR-024 is more than 3x longer than any other ADR. Who would own inventory data ignited the most contested decision in the platform's design history: would Catalog Service pocket stock information (the Magento way, treating the `cataloginventory_stock_item` table as a vassal of the catalog), or would it be handed to Warehouse Service?
+| Decision | Industry Default | Platform Choice | Primary Rationale |
+| :--- | :--- | :--- | :--- |
+| Event messaging | Raw Redis Streams | Dapr PubSub | Broker portability without rewriting 21 services |
+| Go framework | Gin or Echo | go-kratos v2 | Native dual HTTP+gRPC generation + Wire DI |
+| K8s manifests | Helm | Kustomize | Readable pure-YAML overlays without template debt |
+| Schema migrations | golang-migrate | Goose | Transactional DDL rollback safety on PostgreSQL |
+| Inventory ownership | Embedded in Catalog | Split to Warehouse + projection | Prevents Warehouse outages from breaking PDP browsing |
 
-The verdict: **Warehouse Service owns stock; Catalog Service may only display a read-only stock indicator** (e.g. in_stock: true/false) populated by the events Warehouse Service emits.
+## 11. ADR Sunset Triggers: When to Revisit These Choices
 
-The contested alternative originally floated was "Catalog should call Warehouse synchronously over gRPC to fetch the stock level every time someone loads a product page." This idea was ridiculed and rejected: it would handcuff product page load speed to Warehouse Service's health — if Warehouse went down, the entire storefront would go down with it, no ifs or buts. By pre-computing the `in_stock` flag into Catalog's own database (via events), catalog pages gained a stubborn resilience that survives even a full Warehouse Service outage.
+Every decision record should include explicit conditions that invalidate its assumptions. Here are the concrete thresholds for revisiting this architecture:
 
-## The 5 Most Counter-Intuitive Decisions
+- **Revisit ADR-003 (Redis Streams under Dapr)** when sustained throughput exceeds `50,000 events/sec` or analytics teams need multi-month replayable event lakes — swap the Dapr component manifest to NATS JetStream or Kafka KRaft.
+- **Revisit ADR-002 (21 Microservices)** if total engineering headcount shrinks below 10 developers — consolidate tightly coupled domains (such as Notification, Review, and Loyalty) back into fewer deployable units to reclaim maintenance bandwidth.
+- **Revisit ADR-012 (Elasticsearch)** when Vietnamese facet workloads stabilize under 5,000 SKUs and cluster bills exceed compute budgets — benchmark Typesense or OpenSearch to trim RAM and licensing overhead.
+- **Revisit ADR-013 (RBAC)** once B2B enterprise accounts demand tenant-scoped, attribute-driven approval chains — layer Open Policy Agent (OPA) or Cedar behind the gateway without rewriting service handlers.
+- **Revisit ADR-024 (`in_stock` boolean projection)** if flash-sale shoppers complain about clicking "Add to Cart" on depleted limited-edition drops — stream approximate tier buckets (`available`, `low_stock`, `sold_out`) and enforce hard Lua reservation checks at cart add.
 
-| Decision | What most engineers would choose | What was chosen | Key reason |
-|---|---|---|---|
-| Event messaging | Raw Redis Streams | Dapr abstraction layer | Broker portability, easy vendor swap |
-| HTTP framework | Gin or Echo | go-kratos v3 | Native dual transport (gRPC + HTTP) |
-| K8s config | Helm | Kustomize | Lightweight, pure YAML |
-| Schema migrations | golang-migrate | Goose | Careful transaction wrapping |
-| Inventory ownership | Inside Catalog Service | Split out to Warehouse Service | Protects catalog page availability from cascading failure |
+## Final Reflection
 
-## Final Word
+Twenty-four accepted decisions with zero marked `Superseded` looks suspiciously tidy on paper. In reality, ADR-022 through ADR-024 prove that architecture evolves through real friction — recording revisions transparently beats hiding them inside Slack threads. If you are planning your own legacy exit, start with the [series hub](/series/composable-commerce-migration/) and revisit the key principles whenever scale forces a new trade-off.
 
-24 decisions, all accepted, none rejected, none superseded — that could be a sign of brilliant upfront design, or it could be a sign that the team hasn't been honest about quietly rethinking things after the fact. The cluster of three ADRs from March 2026 (ADR-022, 023, 024) exposes an uncomfortable truth: those decisions sprang up like mushrooms after the rain to patch gaps discovered during implementation, not from any prophetic upfront design.
+### Related Deep Dives
 
-The decision with the grandest vision still belongs to ADR-001 — conceived 3 months before anything else. The **event-driven first** philosophy shaped the entire migration strategy: CDC with Debezium, dual-write via events, the infamous Transactional Outbox, all the way to the graceful saga choreography. Without this founding commitment, the celebrated 3-phase Strangler Fig migration at the heart of this series probably wouldn't have worked at all.
+- [Architecting a 21-Service E-Commerce Platform with Golang and DDD](/posts/architecting-21-service-ecommerce-golang-ddd/)
+- [Go Microservices Production Guide](/posts/go-microservices/)
+- [AWS EKS vs ECS Fargate: Architectural Comparison](/posts/aws-eks-vs-ecs-comparison/)
+- [Complete Architecture Reading Map](/reading-map/)
+
+## Frequently Asked Questions
+
+{{< faq question="Why choose Dapr PubSub over raw Redis Streams or Apache Kafka?" >}}
+Dapr wraps the broker behind a thin sidecar API so services publish CloudEvents without hardcoding vendor SDKs. Using Redis Streams beneath Dapr avoids running an 8 to 16 GB Kafka KRaft cluster when throughput sits below tens of thousands of events per second, while letting you migrate later to NATS JetStream or managed cloud queues via a YAML component change.
+{{< /faq >}}
+
+{{< faq question="When should a team build a Go modular monolith instead of 21 microservices?" >}}
+Follow Conway's Law: microservices pay off only when multiple independent teams suffer release contention and need isolated scaling. Teams under eight engineers ship dramatically faster with a Go modular monolith featuring strict internal package boundaries, under-10-nanosecond in-process calls, and a single 80 MB binary before paying Kubernetes multi-service overhead.
+{{< /faq >}}
+
+{{< faq question="Why did ADR-024 reject synchronous gRPC calls from Catalog to Warehouse?" >}}
+Synchronous stock lookups tie product-page availability and p99 latency directly to Warehouse Service health. During flash sales or Warehouse restarts, every catalog page view cascades into timeouts and takes the storefront offline. Storing an event-fed in_stock boolean inside Catalog decouples browsing availability while Warehouse remains authoritative during checkout reservation.
+{{< /faq >}}
+
+{{< faq question="What makes Goose safer than golang-migrate for PostgreSQL commerce schemas?" >}}
+Goose wraps migrations inside explicit transactions by default, rolling back the entire file automatically if a constraint or syntax error fails halfway through. That prevents leaving order or ledger tables stranded in dirty half-migrated states requiring manual repair during production rollouts.
+{{< /faq >}}
 
 ---
 
-*This part officially brings the Composable Commerce Migration series to a close. If you are also planning to replace your aging Magento platform, follow the [series hub](/series/composable-commerce-migration/) — CTOs should start grinding from Part 0, Magento backend engineers should roll up their sleeves at Part 5, and Golang engineers can dive straight in from Part 3.*
-
-*Need someone to pressure-test the architecture (architecture consulting) before your next big swing? → [Book a 1:1 consulting session](/hire/)*
-
----
-
-### 🔗 Read more related deep dives:
-- [Golang Microservices Architecture & DDD](/posts/architecting-21-service-ecommerce-golang-ddd/)
-- [Deploying an Agentic AI Swarm in Production with OpenClaw & LiteLLM](/posts/deploying-autonomous-ai-swarm-openclaw-litellm/)
-- [Golang gRPC Microservices Architecture: Protobuf, TLS & Middleware](/posts/golang-grpc-microservices-production-guide/)
-
----
-
----
-
----
-
-[← Previous Chapter: Part 9: Transactional Outbox & Saga Pattern](/series/composable-commerce-migration/part-9-outbox-saga/) | [Series Hub](/series/composable-commerce-migration/)
-
-
----
-
-## ❓ Frequently Asked Questions (FAQ)
-
-### Q1: What core architectural problem does this ADR walkthrough solve?
-It recaps the 24 core architecture decision records (ADRs) made while building Composable Commerce: Dapr vs Kafka, Kustomize vs Helm, go-kratos vs Gin, Goose vs golang-migrate.
-
-### Q2: What are the most important considerations for real-world implementation?
-Focus on layering bounded context boundaries, establishing fallback mechanisms, and monitoring closely through OpenTelemetry metrics to detect bottlenecks early.
-
-### Q3: How do you test and evaluate effectiveness after applying these decisions?
-Apply load testing, benchmark P95/P99 latency before and after deployment, and combine distributed tracing to verify stability under high load.
+*This article concludes the [Composable Commerce Migration Series](/series/composable-commerce-migration/). Planning a legacy monolith exit? [Book a 1:1 Architecture Consultation](/hire/).*

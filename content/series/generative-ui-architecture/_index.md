@@ -2,7 +2,7 @@
 title: "Generative UI & AI-Native Frontend Architecture: The 2027 SOTA Masterclass"
 slug: "generative-ui-architecture"
 date: "2026-05-30T12:00:00+07:00"
-lastmod: "2026-09-21T10:00:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Generative UI", "React 19", "Next.js", "WebMCP", "JSON Schema", "Architecture", "Microfrontends", "Zero Trust"]
@@ -36,13 +36,13 @@ For the first four years of enterprise generative AI adoption (2022–2026), fro
 
 This conversational text bottleneck created severe cognitive overload and productivity degradation:
 
-$$	ext{Task Completion Latency} = T_{	ext{generation}} + T_{	ext{reading}} + T_{	ext{context-switch}} + T_{	ext{manual-execution}}$$
+$$\text{Task Completion Latency} = T_{\text{generation}} + T_{\text{reading}} + T_{\text{context-switch}} + T_{\text{manual-execution}}$$
 
-Where $T_{	ext{reading}}$ and $T_{	ext{manual-execution}}$ dominated the total interaction lifecycle by more than $85\%$. 
+Where $T_{\text{reading}}$ and $T_{\text{manual-execution}}$ dominated the total interaction lifecycle by more than $85\%$. 
 
 **Generative UI (GenUI)** fundamentally upends this paradigm. Instead of streaming unstructured text tokens that describe actions, the AI agent directly streams structured, type-safe Abstract Syntax Tree (AST) specifications that instantiate interactive, client-side visual primitives:
 
-$$	ext{UI Stream Payload} = \sum_{i=1}^{M} \left\{ 	ext{ComponentID}_i, 	ext{SchemaVersion}_i, 	ext{PropsAST}_i, 	ext{ActionHandlers}_i ight\}$$
+$$\text{UI Stream Payload} = \sum_{i=1}^{M} \left\{ \text{ComponentID}_i, \text{SchemaVersion}_i, \text{PropsAST}_i, \text{ActionHandlers}_i \right\}$$
 
 When the agent determines that the user needs to inspect a server cluster, it does not output a textual list of IP addresses; it dynamically streams an interactive data grid with live metric sparklines, sorting controls, and an inline reboot button wired to a cryptographically validated backend action.
 
@@ -358,11 +358,11 @@ Before shipping a Generative UI architecture to enterprise production, systems t
 
 - [ ] **1. Schema Whitelisting**: Every rendered component has a strictly validated Zod schema in the registry; unknown LLM component identifiers fail closed to safe markdown text.
 - [ ] **2. Zero Client DOM XSS**: Raw HTML attributes (`dangerouslySetInnerHTML`) are strictly banned; all text inputs are sanitized via DOMPurify before mounting.
-- [ ] **3. Strict Bundle Isolation**: Components are code-split using `React.lazy()` and dynamic imports to ensure initial page bundle size does not exceed $120	ext{ KB}$.
+- [ ] **3. Strict Bundle Isolation**: Components are code-split using `React.lazy()` and dynamic imports to ensure initial page bundle size does not exceed $120\text{ KB}$.
 - [ ] **4. Accessible Live Regions**: Streaming updates emit polite screen reader announcements via `aria-live="polite"` and maintain focus indicators.
 - [ ] **5. Reversible Mutations**: All state-modifying actions triggered from Generative UI components support optimistic updates with 5-second undo windows.
 - [ ] **6. Idempotency Key Injection**: Every server mutation button embeds a unique cryptographic UUIDv4 token to prevent accidental duplicate actions.
-- [ ] **7. P99 Latency Guardrail**: Time-to-First-Component (TTFC) must remain below $100	ext{ ms}$ over 4G mobile networks.
+- [ ] **7. P99 Latency Guardrail**: Time-to-First-Component (TTFC) must remain below $100\text{ ms}$ over 4G mobile networks.
 - [ ] **8. Shadow DOM Containment**: Complex analytical components from third-party vendors are isolated within closed Shadow DOM roots.
 - [ ] **9. Semantic Edge Caching**: Repetitive UI schemas and static skeleton templates are cached at Cloudflare Workers edge nodes.
 - [ ] **10. OpenTelemetry Tracing**: SSE streams carry W3C `traceparent` headers to correlate client mount times with backend LLM inference spans.

@@ -3,7 +3,7 @@ title: "Part 5: Route Visualization UI with Mapbox & Deck.gl"
 slug: "part-5-visualization-ui"
 description: "Visualizing 100,000+ real-time vehicle trajectories and dynamic geospatial grids at 60 FPS using WebGL/WebGPU hardware acceleration with Deck.gl and Mapbox GL JS integrated with a high-throughput Go 1.25 binary telemetry streamer."
 date: 2026-06-14T23:05:00+07:00
-lastmod: "2026-11-01T21:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 draft: false
 weight: 6
@@ -30,7 +30,9 @@ mermaid: true
 
 ---
 
-> **Answer-first:** Rendering over 100,000 dynamic vehicle trajectories and complex spatial indexes at a rock-solid 60 FPS mandates transferring geometric calculations from browser CPU threads to GPU VRAM using Deck.gl and Mapbox GL JS via interleaved WebGL/WebGPU pipelines. By employing four-dimensional `TripsLayer` coordinate buffers `[lng, lat, elevation, epoch_timestamp]`, GPU-tessellated H3 hexagonal bins, and high-performance binary streaming over WebSocket powered by Go 1.25 zero-allocation pools and iterator pipelines, production dispatch dashboards eliminate garbage-collection stutter, prevent DOM thrashing, and maintain sub-16ms frame times across enterprise operations.
+> **Answer-first:** Rendering over 100,000 dynamic vehicle trajectories at 60 FPS requires offloading geometry work from browser CPUs to GPU VRAM using Deck.gl and Mapbox GL JS interleaved WebGL pipelines. Combining four-dimensional `TripsLayer` buffers, GPU-tessellated H3 hexagonal bins, and Go 1.25 binary WebSocket streams eliminates garbage-collection stutter and sustains sub-16ms frame budgets.
+
+> **Prerequisite:** Proficiency with TypeScript, WebGL layer concepts in Mapbox GL JS or Deck.gl, WebSocket binary framing, and Go 1.25 streaming handlers with `sync.Pool`.
 
 ---
 
@@ -686,6 +688,9 @@ Three levers: (1) quantize attributes (Int16 for H3 cells, Uint8 for categories)
 {{< faq q="How do you secure Mapbox tokens in a public frontend?" >}}
 Never ship a long-lived secret token. Use URL-restricted, short-lived Mapbox access tokens issued by your Go backend, scope them to required APIs (styles, directions), and rotate them via the same edge-worker authentication layer that guards your routing APIs.
 {{< /faq >}}
+
+
+For the backend streaming gateway patterns powering high-frequency WebSocket telemetry fan-out, refer to the [Go Microservices Architecture Hub](/posts/go-microservices/).
 
 ## Explore by Category
 

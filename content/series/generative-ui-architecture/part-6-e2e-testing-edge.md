@@ -2,7 +2,7 @@
 title: "Testing GenUI & Semantic Edge Caching: Deterministic Playwright & CDN"
 slug: "part-6-e2e-testing-edge"
 date: "2026-05-30T12:00:00+07:00"
-lastmod: "2026-09-21T10:00:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Generative UI", "Testing", "Playwright", "Cloudflare Workers", "Architecture"]
@@ -34,7 +34,7 @@ weight: 7
 
 Delivering Generative UI applications to enterprise production forces engineering teams to conquer two notorious software engineering bottlenecks:
 1. **The Non-Determinism Crisis in CI/CD**: Large Language Models are inherently probabilistic. Running end-to-end (E2E) browser tests against a live model produces flaky tests: token arrival timing fluctuates, wording shifts, and props vary across test runs.
-2. **The First-Chunk Latency Hurdle**: A cold LLM inference query often takes $400	ext{ms}$ to $1,800	ext{ms}$ to output its first token. For modern web applications where users demand sub-100ms response times, relying on raw origin inference for every repetitive UI request destroys perceived performance.
+2. **The First-Chunk Latency Hurdle**: A cold LLM inference query often takes $400\text{ms}$ to $1,800\text{ms}$ to output its first token. For modern web applications where users demand sub-100ms response times, relying on raw origin inference for every repetitive UI request destroys perceived performance.
 
 ```mermaid
 flowchart LR

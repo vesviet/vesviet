@@ -1,7 +1,7 @@
 ---
 title: "Part 11: Security, Zero Trust & API Rate Limiting in Go"
 date: 2026-07-05T09:00:00+07:00
-lastmod: 2026-09-09T14:30:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Engineer resilient microservice security in Go: Zero Trust architecture (NIST SP 800-207), SPIFFE/SPIRE mTLS, PASETO v4 cryptographic tokens, and Redis sliding-window rate limiters."
 categories: ["Architecture", "Security", "Distributed Systems"]
@@ -74,7 +74,7 @@ flowchart TD
 
 In a traditional flat Kubernetes cluster network, every pod can initiate an arbitrary TCP connection to any other pod across any namespace via the cluster CNI. This flat connectivity model represents a catastrophic operational risk:
 
-$$\text{Potential Blast Radius} = \frac{N 	imes (N - 1)}{2} \text{ Uncontrolled Communication Channels}$$
+$$\text{Potential Blast Radius} = \frac{N \times (N - 1)}{2} \text{ Uncontrolled Communication Channels}$$
 
 For a cluster running 500 microservice pods, there exist **124,750 uncontrolled network pathways** through which an attacker who compromises a single publicly exposed frontend pod can scan, probe, and attack internal payment databases, Redis caches, and internal Kafka brokers.
 

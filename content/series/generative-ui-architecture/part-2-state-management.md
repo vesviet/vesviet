@@ -2,7 +2,7 @@
 title: "GenUI State Management: React 19 RSC vs Astro Islands Architecture"
 slug: "part-2-state-management"
 date: "2026-05-30T12:00:00+07:00"
-lastmod: "2026-09-21T10:00:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Generative UI", "React 19", "Astro", "Architecture"]
@@ -100,7 +100,7 @@ While React 19 delivers unparalleled developer ergonomics for pure React teams, 
 
 ## 3. Production Implementation: Framework-Agnostic Signal Bridge
 
-To synchronize state between disparate UI components without triggering root-level re-renders, Generative UI utilizes **Nanostores**—a lightweight ($1	ext{ KB}$), framework-agnostic atomic state library based on fine-grained Signals.
+To synchronize state between disparate UI components without triggering root-level re-renders, Generative UI utilizes **Nanostores**—a lightweight ($1\text{ KB}$), framework-agnostic atomic state library based on fine-grained Signals.
 
 ```typescript
 // src/lib/state/genui-signals.ts
@@ -176,7 +176,7 @@ By decoupling `serverProps` from `clientOverrides` via atomic dirty tracking, th
 
 ## 4. Optimistic State Updates & Rollback Strategies
 
-In transactional enterprise workflows—such as purchasing reserved instances or reallocating production databases—waiting for remote agent confirmation introduces unacceptable friction ($500	ext{ms}$ to $2,000	ext{ms}$ of idle user waiting).
+In transactional enterprise workflows—such as purchasing reserved instances or reallocating production databases—waiting for remote agent confirmation introduces unacceptable friction ($500\text{ms}$ to $2,000\text{ms}$ of idle user waiting).
 
 Generative UI addresses this by implementing **Optimistic Mutations with a 5-Second Undo Buffer**:
 
@@ -296,7 +296,7 @@ sequenceDiagram
 ```
 
 ### Root Cause Analysis (RCA)
-1. **Lack of Vector Clocks**: The client and server operated independent, monotonic version counters without a shared causality vector ($V_{	ext{client}}, V_{	ext{server}}$).
+1. **Lack of Vector Clocks**: The client and server operated independent, monotonic version counters without a shared causality vector ($V_{\text{client}}, V_{\text{server}}$).
 2. **Blind Replay Buffer Insertion**: Upon reconnecting with `Last-Event-ID`, the client streaming handler re-applied queued server events on top of local human changes without running a two-way differential merge algorithm.
 
 ### Architectural Invariants Enforced

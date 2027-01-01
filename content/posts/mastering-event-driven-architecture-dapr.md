@@ -3,7 +3,7 @@ title: "Mastering Event-Driven Architecture with Dapr Pub/Sub"
 slug: "mastering-event-driven-architecture-dapr"
 author: "Lê Tuấn Anh"
 date: "2026-04-12T09:05:00+07:00"
-lastmod: "2027-01-01T16:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 mermaid: true
 tags: ["Event-Driven", "Dapr", "Golang", "Go", "Architecture", "Microservices", "Kafka", "Saga"]
@@ -12,7 +12,7 @@ categories: ["Architecture", "Engineering"]
 ShowToc: true
 TocOpen: true
 cover:
-  image: "/images/posts/radar-22-07-event-driven-agentic-sagas-dapr-workflows-go.jpg"
+  image: "/images/posts/mastering-event-driven-dapr-cover.jpg"
   alt: "Mastering event-driven architecture with Dapr: pub/sub, bindings, and actor model in Go microservices"
   relative: false
 canonicalURL: "https://tanhdev.com/posts/mastering-event-driven-architecture-dapr/"

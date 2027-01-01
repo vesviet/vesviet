@@ -1,7 +1,7 @@
 ---
 title: "Part 2: L4/L7 Load Balancing, API Gateways & eBPF Routing"
 date: 2026-06-19T09:00:00+07:00
-lastmod: 2026-12-12T10:30:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "High-throughput edge load balancing in Go: L4 vs L7 gateways, Direct Server Return (DSR), eBPF/XDP kernel bypass, Envoy xDS, and atomic rate limiting."
 categories: ["Architecture", "Networking", "High Concurrency"]
@@ -135,7 +135,7 @@ flowchart TD
 2. **Permutation Generation:** For each backend server $i$, generate a unique permutation sequence of table slots:
    $$\text{offset} = h_1(i) \pmod M$$
    $$\text{skip} = h_2(i) \pmod{(M - 1)} + 1$$
-   $$\text{permutation}[j] = (\text{offset} + j 	imes \text{skip}) \pmod M$$
+   $$\text{permutation}[j] = (\text{offset} + j \times \text{skip}) \pmod M$$
 3. **Disruption Minimization:** When a backend server is removed or added, Maglev recalculates table assignments. Over $99.5\%$ of existing connections remain mapped to their original backend servers, eliminating TCP resets and connection drops during rolling deployments.
 
 ---

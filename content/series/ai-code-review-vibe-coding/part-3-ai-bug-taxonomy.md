@@ -1,7 +1,7 @@
 ---
 title: "Part 3: The Empirical AI Bug Taxonomy — 7 Failure Modes of Generated Code"
 date: 2026-08-19T10:00:00+07:00
-lastmod: 2026-09-14T12:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "An exhaustive empirical catalog of defects unique to LLM code generation: subtle concurrency races, boundary failures, slopsquatting, and tautological unit tests."
 categories: ["Series", "Software Engineering", "AI", "Code Quality", "Security"]
@@ -164,7 +164,7 @@ Mutation testing evaluates test suite quality by programmatically generating mut
 
 When the test suite $T$ is executed against mutant $m_i$, the mutant is considered **Killed** ($K$) if at least one test in $T$ fails. If all tests pass, the mutant has **Survived** ($S$), indicating that the test suite is blind to changes in that code path:
 
-$$	ext{Mutation Score } (MS) = rac{|K|}{|M| - |E|} 	imes 100\%$$
+$$\text{Mutation Score } (MS) = \frac{|K|}{|M| - |E|} \times 100\%$$
 where $|K|$ is the number of killed mutants, $|M|$ is total generated mutants, and $|E|$ is the number of equivalent mutants (mutants that are syntactically distinct but semantically identical to the original program).
 
 A test suite with 98% line coverage but a 35% Mutation Score is fundamentally untrustworthy. It provides the psychological illusion of safety while leaving the codebase completely vulnerable to regression errors. Enterprise CI/CD pipelines must enforce a minimum Mutation Score of 85% across all modified packages before code merge is authorized.
@@ -359,7 +359,7 @@ func main() {
 This production Go code highlights critical verification techniques:
 - **Runtime Settling & GC Interception**: Clears runtime background threads before taking the baseline snapshot.
 - **Panic Trapping & Context Deadlines**: Prevents malformed AI workloads from crashing the testing harness.
-- **Zero Pseudo-Code**: Complete Go 1.25+ standard library implementation with zero third-party dependencies.
+- **Compilable Production Code**: Complete Go 1.25+ standard library implementation with zero third-party dependencies.
 
 ---
 

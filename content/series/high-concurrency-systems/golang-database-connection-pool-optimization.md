@@ -1,7 +1,7 @@
 ---
 title: "Chapter 5: Optimizing Golang Database Connection Pools"
 date: "2026-06-09T10:20:00+07:00"
-lastmod: "2026-12-12T10:30:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 series: ["high-concurrency-systems"]
 series_order: 6
@@ -111,7 +111,7 @@ A widespread fallacy among software engineers is the belief that higher concurre
 
 We determine the optimal concurrency requirement using Little's Law from queueing theory:
 
-$$L = \lambda 	imes W$$
+$$L = \lambda \times W$$
 
 Where:
 - $L$ is the average number of concurrent requests being processed inside the database subsystem (the optimal connection pool capacity).
@@ -120,7 +120,7 @@ Where:
 
 Consider an enterprise e-commerce catalog service operating under a sustained load of 25,000 QPS where optimized index scans execute in an average duration of 1.2 milliseconds ($0.0012$ seconds):
 
-$$L = 25{,}000 	imes 0.0012 = 30 \text{ concurrent connections}$$
+$$L = 25{,}000 \times 0.0012 = 30 \text{ concurrent connections}$$
 
 Counterintuitively, a pool of merely 30 connections saturates the workload completely without any queueing backlog. Attempting to allocate 500 connections to this service does not accelerate execution. Instead, it dilutes CPU L1/L2/L3 hardware caches, forces PostgreSQL backend processes to compete for OS thread scheduling, and degrades P99 query latency.
 

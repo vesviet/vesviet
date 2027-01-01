@@ -2,7 +2,7 @@
 title: "MCP Observability & Tracing: Auditing Control Planes & Cryptographic Ledgers"
 slug: "part-6-observability"
 date: "2026-06-08T08:00:00+07:00"
-lastmod: "2026-09-09T14:30:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["MCP", "Observability", "OpenTelemetry", "Golang", "Tracing", "Prometheus", "DevOps", "Audit Trail", "Security"]
@@ -22,6 +22,8 @@ weight: 7
 ---
 
 > **Answer-first:** Observability for enterprise MCP infrastructure demands unified OpenTelemetry GenAI semantic tracing across client prompts, gateway hops, and tool executions, combined with Prometheus latency histograms and cryptographically verified WORM audit ledgers. This distributed telemetry pipeline detects recursive agent tool execution loops within seconds, enforces strict latency SLAs, and ensures non-repudiable governance compliance for high-stakes autonomous workflows.
+
+> **Prerequisite:** Familiarity with MCP threat models, gVisor sandboxing, and policy controls from [Part 5: Production Security & OWASP MCP Top 10](/series/mcp-engineering-in-production/part-5-security/), plus foundational knowledge of OpenTelemetry tracing and Prometheus metrics.
 
 [← Part 5: Production Security & OWASP MCP Top 10](/series/mcp-engineering-in-production/part-5-security/) | [Next Chapter: Part 7: Enterprise Scaling & Governance →](/series/mcp-engineering-in-production/part-7-enterprise/)
 

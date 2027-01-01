@@ -3,7 +3,7 @@ title: "Part 10: Envoy Gateway vs. Cilium eBPF Service Mesh Showdown"
 slug: "10-envoy-gateway-vs-cilium-ebpf-service-mesh"
 author: "Lê Tuấn Anh"
 date: "2026-09-03T10:30:00+07:00"
-lastmod: "2026-12-19T09:35:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 series: ["architectural-tradeoffs-showdowns"]
 weight: 10
@@ -269,7 +269,7 @@ sequenceDiagram
 
 #### The FinOps TCO Equation (3-Year Production Cost Model)
 Consider an enterprise Kubernetes deployment running **1,000 Microservice Pods** on AWS (EKS):
-- **Traditional Sidecars (Istio):** 1,000 sidecars $	imes$ 60MB RAM = **60GB RAM** reserved purely for proxies. Accounting for memory bin-packing fragmentation, this requires provisioning at least 4 additional `m6i.2xlarge` worker nodes ($1,108/month $	o$ **$39,888 over 3 years**).
+- **Traditional Sidecars (Istio):** 1,000 sidecars $\times$ 60MB RAM = **60GB RAM** reserved purely for proxies. Accounting for memory bin-packing fragmentation, this requires provisioning at least 4 additional `m6i.2xlarge` worker nodes ($1,108/month $\to$ **$39,888 over 3 years**).
 - **Cilium Service Mesh:** No sidecars injected. 30 worker nodes run one `cilium-envoy` DaemonSet consuming ~160MB RAM each = **4.8GB RAM total**. This eliminates the need for dedicated proxy nodes, returning **$36,000+ directly to the bottom line**.
 - **Envoy Gateway:** Sized to match external ingress volume rather than internal microservice count. Handling 50,000 RPS requires only 4 ingress replicas (1.2GB RAM total), completely decoupling ingress costs from microservice expansion.
 

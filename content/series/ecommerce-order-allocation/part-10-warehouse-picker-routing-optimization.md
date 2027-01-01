@@ -2,7 +2,7 @@
 title: "Part 10: Warehouse Picker Routing Optimization & Capstone Architecture"
 slug: "part-10-warehouse-picker-routing-optimization"
 date: 2026-05-06T20:30:00+07:00
-lastmod: 2026-09-21T14:00:00+07:00
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Intralogistics picker route optimization: Rectilinear Travelling Salesperson Problem (TSP), S-Shape heuristics, 2-Opt local search, and the full series capstone architecture."
 categories: ["Series", "Algorithms", "Logistics & Supply Chain", "Optimization", "Golang"]
@@ -38,11 +38,11 @@ Inside a modern fulfillment center, order picking represents the single most exp
 Empirical time-motion studies break down a warehouse picker's shift into four discrete components:
 
 ```mermaid
-pie title "Breakdown of Warehouse Picker Working Time"
-    "Walking & Travel Between Aisles" : 55
-    "Searching & Locating Item in Bin" : 20
-    "Physical Grasping & Barcode Scan" : 15
-    "Setup, Tote Labeling & Dropoff" : 10
+xychart-beta
+    title "Breakdown of Warehouse Picker Working Time (%)"
+    x-axis ["Walking/Travel", "Searching Bin", "Grasping & Scan", "Setup & Dropoff"]
+    y-axis "Time Share (%)" 0 --> 65
+    bar [55, 20, 15, 10]
 ```
 
 More than half of a picker's eight-hour shift is spent simply walking across concrete floors between distant pick faces. If a warehouse picker walks 14 miles per day, reducing travel distance by 30% saves 4.2 miles of unproductive fatigue per worker every single day.
@@ -415,6 +415,14 @@ func SplitTourByCapacity(tour []PickLocation, itemWeights map[string]float64, ma
 ```
 
 This prevents worker physical overexertion and guarantees compliance with workplace occupational health and safety standards.
+
+### Operational Routing Edge Cases: One-Way Aisles, Congestion & HazMat Sequencing
+Textbook rectilinear TSP solvers assume symmetric, unobstructed aisles, yet live fulfillment centers enforce strict physical constraints that break naive S-Shape passes:
+
+1. **Directed One-Way Narrow Aisles**: Very Narrow Aisle (VNA) wire-guided turret racks forbid mid-aisle U-turns. Model each aisle as a directed edge pair; if a required pick sits behind an occupied truck, route via the nearest cross-aisle loop rather than triggering a physical deadlock.
+2. **Dynamic Aisle-Congestion Cost Weighting**: Track active pickers per aisle in Redis (`INCR aisle:load:<id>`) and apply a multiplicative traversal penalty (`effectiveLen = rawLen * (1.0 + 0.18 * activePickers)`). Under peak wave surges, diverting the second picker into an adjacent open aisle cuts average tote-completion time by 14–19%.
+3. **Heavy-Bottom / Fragile-Top Bin Packing Sequence**: Even when walking distance favors picking fragile glassware first, enforce a hard post-pass partition that sequences dense items (>5 kg) before crushable goods inside single-tote batch picking, trading <4% extra travel distance for near-zero in-tote breakage.
+4. **Cold-Chain Dwell Time Caps**: For frozen/chilled zone picks, cap open-tote traversal duration at 12 minutes; if remaining picks exceed that budget, split the tour immediately at the nearest cross-aisle pass-through and dispatch a chiller-ready tote to pack-out.
 
 ## 8. Architectural Integrations
 

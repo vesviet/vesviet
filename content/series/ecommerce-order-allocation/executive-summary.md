@@ -2,7 +2,7 @@
 title: "Executive Summary: The Mathematical & Architectural Landscape of Order Allocation"
 slug: "executive-summary"
 date: 2026-05-07T08:00:00+07:00
-lastmod: 2026-12-03T20:30:00+07:00
+lastmod: "2027-01-01T16:30:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Mathematical modeling of the Order Allocation Problem: Multi-Choice Knapsack formulations, split-shipment economic cost curves, solver benchmarks, and sub-100ms latency budgets."
 categories: ["Series", "Software Engineering", "Logistics Architecture", "Algorithms"]
@@ -99,26 +99,18 @@ $$\text{Total Fulfillment Cost}(\mathcal{O}) = \sum_{w \in \mathcal{W}_{\text{ac
 Executing an exact branch-and-bound optimization solver while simultaneously fetching real-time inventory from Redis and transit metrics from routing tables demands disciplined latency budgeting:
 
 ```mermaid
-gantt
-    title Sub-100ms Allocation Pipeline Latency Budget
-    dateFormat X
-    axisFormat %s ms
-
-    section Data Ingestion
-    Parse & Validate Payload       : 0, 3
-    Query Redis ATP Inventory      : 3, 12
-    Query Local H3 Distance Cache  : 12, 18
-
-    section Optimization
-    Stage 1 Heuristic Pruning      : 18, 25
-    Build MILP Linear Matrix       : 25, 32
-    Execute Branch-and-Cut Solver  : 32, 68
-
-    section Post-Solve
-    Graph Coloring Compatibility   : 68, 76
-    Atomic Redis Inventory Lock    : 76, 88
-    Publish Kafka Outbox Event     : 88, 95
-    Return gRPC Response           : 95, 98
+flowchart LR
+    subgraph S1["Data Ingestion (0-18ms)"]
+        D1["Parse Payload (3ms)"] --> D2["Redis ATP Query (9ms)"] --> D3["H3 Distance Cache (6ms)"]
+    end
+    subgraph S2["Optimization (18-68ms)"]
+        O1["Heuristic Pruning (7ms)"] --> O2["Build MILP Matrix (7ms)"] --> O3["Branch-and-Cut Solve (36ms)"]
+    end
+    subgraph S3["Post-Solve (68-98ms)"]
+        P1["Graph Coloring (8ms)"] --> P2["Redis Atomic Lock (12ms)"] --> P3["Kafka Outbox (7ms)"] --> P4["gRPC Reply (3ms)"]
+    end
+    D3 --> O1
+    O3 --> P1
 ```
 
 ### Latency Allocation Table

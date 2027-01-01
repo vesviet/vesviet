@@ -2,7 +2,7 @@
 title: "Part 5: The Self-Reflection Critique Loop: Preventing Hallucinations in E-commerce Search"
 slug: "part-5-critique-loop"
 date: "2026-06-15T08:00:00+07:00"
-lastmod: "2026-09-11T08:45:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Anti-Hallucination", "Golang", "CloudWeGo Eino", "E-commerce"]
@@ -268,7 +268,7 @@ To reformulate queries intelligently without defying user intent, the system enf
 ### Bounded Recursion Depth (The 2-Loop Ceiling)
 To ensure the worst-case search latency never breaches the 200ms interactive user SLA, the critique loop enforces a hard recursion limit:
 
-$$	ext{Max Iterations} = 2$$
+$$\text{Max Iterations} = 2$$
 
 If after two search passes, valid candidates remain below threshold, the loop terminates immediately, returning the closest high-relevance alternatives with transparent contextual annotations.
 

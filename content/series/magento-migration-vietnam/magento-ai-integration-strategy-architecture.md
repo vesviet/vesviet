@@ -3,7 +3,7 @@ title: "Magento AI Integration: Modernize Without Rebuilding"
 slug: "magento-ai-integration-strategy-architecture"
 author: "Lê Tuấn Anh"
 date: "2026-05-24T09:18:00+07:00"
-lastmod: "2026-11-02T09:00:00+07:00"
+lastmod: "2027-01-01T17:00:00+07:00"
 draft: false
 series: ["magento-migration-vietnam"]
 tags: ["Magento", "AI", "E-commerce", "Architecture", "Strategy", "Microservices", "Vector DB", "LanceDB"]
@@ -20,6 +20,10 @@ mermaid: true
 weight: 8
 ---
 
+> **Answer-first:** Modernizing Magento 2 with semantic AI search without rebuilding the monolith requires decoupling inference from PHP-FPM through Debezium CDC reading MySQL binlogs into Apache Kafka. A bounded Go 1.25+ ingestion worker batches product embeddings into Qdrant HNSW collections, keeping InnoDB lock times below 6 milliseconds while serving filtered natural-language search results under 25 milliseconds P99.
+
+> **Prerequisite:** Working familiarity with Magento 2 EAV catalogs, MySQL binlog replication, Debezium CDC with Apache Kafka, Go 1.25+ HTTP/Kafka workers, and vector search fundamentals (HNSW cosine similarity).
+
 The wave of Generative AI and Semantic Vector Search is reshaping e-commerce consumer expectations. Shoppers no longer want to type exact, dry SKU keywords; they search in natural language: *"Find me a breathable beige silk shirt for an evening party that pairs with an A-line skirt"*.
 
 Facing brutal competitive pressure, many CTOs and Lead Engineers running a **Magento 2 (Adobe Commerce)** platform fall into a deadly architectural trap: **installing AI modules/plugins that call external APIs (OpenAI, Anthropic) synchronously right inside the PHP-FPM request flow**.
@@ -30,7 +34,7 @@ This article provides a canonical architectural blueprint for modernizing a Mage
 
 ---
 
-> ### ⚡ Core Architecture Summary (Executive BLUF)
+> **Core Architecture Summary:**
 > * **Root cause of failure**: Magento's EAV model requires JOINs across 35+ tables. If synchronous LLM HTTP calls are nested inside the `catalog_product_save_after` or `sales_order_place_after` hooks, InnoDB lock hold time jumps from 5ms to 2,500ms, choking the entire MySQL Master cluster to death.
 > * **The CDC decoupling solution (Change Data Capture)**: Debezium reads the MySQL binlog directly at the kernel level and turns data changes into Kafka events without consuming a single CPU cycle of the Magento PHP application.
 > * **Hybrid Search architecture**: Combining Sparse Vectors (exact keyword BM25/Elasticsearch) and Dense Vectors (1536-dimension Cosine Similarity on Qdrant) through the Reciprocal Rank Fusion (RRF) algorithm.
@@ -181,7 +185,7 @@ Real-world benchmark measured on a server cluster under a 5,000 concurrent user 
 
 ## 5. Production Source Code: Go CDC Vector Sync Worker
 
-Below is Golang 1.24+ source code implementing a complete **AI Sync Worker**. The worker listens for Debezium events from Kafka, batches them, calls the embedding service, and upserts into the **Qdrant** vector database:
+Below is Golang 1.25+ source code implementing a complete **AI Sync Worker**. The worker listens for Debezium events from Kafka, batches them, calls the embedding service, and upserts into the **Qdrant** vector database:
 
 ```go
 // Package main implements a Go AI Sync Worker that syncs the Magento catalog into a Qdrant Vector DB.
@@ -192,6 +196,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -247,10 +252,13 @@ func NewEmbeddingService(apiKey string) *EmbeddingService {
 }
 
 func (s *EmbeddingService) GenerateEmbedding(ctx context.Context, text string) ([]float32, error) {
-	reqBody, _ := json.Marshal(map[string]interface{}{
+	reqBody, err := json.Marshal(map[string]interface{}{
 		"input": text,
 		"model": "text-embedding-3-small",
 	})
+	if err != nil {
+		return nil, fmt.Errorf("marshal embedding payload: %w", err)
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.openai.com/v1/embeddings", bytes.NewReader(reqBody))
 	if err != nil {
@@ -365,7 +373,7 @@ func main() {
 	for {
 		m, err := reader.FetchMessage(ctx)
 		if err != nil {
-			if errorsIsContext(err, context.Canceled) {
+			if errors.Is(err, context.Canceled) {
 				break
 			}
 			log.Printf("[KAFKA ERROR] Unable to read message: %v", err)
@@ -375,18 +383,28 @@ func main() {
 		var event DebeziumEvent
 		if err := json.Unmarshal(m.Value, &event); err != nil {
 			log.Printf("[PARSE ERROR] JSON parsing failed: %v", err)
-			_ = reader.CommitMessages(ctx, m)
+			if commitErr := reader.CommitMessages(ctx, m); commitErr != nil {
+				log.Printf("[COMMIT ERROR] Unable to commit bad message offset: %v", commitErr)
+			}
 			continue
 		}
 
 		// Handle product creation or update
 		if event.Payload.Op == "c" || event.Payload.Op == "u" {
 			after := event.Payload.After
-			productID := int64(after["entity_id"].(float64))
+			rawID, ok := after["entity_id"].(float64)
+			if !ok {
+				log.Printf("[PARSE ERROR] missing numeric entity_id in CDC payload")
+				continue
+			}
+			productID := int64(rawID)
 			name := fmt.Sprintf("%v", after["name"])
 			sku := fmt.Sprintf("%v", after["sku"])
 			desc := fmt.Sprintf("%v", after["description"])
-			price, _ := after["price"].(float64)
+			price, ok := after["price"].(float64)
+			if !ok {
+				price = 0
+			}
 
 			// Build the representative text used to generate the embedding
 			textToEmbed := fmt.Sprintf("Product: %s. SKU: %s. Description: %s", name, sku, desc)
@@ -424,9 +442,83 @@ func main() {
 
 	log.Println("Worker shut down safely.")
 }
+```
 
-func errorsIsContext(err error, target error) bool {
-	return err == target || (err != nil && err.Error() == target.Error())
+### 5.1 Qdrant Filtered Semantic Search Handler (Go 1.25+)
+
+Alongside the Kafka ingestion worker above, serve storefront queries through a dedicated read handler that pairs HNSW vector search with strict price and stock payload filters so discontinued or out-of-stock SKUs never leak into results:
+
+```go
+package search
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"time"
+)
+
+type SearchRequest struct {
+	Vector   []float32 `json:"vector"`
+	MaxPrice float64   `json:"max_price"`
+	Limit    int       `json:"limit"`
+}
+
+type SearchHit struct {
+	ID      int64                  `json:"id"`
+	Score   float32                `json:"score"`
+	Payload map[string]interface{} `json:"payload"`
+}
+
+func QueryCatalogHNSW(ctx context.Context, qdrantURL string, reqBody SearchRequest) ([]SearchHit, error) {
+	if len(reqBody.Vector) == 0 {
+		return nil, fmt.Errorf("query vector cannot be empty")
+	}
+	if reqBody.Limit <= 0 || reqBody.Limit > 50 {
+		reqBody.Limit = 20
+	}
+
+	payload, err := json.Marshal(map[string]interface{}{
+		"vector":       reqBody.Vector,
+		"limit":        reqBody.Limit,
+		"with_payload": true,
+		"filter": map[string]interface{}{
+			"must": []map[string]interface{}{
+				{"key": "in_stock", "match": map[string]bool{"value": true}},
+				{"key": "price", "range": map[string]float64{"lte": reqBody.MaxPrice}},
+			},
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("marshal qdrant search request: %w", err)
+	}
+
+	client := &http.Client{Timeout: 250 * time.Millisecond}
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, qdrantURL+"/collections/magento_products/points/search", bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("qdrant search request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("qdrant search returned status %d", resp.StatusCode)
+	}
+
+	var parsed struct {
+		Result []SearchHit `json:"result"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return nil, fmt.Errorf("decode qdrant response: %w", err)
+	}
+	return parsed.Result, nil
 }
 ```
 
@@ -482,7 +574,9 @@ Qdrant supports an extremely powerful **Payload Filtering** feature. When loadin
 
 ---
 
-### 🔗 Further Reading — Related Deep Dives & Series:
+### Further Reading — Related Deep Dives and Series:
+- [Architecting 21 E-Commerce Services with Golang and DDD](/posts/architecting-21-service-ecommerce-golang-ddd/) — Domain boundaries and asynchronous event contracts for commerce systems.
+- [Go Microservices Architecture Hub](/posts/go-microservices/) — Production patterns for high-throughput Go workers and observability.
 - [Why Migrate from Magento to Microservices](https://tanhdev.com/series/magento-migration-vietnam/why-migrate-magento-to-microservices/) — The step-by-step Strangler Fig decoupling strategy.
 
 {{< author-cta >}}

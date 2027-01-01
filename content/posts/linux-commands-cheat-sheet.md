@@ -3,7 +3,7 @@ title: "Linux Commands Cheat Sheet (2026): 50+ Common CLI Commands"
 slug: "linux-commands-cheat-sheet"
 author: "Lê Tuấn Anh"
 date: "2026-12-19T10:00:00+07:00"
-lastmod: "2027-01-01T14:00:00+07:00"
+lastmod: "2027-01-01T16:30:00+07:00"
 draft: false
 mermaid: true
 categories: ["Engineering", "DevOps", "Linux"]
@@ -25,7 +25,7 @@ description: "Copy-paste Linux commands cheat sheet (50+ common CLI commands): f
 ShowToc: true
 TocOpen: true
 cover:
-  image: "/images/posts/default-post-11.jpg"
+  image: "/images/posts/linux-commands-cheat-sheet-cover.jpg"
   alt: "Linux Commands Cheat Sheet for Production Engineering and SRE Triage"
   relative: false
 canonicalURL: "https://tanhdev.com/posts/linux-commands-cheat-sheet/"

@@ -2,7 +2,7 @@
 title: "E-Commerce Order Allocation & Multi-Warehouse Fulfillment Architecture"
 slug: "ecommerce-order-allocation"
 date: 2026-05-06T20:30:00+07:00
-lastmod: 2026-09-21T14:00:00+07:00
+lastmod: "2027-01-01T16:40:00+07:00"
 author: "Lê Tuấn Anh"
 description: "Engineering real-time multi-warehouse order allocation, split-shipment minimization, Mixed-Integer Linear Programming, Amazon CONDOR anticipatory shipping, and warehouse picker routing."
 categories: ["Series", "Software Engineering", "Logistics Architecture", "Algorithms"]
@@ -79,30 +79,27 @@ Order allocation is fundamentally an NP-hard combinatorial optimization problem 
 Let $\mathcal{O}$ be an incoming customer order consisting of a set of required line items $\mathcal{I} = \{i_1, i_2, \dots, i_m\}$, where each line item $i$ requires quantity $q_i$. Let $\mathcal{W} = \{w_1, w_2, \dots, w_n\}$ denote the set of all candidate fulfillment nodes (warehouses, dark stores, retail locations).
 
 We define the binary decision variable:
-$$x_{i, w} \in \{0, 1\} \quad orall i \in \mathcal{I}, w \in \mathcal{W}$$
+$$x_{i, w} \in \{0, 1\} \quad \forall i \in \mathcal{I}, w \in \mathcal{W}$$
 where $x_{i, w} = 1$ if item $i$ is allocated to warehouse $w$, and $0$ otherwise.
 
 To account for split shipments, we introduce the auxiliary facility activation variable:
-$$y_w \in \{0, 1\} \quad orall w \in \mathcal{W}$$
+$$y_w \in \{0, 1\} \quad \forall w \in \mathcal{W}$$
 where $y_w = 1$ if at least one item from order $\mathcal{O}$ is dispatched from warehouse $w$.
 
 ### Mathematical Objective Function
 The objective function minimizes total fulfillment cost across freight, picking labor, split penalties, and missed delivery SLA risk:
 
-$$\min \mathcal{Z} = \sum_{w \in \mathcal{W}} \left( C_{	ext{base}} \cdot y_w + \sum_{i \in \mathcal{I}} x_{i, w} \cdot \left[ C_{	ext{pick}}(i, w) + C_{	ext{dist}}(w, 	ext{dest}) \cdot 	ext{weight}(i) + \lambda_{	ext{SLA}} \cdot \max(0, T_{	ext{transit}}(w, 	ext{dest}) - T_{	ext{promise}}) 
-ight] 
-ight) + \gamma \cdot \left( \sum_{w \in \mathcal{W}} y_w - 1 
-ight)$$
+$$\min \mathcal{Z} = \sum_{w \in \mathcal{W}} \left( C_{\text{base}} \cdot y_w + \sum_{i \in \mathcal{I}} x_{i, w} \cdot \left[ C_{\text{pick}}(i, w) + C_{\text{dist}}(w, \text{dest}) \cdot \text{weight}(i) + \lambda_{\text{SLA}} \cdot \max(0, T_{\text{transit}}(w, \text{dest}) - T_{\text{promise}}) \right] \right) + \gamma \cdot \left( \sum_{w \in \mathcal{W}} y_w - 1 \right)$$
 
 Subject to the following operational constraints:
 1. **Demand Satisfaction:** Every item in the order must be fully allocated:
-   $$\sum_{w \in \mathcal{W}} x_{i, w} = 1 \quad orall i \in \mathcal{I}$$
+   $$\sum_{w \in \mathcal{W}} x_{i, w} = 1 \quad \forall i \in \mathcal{I}$$
 2. **Inventory Availability (Available-To-Promise):**
-   $$x_{i, w} \cdot q_i \le 	ext{ATP}(i, w) \quad orall i \in \mathcal{I}, w \in \mathcal{W}$$
+   $$x_{i, w} \cdot q_i \le \text{ATP}(i, w) \quad \forall i \in \mathcal{I}, w \in \mathcal{W}$$
 3. **Facility Activation Coupling:**
-   $$x_{i, w} \le y_w \quad orall i \in \mathcal{I}, w \in \mathcal{W}$$
+   $$x_{i, w} \le y_w \quad \forall i \in \mathcal{I}, w \in \mathcal{W}$$
 4. **Daily Facility Throughput & Cutoff Caps:**
-   $$\sum_{\mathcal{O}} \sum_{i \in \mathcal{I}} x_{i, w} \le 	ext{Capacity}_{	ext{max}}(w) \quad orall w \in \mathcal{W}$$
+   $$\sum_{\mathcal{O}} \sum_{i \in \mathcal{I}} x_{i, w} \le \text{Capacity}_{\text{max}}(w) \quad \forall w \in \mathcal{W}$$
 
 ```mermaid
 sequenceDiagram

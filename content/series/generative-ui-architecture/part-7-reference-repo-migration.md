@@ -2,7 +2,7 @@
 title: "Generative UI Migration Playbook: Legacy Chat to AI-Native Frontend"
 slug: "part-7-reference-repo-migration"
 date: "2026-05-30T12:00:00+07:00"
-lastmod: "2026-09-21T10:00:00+07:00"
+lastmod: "2027-01-01T16:40:00+07:00"
 draft: false
 author: "Lê Tuấn Anh"
 tags: ["Generative UI", "Strangler Fig", "OpenTelemetry", "Architecture", "Microfrontends"]
@@ -107,7 +107,7 @@ export function resolveRenderEngine(user: UserSession): "legacy_markdown" | "gen
 ---
 
 ### Phase 3: Interactive Islands & State Bridge
-In Phase 3, traffic scales to $25	ext{--}50\%$, introducing stateful interactive components (Tier-2 and Tier-3): sliders, date-range pickers, and tabbed analytics grids. Components utilize Nanostores signals to communicate with the client chat store.
+In Phase 3, traffic scales to $25\text{--}50\%$, introducing stateful interactive components (Tier-2 and Tier-3): sliders, date-range pickers, and tabbed analytics grids. Components utilize Nanostores signals to communicate with the client chat store.
 
 ---
 
