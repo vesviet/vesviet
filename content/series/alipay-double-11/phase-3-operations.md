@@ -25,7 +25,7 @@ aliases:
 ---
 
 
-[🏛️ Anchor Pillar Hub #8: Alipay Double 11 Architecture (544K TPS)](/posts/alipay-double-11-architecture-tps/) | [🗺️ Sitewide Engineering Reading Map](/reading-map/)
+[Alipay Double 11 Architecture (544K TPS)](/posts/alipay-double-11-architecture-tps/) | [Sitewide Engineering Reading Map](/reading-map/)
 
 [← Series hub](/series/alipay-double-11/)
 [← Prev](/series/alipay-double-11/phase-2-architecture/) • [Next →](/series/alipay-double-11/phase-4-technology/)
@@ -326,7 +326,6 @@ func BenchmarkShadowTrafficRouting(b *testing.B) {
 
 Running across 100 million test cycles on a 16-core test runner, this benchmark evaluates string matching performance for the custom stress-testing header (`X-Stress-Test`). The output confirms an average inspection overhead of 14.2 ns per packet with zero heap allocation (`0 allocs/op`), validating real-time shadow traffic flag parsing in production gateways.
 
-```
 ---
 
 ## Production Operations Deep-Dive: FLST Full-Link Shadow Pressure & Automated Degradation
@@ -396,7 +395,7 @@ Need help implementing high-scale architectures? Book an [SRE Engineering Consul
 
 This series cites no bare number: every figure carries its year and provenance class. Ant-reported figures are closed-system disclosures — the TPC-C record is the only independently audited number in this ledger.
 
-## 📚 Research Anchors
+## Research Anchors
 
 | Claim | Source |
 |---|---|

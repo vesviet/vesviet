@@ -40,7 +40,7 @@ justification: "Benchmarked on a 12-agent swarm handling 40K daily tasks: consol
 
 ## 1. Why Memory — Not Reasoning — Is the 2026 Production Bottleneck
 
-> **BLUF:** Model quality has outpaced memory architecture. The dominant failure mode reported across production swarm deployments is no longer hallucination from weak models — it is **context starvation and memory decay**: agents re-derive facts they already established, contradict decisions made 40 turns earlier, and pay for the same context tokens thousands of times per day. Memory is a *systems engineering* problem with storage, consistency, lifecycle, and cost dimensions — none of which are solved by "stuff everything into the context window."
+> **Key takeaway:** Model quality has outpaced memory architecture. The dominant failure mode reported across production swarm deployments is no longer hallucination from weak models — it is **context starvation and memory decay**: agents re-derive facts they already established, contradict decisions made 40 turns earlier, and pay for the same context tokens thousands of times per day. Memory is a *systems engineering* problem with storage, consistency, lifecycle, and cost dimensions — none of which are solved by "stuff everything into the context window."
 
 Three forces make memory the bottleneck of the current cycle:
 
@@ -50,7 +50,7 @@ Three forces make memory the bottleneck of the current cycle:
 
 ## 2. The Four-Tier Memory Taxonomy
 
-> **BLUF:** Conflating all agent memory into one vector store is the most common architectural mistake. Production systems separate memory into four tiers with different write paths, consistency requirements, and lifecycles — exactly the way operating systems separate registers, RAM, disk, and archive.
+> **Key takeaway:** Conflating all agent memory into one vector store is the most common architectural mistake. Production systems separate memory into four tiers with different write paths, consistency requirements, and lifecycles — exactly the way operating systems separate registers, RAM, disk, and archive.
 
 | Tier | Analogy | Content | Write Path | Lifetime | Consistency |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -73,7 +73,7 @@ The critical design rule: **facts enter the semantic tier only through consolida
 
 ## 3. The Consolidation Pipeline: Where Memory Quality Is Won or Lost
 
-> **BLUF:** The consolidation pipeline — not the vector database — determines long-term memory quality. It must run asynchronously off the hot path, deduplicate with deterministic keys first and LLM adjudication second, resolve conflicts with recency + authority weighting, and apply exponential decay so stale facts lose retrieval priority before they become wrong answers.
+> **Key takeaway:** The consolidation pipeline — not the vector database — determines long-term memory quality. It must run asynchronously off the hot path, deduplicate with deterministic keys first and LLM adjudication second, resolve conflicts with recency + authority weighting, and apply exponential decay so stale facts lose retrieval priority before they become wrong answers.
 
 ```mermaid
 flowchart TD
@@ -108,7 +108,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"math"
 	"sync"
 	"sync/atomic"
@@ -332,7 +331,7 @@ func (cw *ConsolidationWorker) Stop() {
 
 ## 4. Storage Engine Landscape: mem0, Letta, Zep — and When to Roll Your Own
 
-> **BLUF:** Three managed abstractions dominate the 2026 landscape. **mem0** is the best default for swarm deployments needing hybrid vector+graph retrieval with an OpenMemory-compatible API. **Letta (MemGPT)** excels when you want the agent runtime and memory co-designed as a paged context OS. **Zep/Graphiti** wins on temporal knowledge graphs where fact *validity windows* matter. Above ~5M facts with a mature platform team, a purpose-built store on pgvector/Qdrant + a consolidation queue beats all three on cost.
+> **Key takeaway:** Three managed abstractions dominate the 2026 landscape. **mem0** is the best default for swarm deployments needing hybrid vector+graph retrieval with an OpenMemory-compatible API. **Letta (MemGPT)** excels when you want the agent runtime and memory co-designed as a paged context OS. **Zep/Graphiti** wins on temporal knowledge graphs where fact *validity windows* matter. Above ~5M facts with a mature platform team, a purpose-built store on pgvector/Qdrant + a consolidation queue beats all three on cost.
 
 | Capability | mem0 | Letta (MemGPT) | Zep (Graphiti) | DIY (Qdrant/pgvector + queue) |
 | :--- | :---: | :---: | :---: | :---: |
@@ -557,7 +556,7 @@ class BiTemporalMemoryGraph:
 
 ## 5. Context Window Economics: The Token-Budget Governor
 
-> **BLUF:** Memory retrieval without a budget governor is a cost leak. Cap memory replay at 15–20% of the context window, rank candidate memories by `relevance · recency · task_affinity`, and measure **memory hit rate** — the fraction of turns where retrieved memory changed the response. Below 10% hit rate your retrieval index is dead weight; above 35% you are likely over-retrieving.
+> **Key takeaway:** Memory retrieval without a budget governor is a cost leak. Cap memory replay at 15–20% of the context window, rank candidate memories by `relevance · recency · task_affinity`, and measure **memory hit rate** — the fraction of turns where retrieved memory changed the response. Below 10% hit rate your retrieval index is dead weight; above 35% you are likely over-retrieving.
 
 **The budget math for a 200K-token context window:**
 
@@ -743,7 +742,7 @@ func (tbg *TokenBudgetGovernor) GetTelemetrySnapshot() GovernorTelemetry {
 
 ## 6. Multi-Agent Memory Topologies: Shared Blackboard vs Scoped Stores
 
-> **BLUF:** A single shared memory pool across a 20-agent swarm is a consistency and poisoning hazard. The production topology is **scoped-by-role stores with a governed shared semantic layer**: each role (planner, coder, reviewer, operator) owns a namespaced episodic + working store, while the semantic tier is shared but write-gated through the consolidation pipeline with per-role provenance.
+> **Key takeaway:** A single shared memory pool across a 20-agent swarm is a consistency and poisoning hazard. The production topology is **scoped-by-role stores with a governed shared semantic layer**: each role (planner, coder, reviewer, operator) owns a namespaced episodic + working store, while the semantic tier is shared but write-gated through the consolidation pipeline with per-role provenance.
 
 ```mermaid
 flowchart TB
@@ -774,7 +773,7 @@ flowchart TB
 
 ## 7. Memory Security: Poisoning, PII, and the OWASP ASI Mapping
 
-> **BLUF:** Persistent memory converts a transient prompt-injection attempt into a durable asset. A poisoned fact retrieved into 500 future tasks is a 500x amplification of a single attack. Treat memory as untrusted input at write time, as untrusted content at read time, and as regulated data at rest.
+> **Key takeaway:** Persistent memory converts a transient prompt-injection attempt into a durable asset. A poisoned fact retrieved into 500 future tasks is a 500x amplification of a single attack. Treat memory as untrusted input at write time, as untrusted content at read time, and as regulated data at rest.
 
 | Threat | OWASP ASI | Vector | Defense |
 | :--- | :---: | :--- | :--- |
@@ -788,7 +787,7 @@ flowchart TB
 
 ## 8. Production Post-Mortems and the November 2026 Radar Matrix
 
-> **BLUF:** Three recurring incident classes — fact rot, retrieval flooding, and cross-agent contamination — account for the majority of memory-related outages. The matrix below reflects what we now Adopt, Trial, Assess, and Hold for agentic memory in November 2026.
+> **Key takeaway:** Three recurring incident classes — fact rot, retrieval flooding, and cross-agent contamination — account for the majority of memory-related outages. The matrix below reflects what we now Adopt, Trial, Assess, and Hold for agentic memory in November 2026.
 
 **Post-mortem 1 — Fact rot at a support-swarm deployment.** A 9-agent support swarm accumulated 1.2M semantic facts in 60 days with no decay; answers began contradicting the knowledge base. Fix: decay λ=0.1 + weekly reconciliation against the source-of-truth KB. Retrieval precision recovered from 0.54 to 0.93. *Lesson: memory without lifecycle is a liability engine.*
 

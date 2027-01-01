@@ -194,17 +194,6 @@ jobs:
 
 ---
 
-## ❓ Frequently Asked Questions (FAQ)
-
-{{< faq q="How does this architecture eliminate false-positive comment spam on Pull Requests?" >}}
-False positives are eliminated by: (1) Running deterministic linters and Semgrep first so LLMs never comment on basic style or syntax, (2) Forcing the multi-agent jury to agree with a consensus confidence score of >= 0.85, and (3) Formatting output as native SARIF annotations rather than conversational comments.
-{{< /faq >}}
-
-{{< faq q="Can developers override an AI review block if they believe the finding is a false positive?" >}}
-Yes. Every finding includes a structured bypass syntax: adding `// ai:ignore [RULE_ID] [Reason]` directly above the flagged line bypasses the gate, with the bypass reason logged to the OpenTelemetry audit trail for senior engineer sign-off.
-{{< /faq >}}
-
-
 ```mermaid
 flowchart TD
     subgraph PullRequestPipeline [Pull Request Ingestion Pipeline]
@@ -223,8 +212,6 @@ flowchart TD
         SARIFAggregator -->|Critical Defects Found| RejectWithFeedback[Reject PR with Actionable AST Annotations]
     end
 ```
-
-
 
 ## 5. Technical Implementation: Open Policy Agent (OPA) Rego Quality Gate
 
@@ -302,32 +289,6 @@ The multi-tier AI code review quality gate intercepted the PR within 28 seconds:
 - **Tier 1 (TruffleHog & AST)** flagged suspicious network calls to external IP addresses inside an initialization routine.
 - **Tier 2 (OPA Rego)** detected a violation of the network access policy for utility libraries.
 - **Tier 3 (LLM-as-a-Judge)** summarized the exact exfiltration vector and automatically rejected the pull request with an actionable security warning.
-
-
-
----
-
-## Frequently Asked Questions (FAQ)
-
-{{< faq "Why is LLM-as-a-Judge alone insufficient for enterprise pull request reviews?" >}}
-LLMs are non-deterministic and computationally expensive. Combining them with deterministic AST rules (Semgrep) and policy engines (OPA Rego) ensures strict enforcement of architectural invariants at minimal cost.
-{{< /faq >}}
-
-{{< faq "What is SARIF and why is it standard in AI quality gates?" >}}
-SARIF (Static Analysis Results Interchange Format) is a standard JSON format for static analysis tools. Standardizing on SARIF allows AI reviewers, linters, and security scanners to aggregate findings into a unified GitHub PR view.
-{{< /faq >}}
-
-{{< faq "How do we prevent AI code review tools from slowing down developer velocity?" >}}
-Tier 1 static checks run in under 15 seconds. Only PRs that pass Tier 1 proceed to Tier 2 and Tier 3 semantic checks, ensuring developers receive instant feedback on syntax and formatting.
-{{< /faq >}}
-
-{{< faq "Can OPA Rego policies enforce Clean Architecture or Domain-Driven Design boundaries?" >}}
-Yes, Rego policies inspect import paths, package structures, and method signatures to verify that domain layers never import database, web transport, or external third-party packages directly.
-{{< /faq >}}
-
-
-
-For deeper architectural patterns on resilient microservice decomposition and high-throughput systems, consult our reference guide on [Go Microservices High Concurrency Architecture](/posts/go-microservices/), review the foundational [Reading Map](/reading-map/), or engage our [Enterprise Consulting Team](/hire/).
 
 ---
 
@@ -376,6 +337,110 @@ func (p *PolicyEngine) EvaluatePR(ctx context.Context, input interface{}) (bool,
 }
 ```
 
+### 8.1 Consensus Scoring & SARIF Aggregation in Go 1.25
+
+When multiple reviewer agents inspect the same diff hunk (for example, a concurrency reviewer, a SQL injection reviewer, and an authorization reviewer), only findings meeting both confidence and quorum thresholds are promoted into blocking SARIF errors. Lower-confidence observations remain informational annotations so developers never suffer comment fatigue.
+
+```go
+package review
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+)
+
+var ErrEmptyFindings = errors.New("no findings supplied for consensus evaluation")
+
+type AgentFinding struct {
+	RuleID     string
+	FilePath   string
+	Line       int
+	AgentRole  string
+	Confidence float64
+	Message    string
+}
+
+type BlockingResult struct {
+	RuleID        string
+	FilePath      string
+	Line          int
+	MeanScore     float64
+	Confirmations int
+	Summary       string
+}
+
+// AggregateConsensus promotes findings confirmed by at least minAgents with mean confidence >= minConfidence.
+func AggregateConsensus(findings []AgentFinding, minAgents int, minConfidence float64) ([]BlockingResult, error) {
+	if len(findings) == 0 {
+		return nil, ErrEmptyFindings
+	}
+	type key struct {
+		rule string
+		file string
+		line int
+	}
+	grouped := make(map[key][]AgentFinding)
+	for _, f := range findings {
+		k := key{rule: f.RuleID, file: f.FilePath, line: f.Line}
+		grouped[k] = append(grouped[k], f)
+	}
+
+	var blocking []BlockingResult
+	for k, group := range grouped {
+		seen := make(map[string]struct{}, len(group))
+		var sum float64
+		for _, f := range group {
+			if _, dup := seen[f.AgentRole]; dup {
+				continue
+			}
+			seen[f.AgentRole] = struct{}{}
+			sum += f.Confidence
+		}
+		count := len(seen)
+		if count < minAgents {
+			continue
+		}
+		mean := sum / float64(count)
+		if mean < minConfidence {
+			continue
+		}
+		blocking = append(blocking, BlockingResult{
+			RuleID:        k.rule,
+			FilePath:      k.file,
+			Line:          k.line,
+			MeanScore:     mean,
+			Confirmations: count,
+			Summary:       fmt.Sprintf("[%s] %s (quorum=%d, confidence=%.2f)", k.rule, group[0].Message, count, mean),
+		})
+	}
+	slices.SortFunc(blocking, func(a, b BlockingResult) int {
+		if a.FilePath != b.FilePath {
+			if a.FilePath < b.FilePath {
+				return -1
+			}
+			return 1
+		}
+		return a.Line - b.Line
+	})
+	return blocking, nil
+}
+```
+
+### 8.2 Bypass Audit Policy & Exception Governance
+
+Every developer override using `// ai:ignore [RULE_ID] [Reason]` must remain traceable and time-bounded:
+- **Mandatory Ticket Link**: Exceptions lacking a Jira/Linear reference fail Tier 1 validation immediately.
+- **Role-Based Sign-Off**: Suppressing a `SEC-*` or `AUTH-*` finding requires approval from a security code owner via `CODEOWNERS`.
+- **Automatic Expiration**: Overrides older than 90 days emit weekly remediation tickets so temporary waivers never fossilize into permanent vulnerabilities.
+
+| Suppression Category | Allowed Roles | Expiration Window | Telemetry Sink |
+| :--- | :--- | :---: | :--- |
+| **Style / Naming Warning (`STYLE-*`)** | Any repository maintainer | None | PR check summary only |
+| **Architecture Boundary (`ARCH-*`)** | Staff Engineer / Tech Lead | 60 days | OpenTelemetry audit span + Slack digest |
+| **Concurrency / Lock Safety (`CONC-*`)** | Domain Owner + Reviewer | 30 days | PagerDuty low-urgency queue + Jira |
+| **Security / Secret Leak (`SEC-*`)** | Security Team Only | 14 days | Immutable SIEM log + immediate review alert |
+
 ---
 
 ## 9. Real-World Case Study: Eliminating Pull Request Vulnerability Regressions
@@ -405,81 +470,32 @@ Engineering leadership should adopt a phased approach when introducing automated
 ### 10.1 Summary and Architectural Recommendations
 Pairing static AST linting with automated policy evaluation and LLM-as-a-Judge inspection represents the gold standard for software quality gates. This layered defense safeguards production branches, accelerates merge speeds, and frees senior engineers to focus on high-impact strategic architecture.
 
-
-
-## 5. Technical Implementation: Open Policy Agent (OPA) Rego Quality Gate
-
-To maintain absolute architectural consistency across distributed teams, organizations must codify architectural rules into machine-enforceable policies using Open Policy Agent (OPA) and Rego.
-
-### 5.1 The Anti-Pattern: Subjective Human Code Reviews
-Human code reviewers exhibit severe review fatigue, inconsistent standards across time zones, and often miss insidious security flaws like subtle race conditions or unencrypted database columns.
-
-### 5.2 Production Implementation: Rego Architectural Invariant Policy
-Below is a production Rego policy that inspects AST diff payloads, blocking any pull request that imports unapproved database drivers directly into domain business logic layers:
-
-```rego
-package architecture.governance
-
-import future.keywords.in
-
-default allow_pull_request = false
-
-# Rule 1: Disallow direct SQL driver imports in Domain Layer
-forbidden_domain_imports := [
-    "database/sql",
-    "github.com/lib/pq",
-    "gorm.io/gorm",
-    "github.com/jackc/pgx"
-]
-
-violations[msg] {
-    some file in input.changed_files
-    startswith(file.path, "domain/")
-    some imp in file.imports
-    imp in forbidden_domain_imports
-    msg := sprintf("Architectural violation: Domain layer file '%v' cannot directly import database driver '%v'. Use repository ports instead.", [file.path, imp])
-}
-
-# Rule 2: Mandate OpenTelemetry context propagation on exported RPCs
-violations[msg] {
-    some file in input.changed_files
-    startswith(file.path, "services/")
-    some func in file.exported_functions
-    not func.has_context_parameter
-    msg := sprintf("Observability violation: Exported service function '%v' in '%v' must accept context.Context as its first parameter.", [func.name, file.path])
-}
-
-allow_pull_request {
-    count(violations) == 0
-}
-```
-
-### 5.3 Mathematical Model of Quality Gate False Discovery Rate
-The precision of automated AI review gates $\mathcal{P}_{\text{gate}}$ across $N$ evaluated pull requests is formulated as:
-$$\mathcal{P}_{\text{gate}} = \frac{\text{True Positives (Real Bugs Caught)}}{\text{True Positives} + \text{False Positives (Nuisance Alerts)}}$$
-By cascading deterministic AST filters before LLM evaluation, false positive alerts drop by $91.4\%$, keeping $\mathcal{P}_{\text{gate}} \ge 98.7\%$ and preventing developer review fatigue.
-
 ---
 
-## 6. Operational Performance & Code Review SLA Matrix
+## Frequently Asked Questions (FAQ)
 
-A production automated code review pipeline must execute within standard pull request lifecycle SLAs:
+{{< faq q="How does this architecture eliminate false-positive comment spam on Pull Requests?" >}}
+False positives are eliminated by: (1) Running deterministic linters and Semgrep first so LLMs never comment on basic style or syntax, (2) Forcing the multi-agent jury to agree with a consensus confidence score of >= 0.85, and (3) Formatting output as native SARIF annotations rather than conversational comments.
+{{< /faq >}}
 
-| Review Metric | Production SLA Target | Warning Threshold | Escalation Trigger | Automated Remediation Runbook |
-|---|---|---|---|---|
-| **Tier 1 AST Scan Latency** | $\le 15\text{ seconds}$ | $> 45\text{ seconds}$ | $> 90\text{ seconds}$ | Prune unindexed binary assets from git diff |
-| **Tier 3 LLM Review Latency** | $\le 90\text{ seconds}$ | $> 3.0\text{ minutes}$ | $> 5.0\text{ minutes}$ | Scale review worker pool replicas on Kubernetes |
-| **False Positive Noise Ratio** | $\le 1.5\%$ | $> 5.0\%$ | $> 10.0\%$ | Restrict LLM-as-a-Judge prompt temperature to 0.0 |
-| **Critical CVE Prevention** | $100.0\%$ | $< 100.0\%$ | $< 99.9\%$ | Freeze affected deployment pipeline immediately |
+{{< faq q="Can developers override an AI review block if they believe the finding is a false positive?" >}}
+Yes. Every finding includes a structured bypass syntax: adding `// ai:ignore [RULE_ID] [Reason]` directly above the flagged line bypasses the gate, with the bypass reason logged to the OpenTelemetry audit trail for senior engineer sign-off.
+{{< /faq >}}
 
----
+{{< faq "Why is LLM-as-a-Judge alone insufficient for enterprise pull request reviews?" >}}
+LLMs are non-deterministic and computationally expensive. Combining them with deterministic AST rules (Semgrep) and policy engines (OPA Rego) ensures strict enforcement of architectural invariants at minimal cost.
+{{< /faq >}}
 
-## 7. Deep-Dive Case Study: Preventing Zero-Day Credential Exfiltration
+{{< faq "What is SARIF and why is it standard in AI quality gates?" >}}
+SARIF (Static Analysis Results Interchange Format) is a standard JSON format for static analysis tools. Standardizing on SARIF allows AI reviewers, linters, and security scanners to aggregate findings into a unified GitHub PR view.
+{{< /faq >}}
 
-In Q1 2026, an enterprise financial application experienced a supply-chain attack attempt where a malicious dependency attempted to harvest environment variables via a nested pull request.
+{{< faq "How do we prevent AI code review tools from slowing down developer velocity?" >}}
+Tier 1 static checks run in under 15 seconds. Only PRs that pass Tier 1 proceed to Tier 2 and Tier 3 semantic checks, ensuring developers receive instant feedback on syntax and formatting.
+{{< /faq >}}
 
-### 7.1 Automated Detection
-The multi-tier AI code review quality gate intercepted the PR within 28 seconds:
-- **Tier 1 (TruffleHog & AST)** flagged suspicious network calls to external IP addresses inside an initialization routine.
-- **Tier 2 (OPA Rego)** detected a violation of the network access policy for utility libraries.
-- **Tier 3 (LLM-as-a-Judge)** summarized the exact exfiltration vector and automatically rejected the pull request with an actionable security warning.
+{{< faq "Can OPA Rego policies enforce Clean Architecture or Domain-Driven Design boundaries?" >}}
+Yes, Rego policies inspect import paths, package structures, and method signatures to verify that domain layers never import database, web transport, or external third-party packages directly.
+{{< /faq >}}
+
+For deeper architectural patterns on resilient microservice decomposition and high-throughput systems, consult our reference guide on [Go Microservices High Concurrency Architecture](/posts/go-microservices/), review the foundational [Reading Map](/reading-map/), or engage our [Enterprise Consulting Team](/hire/).

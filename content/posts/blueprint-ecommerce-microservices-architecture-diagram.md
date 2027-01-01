@@ -439,7 +439,9 @@ func (gw *GatewayProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if !gw.checkoutCB.Allow() {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"error":"CIRCUIT_OPEN","message":"Checkout service temporarily degraded. Retry in 10s."}`))
+			if _, err := w.Write([]byte(`{"error":"CIRCUIT_OPEN","message":"Checkout service temporarily degraded. Retry in 10s."}`)); err != nil {
+				log.Printf("gateway circuit-open write failed: %v", err)
+			}
 			return
 		}
 

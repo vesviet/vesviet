@@ -39,7 +39,7 @@ justification: "Collapses 45-minute sleep-bound CI concurrency test suites down 
 
 ## 1. The Core Dilemma of Concurrency Testing: The `time.Sleep` Anti-Pattern
 
-> **BLUF:** Testing asynchronous timeouts, exponential backoff retries, and lease expirations with real-world `time.Sleep()` delays couples unit test correctness to OS CPU scheduling jitter, inflating CI build times by 15–45 minutes and causing 12–18% intermittent pipeline flake rates.
+> **Key takeaway:** Testing asynchronous timeouts, exponential backoff retries, and lease expirations with real-world `time.Sleep()` delays couples unit test correctness to OS CPU scheduling jitter, inflating CI build times by 15–45 minutes and causing 12–18% intermittent pipeline flake rates.
 
 In high-throughput Go microservices—such as Kafka partition consumers, Dapr virtual actor sagas, gRPC circuit breakers, distributed token-bucket rate limiters, and Raft consensus lease managers—verifying time-dependent state transitions has historically been one of the hardest engineering problems in software quality assurance.
 
@@ -85,7 +85,7 @@ flowchart TD
 
 ## 2. Go Runtime Architecture: How `testing/synctest` Works Under the Hood
 
-> **BLUF:** `testing/synctest` integrates directly into the Go `runtime` package by tagging the internal `runtime.g` struct with a `synctestGroup` pointer, isolating synthetic timer heaps per bubble, and distinguishing **durably blocked** synchronization states (`_Gwaiting` on bubble channels/locks) from external OS syscalls.
+> **Key takeaway:** `testing/synctest` integrates directly into the Go `runtime` package by tagging the internal `runtime.g` struct with a `synctestGroup` pointer, isolating synthetic timer heaps per bubble, and distinguishing **durably blocked** synchronization states (`_Gwaiting` on bubble channels/locks) from external OS syscalls.
 
 Unlike user-space mocking libraries, `testing/synctest` (introduced experimentally in Go 1.24 via `GOEXPERIMENT=synctest` and graduated to the standard library in Go 1.25/1.26) is deeply wired into the Go runtime scheduler (`runtime/proc.go`, `runtime/time.go`, and `runtime/synctest.go`).
 
@@ -134,7 +134,7 @@ stateDiagram-v2
 
 ## 3. Production Implementation: Deterministic Testing of Distributed Infrastructure
 
-> **BLUF:** By combining `synctest.Run()` and `synctest.Wait()`, engineers can deterministically verify exact nanosecond boundaries of exponential backoff sagas, sliding-window rate limiters, circuit breaker half-open transitions, and Raft lease heartbeats without a single millisecond of real-world waiting.
+> **Key takeaway:** By combining `synctest.Run()` and `synctest.Wait()`, engineers can deterministically verify exact nanosecond boundaries of exponential backoff sagas, sliding-window rate limiters, circuit breaker half-open transitions, and Raft lease heartbeats without a single millisecond of real-world waiting.
 
 ### 3.1. Testing Multi-Tier Exponential Backoff & Context Deadlines
 
@@ -406,7 +406,7 @@ sequenceDiagram
 
 ## 4. Go 1.25 Runtime Synergy: Green Tea GC & Cache-Local Concurrency
 
-> **BLUF:** Alongside `testing/synctest`, Go 1.25 introduces the experimental **Green Tea Garbage Collector** (`GOEXPERIMENT=greenteagc`), which replaces object-by-object grey queue scanning with page-level (`8 KiB` span) locality-aware marking, cutting L3 CPU cache misses by 18.4% and GC CPU utilization by 14.2% in message-passing actor microservices.
+> **Key takeaway:** Alongside `testing/synctest`, Go 1.25 introduces the experimental **Green Tea Garbage Collector** (`GOEXPERIMENT=greenteagc`), which replaces object-by-object grey queue scanning with page-level (`8 KiB` span) locality-aware marking, cutting L3 CPU cache misses by 18.4% and GC CPU utilization by 14.2% in message-passing actor microservices.
 
 When running high-concurrency Go microservices that allocate millions of small ephemeral messages, channel envelopes, and timer structs per second, traditional tri-color mark-and-sweep garbage collection suffers from pointer-chasing memory stalls. Up to 35% of GC CPU cycles in Go 1.23/1.24 were spent stalled on main memory (`DRAM`) fetches while jumping across fragmented heap pointers.
 
@@ -420,7 +420,7 @@ Go 1.25 addresses this bottleneck with the **Green Tea GC** architecture:
 
 ## 5. Production Failure Mode: The 45-Minute FinTech CI/CD Pipeline Bottleneck
 
-> **BLUF:** A global financial payment switch repository with 820 `time.Sleep`-based concurrency unit tests suffered a 45-minute PR verification bottleneck and a 15.4% random CI flake rate; migrating the entire test suite to `testing/synctest.Run()` collapsed execution time to 38 seconds (71x speedup) with 0.00% flakiness over 10,000 consecutive runs.
+> **Key takeaway:** A global financial payment switch repository with 820 `time.Sleep`-based concurrency unit tests suffered a 45-minute PR verification bottleneck and a 15.4% random CI flake rate; migrating the entire test suite to `testing/synctest.Run()` collapsed execution time to 38 seconds (71x speedup) with 0.00% flakiness over 10,000 consecutive runs.
 
 ### Incident Post-Mortem & Empirical Remediation
 - **Symptom:** An enterprise Go payment clearing switch processing ISO 20022 real-time transfers required 45 minutes to execute pull request unit tests across 16-vCPU Kubernetes CI runners. Roughly 15.4% of all PR builds failed randomly on timeout assertions inside settlement saga and Redis distributed lock renewal tests.
@@ -440,7 +440,7 @@ Go 1.25 addresses this bottleneck with the **Green Tea GC** architecture:
 
 ## 6. Architectural Verdict & Adoption Guidelines
 
-> **BLUF:** Immediately adopt `testing/synctest` (`ADOPT`) for all Go 1.25+ unit tests exercising timers, tickers, context deadlines, rate limiters, and channel state machines; use `net.Pipe()` to keep network protocol tests inside the deterministic bubble.
+> **Key takeaway:** Immediately adopt `testing/synctest` (`ADOPT`) for all Go 1.25+ unit tests exercising timers, tickers, context deadlines, rate limiters, and channel state machines; use `net.Pipe()` to keep network protocol tests inside the deterministic bubble.
 
 | Requirement / Capability | Heuristic `time.Sleep` (`HOLD`) | Third-Party Mock Clock (`ASSESS`) | `testing/synctest` in Go 1.25+ (`ADOPT`) |
 | :--- | :--- | :--- | :--- |

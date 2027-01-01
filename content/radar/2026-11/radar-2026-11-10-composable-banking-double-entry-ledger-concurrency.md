@@ -40,7 +40,7 @@ justification: "Production benchmarks on 64-vCPU NVMe clusters demonstrate a 40.
 
 ## 1. Executive Summary & The Death of Monolithic Batch Core Banking
 
-> **BLUF:** The era of monolithic core banking suites (Temenos T24, FIS Profile, Infosys Finacle, and legacy IBM z/OS CICS/DB2 mainframes) hiding concurrency bottlenecks behind overnight End-of-Day (EOD) batch clearing is over. Real-time national payment rails (NAPAS 24/7 in Vietnam, FedNow in the US, SEPA Instant in Europe, Pix in Brazil) combined with high-velocity super-app flash sales require 24/7/365 T+0 atomic settlement. When 50,000 concurrent customers pay a single mega-merchant or clear through a central Nostro/omnibus settlement account simultaneously, naive relational ledgers collapse at **350–600 TPS** due to single-row lock convoying. Solving this without sacrificing strict ACID double-entry accounting requires two structural shifts: **BIAN v12.0 Composable Service Domain decomposition** at the macro level, and **Optimistic Sub-Ledger Hot-Account Sharding ($N=16\text{--}64$ virtual buckets)** with **Deterministic Lexicographical Lock Ordering** at the storage engine level.
+> **Key takeaway:** The era of monolithic core banking suites (Temenos T24, FIS Profile, Infosys Finacle, and legacy IBM z/OS CICS/DB2 mainframes) hiding concurrency bottlenecks behind overnight End-of-Day (EOD) batch clearing is over. Real-time national payment rails (NAPAS 24/7 in Vietnam, FedNow in the US, SEPA Instant in Europe, Pix in Brazil) combined with high-velocity super-app flash sales require 24/7/365 T+0 atomic settlement. When 50,000 concurrent customers pay a single mega-merchant or clear through a central Nostro/omnibus settlement account simultaneously, naive relational ledgers collapse at **350–600 TPS** due to single-row lock convoying. Solving this without sacrificing strict ACID double-entry accounting requires two structural shifts: **BIAN v12.0 Composable Service Domain decomposition** at the macro level, and **Optimistic Sub-Ledger Hot-Account Sharding ($N=16\text{--}64$ virtual buckets)** with **Deterministic Lexicographical Lock Ordering** at the storage engine level.
 
 For four decades, commercial banks operated on a dual-mode compromise:
 1. **Daytime Shadow Memo-Posting:** Incoming card swipes and transfers updated an approximate "available balance" in a fast cache or shadow table while appending raw unverified records to a staging log.
@@ -67,7 +67,7 @@ Worse, as soon as concurrent worker threads exceed $M > 32$ waiting on the same 
 
 ## 2. BIAN v12.0 Composable Banking Architecture: Decoupling Initiation from Position Keeping
 
-> **BLUF:** A composable banking core never exposes its ledger database directly to API gateways, mobile apps, or external payment rails. Following the **Banking Industry Architecture Network (BIAN) v12.0** standard, we partition the payment lifecycle into four strictly isolated Service Domains: **Payment Initiation**, **Payment Execution (Routing & Saga)**, **Position Keeping (The Immutable Double-Entry Core)**, and **Settlement & Reconciliation**.
+> **Key takeaway:** A composable banking core never exposes its ledger database directly to API gateways, mobile apps, or external payment rails. Following the **Banking Industry Architecture Network (BIAN) v12.0** standard, we partition the payment lifecycle into four strictly isolated Service Domains: **Payment Initiation**, **Payment Execution (Routing & Saga)**, **Position Keeping (The Immutable Double-Entry Core)**, and **Settlement & Reconciliation**.
 
 In our [Banking Microservices Architecture pillar](/posts/banking-microservices-architecture/), we established why domain boundaries must align with transactional aggregates. BIAN v12.0 formalizes this by assigning each capability an explicit **Functional Pattern** and **Control Record**:
 
@@ -129,7 +129,7 @@ In a BIAN-compliant architecture, **Position Keeping** encapsulates the idempote
 
 ## 3. Mathematical Formalization of Double-Entry Invariants & Sub-Ledger Sharding
 
-> **BLUF:** An engineering team cannot build a zero-drift ledger without formalizing its conservation laws in code and schema constraints. Below are the four mathematical invariants enforced on every single write path in our 2027 reference architecture.
+> **Key takeaway:** An engineering team cannot build a zero-drift ledger without formalizing its conservation laws in code and schema constraints. Below are the four mathematical invariants enforced on every single write path in our 2027 reference architecture.
 
 ### 3.1 The Zero-Sum Double-Entry Conservation Law
 Let $\mathcal{A}$ be the set of all accounts in the chart of accounts, partitioned into five fundamental accounting classes:
@@ -239,7 +239,7 @@ By combining **Strict Lexicographical Lock Ordering** with `SELECT ... FOR UPDAT
 
 ## 4. Storage Engine Showdown: PostgreSQL 17 vs. TiDB 8.5 NewSQL vs. TigerBeetle vs. CockroachDB
 
-> **BLUF:** Choosing the underlying storage substrate for a composable banking ledger is a trade-off between **operational SQL familiarity**, **horizontal multi-node scale**, and **purpose-built accounting performance**. Below are our empirical benchmarks from a 100-round deep research evaluation across four production engines.
+> **Key takeaway:** Choosing the underlying storage substrate for a composable banking ledger is a trade-off between **operational SQL familiarity**, **horizontal multi-node scale**, and **purpose-built accounting performance**. Below are our empirical benchmarks from a 100-round deep research evaluation across four production engines.
 
 We evaluated four architectures on identical AWS EC2 `i4i.16xlarge` instances (64 vCPUs, 512 GB RAM, 4x 3,750 GB local NVMe Nitro SSDs, Ubuntu 24.04, Linux 6.11 kernel):
 
@@ -270,7 +270,7 @@ We evaluated four architectures on identical AWS EC2 `i4i.16xlarge` instances (6
 
 ## 5. Production Implementation: PostgreSQL 17 DDL & Go 1.25 Position Keeping Engine
 
-> **BLUF:** Below is the complete, production-hardened implementation of our BIAN Position Keeping service. It includes the PostgreSQL 17 partitioned DDL with `fillfactor = 85` for Heap-Only Tuple (HOT) updates, deferred double-entry balance trigger protection, and the Go 1.25 service implementing UUIDv7 idempotency, FNV-1a virtual bucket sharding, deterministic lock sorting, `SELECT ... FOR UPDATE NOWAIT` fast-fail fallback, and transactional outbox emission over NATS JetStream.
+> **Key takeaway:** Below is the complete, production-hardened implementation of our BIAN Position Keeping service. It includes the PostgreSQL 17 partitioned DDL with `fillfactor = 85` for Heap-Only Tuple (HOT) updates, deferred double-entry balance trigger protection, and the Go 1.25 service implementing UUIDv7 idempotency, FNV-1a virtual bucket sharding, deterministic lock sorting, `SELECT ... FOR UPDATE NOWAIT` fast-fail fallback, and transactional outbox emission over NATS JetStream.
 
 ### 5.1 Production PostgreSQL 17 Ledger Schema (`schema.sql`)
 
@@ -735,8 +735,8 @@ func resolveAndSortBuckets(idempotencyKey uuid.UUID, legs []JournalLegInput, sha
 		bucketID := int16(0)
 		if shards > 1 {
 			h := fnv.New64a()
-			_, _ = h.Write(idempotencyKey[:])
-			_, _ = h.Write(leg.AccountID[:])
+			h.Write(idempotencyKey[:])
+			h.Write(leg.AccountID[:])
 			baseBucket := int16(h.Sum64() % uint64(shards))
 			bucketID = (baseBucket + shardOffset) % shards
 		}
@@ -769,9 +769,9 @@ func resolveAndSortBuckets(idempotencyKey uuid.UUID, legs []JournalLegInput, sha
 
 func computeCanonicalDigest(cmd PostPositionCommand) []byte {
 	h := sha256.New()
-	_, _ = fmt.Fprintf(h, "%s|%s|%s|", cmd.BIANDomainRef, cmd.TransferType, cmd.Currency)
+	h.Write([]byte(fmt.Sprintf("%s|%s|%s|", cmd.BIANDomainRef, cmd.TransferType, cmd.Currency)))
 	for _, leg := range cmd.Legs {
-		_, _ = fmt.Fprintf(h, "%s:%s:%d;", hex.EncodeToString(leg.AccountID[:]), leg.Direction, leg.AmountMinor)
+		h.Write([]byte(fmt.Sprintf("%s:%s:%d;", hex.EncodeToString(leg.AccountID[:]), leg.Direction, leg.AmountMinor)))
 	}
 	return h.Sum(nil)
 }
@@ -781,7 +781,7 @@ func computeCanonicalDigest(cmd PostPositionCommand) []byte {
 
 ## 6. Sub-Ledger Liquidity Rebalancing & Multi-Bucket Sweep Protocol
 
-> **BLUF:** Partitioning a hot account into $N=16$ virtual buckets introduces one operational edge case: **skewed bucket depletion**. What happens when a hot account holds $\$160,000$ in total balance ($\$10,000$ per bucket across 16 buckets), and a treasury payout requests a single $\$45,000$ debit? No single bucket holds $\$45,000$, even though the account as a whole is solvent! Production cores resolve this via a two-tier mechanism: **Synchronous Multi-Bucket Gather Sweeps** for large outflows and **Asynchronous Low-Watermark Liquidity Rebalancing**.
+> **Key takeaway:** Partitioning a hot account into $N=16$ virtual buckets introduces one operational edge case: **skewed bucket depletion**. What happens when a hot account holds $\$160,000$ in total balance ($\$10,000$ per bucket across 16 buckets), and a treasury payout requests a single $\$45,000$ debit? No single bucket holds $\$45,000$, even though the account as a whole is solvent! Production cores resolve this via a two-tier mechanism: **Synchronous Multi-Bucket Gather Sweeps** for large outflows and **Asynchronous Low-Watermark Liquidity Rebalancing**.
 
 ```mermaid
 sequenceDiagram
@@ -819,7 +819,7 @@ To keep the $O(1)$ single-bucket fast path hit rate above **99.4%**, a lightweig
 
 ## 7. Distributed Clearing Sagas: Two-Step Hold/Capture & T+0 Reconciliation
 
-> **BLUF:** Never hold a database row lock across an external network call (such as NAPAS 24/7, FedNow, VisaNet, or an external fraud API). Interbank and cross-service transfers must use a **Two-Phase Reservation Ledger Pattern (Hold $\to$ Capture / Release)** where each step is a short-lived ($< 10\text{ ms}$) local ACID transaction in Position Keeping.
+> **Key takeaway:** Never hold a database row lock across an external network call (such as NAPAS 24/7, FedNow, VisaNet, or an external fraud API). Interbank and cross-service transfers must use a **Two-Phase Reservation Ledger Pattern (Hold $\to$ Capture / Release)** where each step is a short-lived ($< 10\text{ ms}$) local ACID transaction in Position Keeping.
 
 ```mermaid
 stateDiagram-v2
@@ -851,7 +851,7 @@ As detailed in our [Distributed Saga Orchestration guide](/posts/dapr-workflow-s
 
 ## 8. Production Post-Mortems & November 2026 Composable Banking Radar Matrix
 
-> **BLUF:** The architectural laws in this briefing were forged in real production incidents. Below are three post-mortems from high-scale Southeast Asian and global banking deployments, followed by our official November 2026 Technology Radar ring assignments.
+> **Key takeaway:** The architectural laws in this briefing were forged in real production incidents. Below are three post-mortems from high-scale Southeast Asian and global banking deployments, followed by our official November 2026 Technology Radar ring assignments.
 
 ### Production Post-Mortem 1: The Lunar New Year Flash-Sale Lock Convoy Collapse
 - **Incident Context:** A Southeast Asian digital bank launched a Lunar New Year cashback campaign where every QR payment credited a $1\%$ fee rebate from a single central `PROMO_EXPENSE_GL` account. Traffic spiked to $6,400\text{ TPS}$.

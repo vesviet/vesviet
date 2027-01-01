@@ -321,8 +321,12 @@ func PostBalancedTransfer(ctx context.Context, db *sql.DB, idempKey, currency st
 		var bucket uint8
 		if leg.ShardCount > 1 {
 			h := fnv.New64a()
-			_, _ = h.Write([]byte(idempKey))
-			_, _ = h.Write(leg.AccountID[:])
+			if _, err := h.Write([]byte(idempKey)); err != nil {
+				return uuid.Nil, fmt.Errorf("failed to hash idempotency key: %w", err)
+			}
+			if _, err := h.Write(leg.AccountID[:]); err != nil {
+				return uuid.Nil, fmt.Errorf("failed to hash account ID: %w", err)
+			}
 			bucket = uint8(h.Sum64() % uint64(leg.ShardCount))
 		}
 		targets[i] = bucketTarget{AccountID: leg.AccountID, BucketID: bucket, Direction: leg.Direction, Amount: leg.Amount}

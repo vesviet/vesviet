@@ -40,7 +40,7 @@ justification: "Benchmarked on dual AMD EPYC 9654 nodes under 100K RPS; reduces 
 
 ## 1. Architectural Roots: The Structural Collapse of Userspace Envoy Sidecars
 
-> **BLUF:** Traditional Envoy sidecars introduce an unacceptable 15ms–35ms IPC latency tax and 64MB RAM overhead per container by forcing dual TCP stack traversals through iptables. Cilium 1.17 eliminates this tax by utilizing in-kernel eBPF sockops and sk_msg socket splicing, collapsing local container communication directly within the Linux socket layer.
+> **Key takeaway:** Traditional Envoy sidecars introduce an unacceptable 15ms–35ms IPC latency tax and 64MB RAM overhead per container by forcing dual TCP stack traversals through iptables. Cilium 1.17 eliminates this tax by utilizing in-kernel eBPF sockops and sk_msg socket splicing, collapsing local container communication directly within the Linux socket layer.
 
 In enterprise cloud-native systems serving high-frequency autonomous AI agent swarms, communication topologies are characterized by extreme bursts of micro-requests, distributed tool invocations, and low-latency inference streaming. Throughout the first era of Kubernetes service meshes (Istio classic, Linkerd sidecar models, and Consul Connect), traffic management relied on injecting a dedicated Envoy proxy container alongside every application pod.
 
@@ -91,7 +91,7 @@ Cilium 1.17 bypasses the host TCP/IP stack entirely through kernel socket-level 
 
 ## 2. Threat Modeling: Autonomous AI Agent Swarms & Tool-Call Sandboxing
 
-> **BLUF:** Autonomous AI agents executing dynamic tool calls expose enterprise clusters to Indirect Prompt Injection and Remote Code Execution. Legacy userspace security tools suffer an unclosable 45ms–220ms asynchronous detection lag. Tetragon 1.4 eliminates this exposure by executing synchronous, in-kernel SIGKILL process termination in under 12 microseconds.
+> **Key takeaway:** Autonomous AI agents executing dynamic tool calls expose enterprise clusters to Indirect Prompt Injection and Remote Code Execution. Legacy userspace security tools suffer an unclosable 45ms–220ms asynchronous detection lag. Tetragon 1.4 eliminates this exposure by executing synchronous, in-kernel SIGKILL process termination in under 12 microseconds.
 
 As organizations transition from static prompt-response chat systems to multi-agent autonomous swarms (powered by frameworks such as LangGraph, CrewAI, AutoGen, and Anthropic's Model Context Protocol), agents are granted autonomous execution privileges. Agents are equipped with tools to read local filesystems, query SQL data warehouses, invoke external REST/gRPC endpoints, and execute arbitrary code in dynamic language interpreters (Python, Bash, Node.js).
 
@@ -147,7 +147,7 @@ Cilium Tetragon 1.4 shifts security enforcement from passive userspace alerting 
 
 ## 3. Production Implementation: Go 1.25+ eBPF Loader & Tetragon TracingPolicy
 
-> **BLUF:** Production-grade security requires compilable, version-pinned artifacts. We provide a complete Go 1.25+ user-space loader utilizing `cilium/ebpf` v0.17.3, a C eBPF kernel program reading process arguments via zero-copy ring buffers, and deployable Tetragon `TracingPolicy` and `CiliumNetworkPolicy` CRDs enforcing zero-trust sandboxes.
+> **Key takeaway:** Production-grade security requires compilable, version-pinned artifacts. We provide a complete Go 1.25+ user-space loader utilizing `cilium/ebpf` v0.17.3, a C eBPF kernel program reading process arguments via zero-copy ring buffers, and deployable Tetragon `TracingPolicy` and `CiliumNetworkPolicy` CRDs enforcing zero-trust sandboxes.
 
 The following implementation represents a complete, production-ready eBPF monitoring and enforcement subsystem designed to protect Kubernetes worker nodes running autonomous AI agents.
 
@@ -511,7 +511,7 @@ spec:
 
 ## 4. Quantitative Benchmarks & Hardware Testbed Profile
 
-> **BLUF:** Benchmarks executed on bare-metal dual AMD EPYC 9654 servers under 100K RPS reveal that Cilium 1.17 reduces P99 latency from 14.60ms to 1.12ms (-92.3%) and slashes CPU utilization from 38.4 to 4.2 cores (-89.1%). Tetragon delivers in-kernel process termination in 8.6µs–11.4µs with 0.0002% event drops under extreme tool-spawning storms.
+> **Key takeaway:** Benchmarks executed on bare-metal dual AMD EPYC 9654 servers under 100K RPS reveal that Cilium 1.17 reduces P99 latency from 14.60ms to 1.12ms (-92.3%) and slashes CPU utilization from 38.4 to 4.2 cores (-89.1%). Tetragon delivers in-kernel process termination in 8.6µs–11.4µs with 0.0002% event drops under extreme tool-spawning storms.
 
 To validate performance claims, empirical benchmarks were executed across a high-density bare-metal Kubernetes testbed under sustained production load profiles.
 
@@ -555,7 +555,7 @@ Security profiling evaluated process interception latency, enforcement delay, an
 
 ## 5. Production Failure Post-Mortems: Real-World eBPF Edge Cases
 
-> **BLUF:** Operating eBPF at enterprise scale exposes operational failure modes including conntrack hash map exhaustion, verifier rejection loops during kernel minor updates, and the Linux kernel's hard 33-tail-call depth limit. We document real-world autopsies and deterministic mitigation runbooks.
+> **Key takeaway:** Operating eBPF at enterprise scale exposes operational failure modes including conntrack hash map exhaustion, verifier rejection loops during kernel minor updates, and the Linux kernel's hard 33-tail-call depth limit. We document real-world autopsies and deterministic mitigation runbooks.
 
 While eBPF provides unparalleled performance and security capabilities, running high-concurrency kernels introduces unique failure modes that do not exist in userspace architectures.
 
@@ -590,7 +590,7 @@ While eBPF provides unparalleled performance and security capabilities, running 
 
 ## 6. Multi-Variable Trade-off Comparison & Rejected Alternatives
 
-> **BLUF:** Choosing an infrastructure security and service mesh architecture requires balancing latency, memory, kernel dependencies, security enforcement boundaries, and GitOps ergonomics. In-kernel eBPF represents the gold standard for high-frequency internal meshes, while gVisor provides complementary protection for untrusted code execution.
+> **Key takeaway:** Choosing an infrastructure security and service mesh architecture requires balancing latency, memory, kernel dependencies, security enforcement boundaries, and GitOps ergonomics. In-kernel eBPF represents the gold standard for high-frequency internal meshes, while gVisor provides complementary protection for untrusted code execution.
 
 Platform engineering teams must navigate competing paradigms across service mesh architectures and runtime security engines. The decision matrix below compares the four dominant production technologies.
 

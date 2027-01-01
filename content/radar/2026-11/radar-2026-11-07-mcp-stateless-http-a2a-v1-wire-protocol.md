@@ -40,7 +40,7 @@ justification: "Verified across a 39-role, 183-skill enterprise swarm handling 1
 
 ## 1. The Late-2026 Agent Infrastructure Crisis: Sticky Sessions, Wire Fragmentation, and Prompt Bloat
 
-> **BLUF:** The first generation of agentic infrastructure (2024–early 2026) succeeded in proving that LLMs could invoke tools and delegate tasks, but failed basic distributed systems engineering laws. Three structural bottlenecks—stateful MCP transport affinity, fragmented local A2A bindings, and monolithic skill catalog pre-loading—now cause cascading outages, $10\times$ token waste, and severe remote code execution vulnerabilities at enterprise scale.
+> **Key takeaway:** The first generation of agentic infrastructure (2024–early 2026) succeeded in proving that LLMs could invoke tools and delegate tasks, but failed basic distributed systems engineering laws. Three structural bottlenecks—stateful MCP transport affinity, fragmented local A2A bindings, and monolithic skill catalog pre-loading—now cause cascading outages, $10\times$ token waste, and severe remote code execution vulnerabilities at enterprise scale.
 
 As organizations scale from single-agent prototypes to 30+ role autonomous engineering swarms (see our [Go Microservices Architecture](/posts/go-microservices/) and [Reading Map](/reading-map/) for foundational distributed patterns), three failure modes dominate production incident post-mortems:
 
@@ -69,7 +69,7 @@ To resolve these three crises simultaneously, late-2026 production architectures
 
 ## 2. MCP Revision 2026-07-28: Stateless HTTP Transport, Per-Request `_meta`, and MRTR (SEP-2322)
 
-> **BLUF:** Abolish `Mcp-Session-Id` and in-memory server connection maps. Under MCP Revision 2026-07-28, every JSON-RPC 2.0 tool invocation is a self-contained HTTP request carrying its own tracing, authentication, and externalized state handles inside `params._meta`, routed dynamically across microservice backends via Multi-Route Tool Routing (`Mcp-Tool-Route`, SEP-2322).
+> **Key takeaway:** Abolish `Mcp-Session-Id` and in-memory server connection maps. Under MCP Revision 2026-07-28, every JSON-RPC 2.0 tool invocation is a self-contained HTTP request carrying its own tracing, authentication, and externalized state handles inside `params._meta`, routed dynamically across microservice backends via Multi-Route Tool Routing (`Mcp-Tool-Route`, SEP-2322).
 
 ### 2.1 Abolishing `Mcp-Session-Id` & Connection Handshakes
 
@@ -442,7 +442,7 @@ func (r *StatelessRouter) ServeStatelessRPC(w http.ResponseWriter, req *http.Req
 
 ## 3. AAIF A2A v1.0.1 Dual-Stack Wire Protocol & Monotonic State Machine
 
-> **BLUF:** Enterprise agent swarms must speak canonical AAIF A2A v1.0.1 on the wire (`message/send`, `message/stream`, `TaskStatusUpdateEvent`, `TaskArtifactUpdateEvent`, and uppercase `TASK_STATE_*` enums) while preserving 100% backward compatibility with local IDE adapter bindings (`agent.invoke`, `agent.stream`, lowercase states) via a deterministic Dual-Stack Wire Transformer.
+> **Key takeaway:** Enterprise agent swarms must speak canonical AAIF A2A v1.0.1 on the wire (`message/send`, `message/stream`, `TaskStatusUpdateEvent`, `TaskArtifactUpdateEvent`, and uppercase `TASK_STATE_*` enums) while preserving 100% backward compatibility with local IDE adapter bindings (`agent.invoke`, `agent.stream`, lowercase states) via a deterministic Dual-Stack Wire Transformer.
 
 ### 3.1 Dual-Stack Wire Translation Matrix
 
@@ -724,7 +724,7 @@ func (s *SSEWireStreamer) EmitArtifact(artifactID, schemaRef string, parts []Art
 
 ## 4. Two-Tier JIT Skill Discovery (`agentskills.io` 0.2.0) & 6-Layer Prefix Caching
 
-> **BLUF:** Never pre-load full `SKILL.md` bodies at agent startup. By partitioning skill discovery into a passive Tier 1 RFC 8615 manifest (`/.well-known/agent-skills/index.json` at $\approx 40$ tokens/skill) and an active Tier 2 Just-In-Time (JIT) loader with hybrid BM25 + dense ranking and SHA-256 integrity checks, startup context bloat drops by **97.3%** (from 274,500 tokens to 7,320 tokens) while Radix KV-cache hit rates climb to **89.4%**.
+> **Key takeaway:** Never pre-load full `SKILL.md` bodies at agent startup. By partitioning skill discovery into a passive Tier 1 RFC 8615 manifest (`/.well-known/agent-skills/index.json` at $\approx 40$ tokens/skill) and an active Tier 2 Just-In-Time (JIT) loader with hybrid BM25 + dense ranking and SHA-256 integrity checks, startup context bloat drops by **97.3%** (from 274,500 tokens to 7,320 tokens) while Radix KV-cache hit rates climb to **89.4%**.
 
 ### 4.1 Progressive Disclosure Architecture (`agentskills.io` 0.2.0)
 
@@ -974,7 +974,7 @@ class SecurityError(RuntimeError):
 
 ## 5. OWASP AST01–AST10 Static Preflight Gate, The Lethal Trifecta ($\mathcal{T}_{\text{lethal}}$), and OCSF 99001 Telemetry
 
-> **BLUF:** Dynamic skill loading and third-party MCP servers turn agent toolboxes into a high-velocity software supply chain attack surface. Production swarms enforce zero-execution Static AST Security Vetting (`OWASP AST01–AST10`), mathematically block the **Lethal Trifecta** ($\mathcal{T}_{\text{lethal}}$), bind every policy check to a SPIFFE Non-Human Identity (NHI) SVID token, and emit structured **OCSF 99001** audit logs.
+> **Key takeaway:** Dynamic skill loading and third-party MCP servers turn agent toolboxes into a high-velocity software supply chain attack surface. Production swarms enforce zero-execution Static AST Security Vetting (`OWASP AST01–AST10`), mathematically block the **Lethal Trifecta** ($\mathcal{T}_{\text{lethal}}$), bind every policy check to a SPIFFE Non-Human Identity (NHI) SVID token, and emit structured **OCSF 99001** audit logs.
 
 ### 5.1 Mathematical Formulation of the Lethal Trifecta ($\mathcal{T}_{\text{lethal}}$)
 
@@ -1229,7 +1229,7 @@ def emit_ocsf_99001_audit_event(
 
 ## 6. Empirical Production Benchmarks (39-Role Swarm, 183 Skills, 120K Daily Tasks)
 
-> **BLUF:** Replacing stateful MCP SSE sessions, legacy A2A local bindings, and monolithic skill loading with the late-2026 SOTA protocol stack cuts startup context tokens by **97.3%**, lowers P99 Time-to-First-Token (TTFT) by **88.6%** (from 4,210ms to 480ms), and eliminates 100% of pod-rescheduling tool drops.
+> **Key takeaway:** Replacing stateful MCP SSE sessions, legacy A2A local bindings, and monolithic skill loading with the late-2026 SOTA protocol stack cuts startup context tokens by **97.3%**, lowers P99 Time-to-First-Token (TTFT) by **88.6%** (from 4,210ms to 480ms), and eliminates 100% of pod-rescheduling tool drops.
 
 We benchmarked the upgraded v5.8.0 / v6.0.0 architecture across a production cluster (Dual AMD EPYC 9654, 768GB DDR5, 8x NVIDIA H100 SXM5 running vLLM v1 with Radix Attention, Envoy 1.32 MRTR Gateway, Go 1.25.2, and Python 3.13.1) executing 120,000 daily multi-agent engineering tasks across 39 roles and 183 skills:
 
@@ -1247,7 +1247,7 @@ We benchmarked the upgraded v5.8.0 / v6.0.0 architecture across a production clu
 
 ## 7. Production Post-Mortems & The November 2026 Radar Matrix
 
-> **BLUF:** Three production incidents from Q3–Q4 2026—a Kubernetes rolling-update storm that dropped 1,900 active MCP tool calls, an out-of-order A2A status regression that double-executed a database migration, and a third-party skill rug-pull attempt—directly shaped our November 2026 Adopt/Trial/Assess/Hold placement.
+> **Key takeaway:** Three production incidents from Q3–Q4 2026—a Kubernetes rolling-update storm that dropped 1,900 active MCP tool calls, an out-of-order A2A status regression that double-executed a database migration, and a third-party skill rug-pull attempt—directly shaped our November 2026 Adopt/Trial/Assess/Hold placement.
 
 ### 7.1 Production Incident Post-Mortems
 

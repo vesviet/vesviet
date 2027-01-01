@@ -40,7 +40,7 @@ justification: "Eliminates 4.82% mid-flight tool failures during Kubernetes roll
 
 ## 1. Architectural Context & Failure Modes of Stateful MCP 1.0
 
-> **BLUF:** Stateful MCP 1.0 binds multi-turn agent tool execution to in-memory session maps (`Mcp-Session-Id`) over long-lived SSE or WebSocket connections, causing severe pod memory skew, 4.82% connection drops during Kubernetes Horizontal Pod Autoscaler (HPA) events, and decentralized JWT verification drift.
+> **Key takeaway:** Stateful MCP 1.0 binds multi-turn agent tool execution to in-memory session maps (`Mcp-Session-Id`) over long-lived SSE or WebSocket connections, causing severe pod memory skew, 4.82% connection drops during Kubernetes Horizontal Pod Autoscaler (HPA) events, and decentralized JWT verification drift.
 
 Between early 2025 and mid-2026, the Model Context Protocol (MCP) emerged as the foundational abstraction layer enabling Large Language Models (LLMs) and autonomous AI coding and operations agents to invoke external tools, query data resources, and hydrate prompt templates. While the initial MCP 1.0 specification excelled in single-user desktop IDEs using local `stdio` pipes, deploying MCP 1.0 across multi-tenant enterprise Kubernetes clusters exposed systemic reliability and scaling bottlenecks.
 
@@ -75,7 +75,7 @@ flowchart TD
 
 ## 2. Technical Specification: MCP 2.0 (Stateless Core Revision 2026-07-28)
 
-> **BLUF:** The MCP 2.0 Core Revision (2026-07-28) abolishes server-side `Mcp-Session-Id` state maps in favor of self-contained HTTP POST JSON-RPC 2.0 envelopes (`params._meta`), Multi-Route Tool Routing headers (`Mcp-Tool-Route` per SEP-2322), passive `/.well-known/mcp/server-card.json` discovery, and cryptographically signed Externalized State Handles (`SEP-2567`).
+> **Key takeaway:** The MCP 2.0 Core Revision (2026-07-28) abolishes server-side `Mcp-Session-Id` state maps in favor of self-contained HTTP POST JSON-RPC 2.0 envelopes (`params._meta`), Multi-Route Tool Routing headers (`Mcp-Tool-Route` per SEP-2322), passive `/.well-known/mcp/server-card.json` discovery, and cryptographically signed Externalized State Handles (`SEP-2567`).
 
 To eliminate stateful session pinning, the MCP 2.0 specification re-engineers the transport and wire protocol around four strict architectural invariants:
 
@@ -135,7 +135,7 @@ sequenceDiagram
 
 ## 3. Production Implementation: Kubernetes Gateway API (`agentgateway`)
 
-> **BLUF:** Replacing legacy Ingress controllers with Kubernetes Gateway API v1.2+ (`Gateway`, `HTTPRoute`, `BackendTLSPolicy`, and `EnvoyExtensionPolicy`) enables declarative L7 routing by `Mcp-Tool-Route`, automated SPIFFE mTLS origination to backend pods, and per-tenant token-bucket rate limiting at the cluster edge.
+> **Key takeaway:** Replacing legacy Ingress controllers with Kubernetes Gateway API v1.2+ (`Gateway`, `HTTPRoute`, `BackendTLSPolicy`, and `EnvoyExtensionPolicy`) enables declarative L7 routing by `Mcp-Tool-Route`, automated SPIFFE mTLS origination to backend pods, and per-tenant token-bucket rate limiting at the cluster edge.
 
 To govern thousands of MCP tool invocations per second across a multi-tenant Kubernetes cluster, we deploy Cilium Gateway API / Envoy Gateway configured with the `agentgateway` L7 profile. Unlike standard Kubernetes `Ingress` objects, Gateway API splits infrastructure provisioning (`GatewayClass` and `Gateway` managed by Platform SRE) from application routing (`HTTPRoute` and `BackendTLSPolicy` managed by AI Engineering teams).
 
@@ -448,7 +448,9 @@ func (s *StatelessMCPServer) HandleToolCall(w http.ResponseWriter, r *http.Reque
 	if err == nil && cachedResp != "" {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("X-MCP-Idempotent-Replay", "true")
-		_, _ = w.Write([]byte(cachedResp))
+		if _, err := w.Write([]byte(cachedResp)); err != nil {
+			slog.Warn("failed to write cached MCP response", "error", err)
+		}
 		return
 	}
 
@@ -513,7 +515,9 @@ func (s *StatelessMCPServer) HandleToolCall(w http.ResponseWriter, r *http.Reque
 	_ = s.rdb.Set(ctx, idempKey, respBytes, s.idempTTL).Err()
 
 	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(respBytes)
+	if _, err := w.Write(respBytes); err != nil {
+		slog.Warn("failed to write MCP response", "error", err)
+	}
 }
 
 func writeJSONRPCError(w http.ResponseWriter, id string, code int, msg string) {
@@ -560,7 +564,7 @@ func main() {
 
 ## 4. Zero-Trust Workload Identity & Policy Lattice Governance
 
-> **BLUF:** Every autonomous agent swarm must authenticate with short-lived SPIFFE X.509 SVID certificates rotated every 60 minutes, while the Gateway API enforces a fail-closed `<domain>_<action>` policy lattice that blocks unauthorized tool invocations before packets reach backend compute pods.
+> **Key takeaway:** Every autonomous agent swarm must authenticate with short-lived SPIFFE X.509 SVID certificates rotated every 60 minutes, while the Gateway API enforces a fail-closed `<domain>_<action>` policy lattice that blocks unauthorized tool invocations before packets reach backend compute pods.
 
 In a multi-agent Kubernetes environment, static API keys or long-lived bearer tokens represent an unacceptable lateral-movement risk. If a coding agent ingesting untrusted repository files falls victim to an indirect prompt injection attack, it may attempt to invoke privileged infrastructure tools (`k8s_delete_namespace` or `sec_rotate_vault_key`).
 
@@ -576,7 +580,7 @@ To enforce defense-in-depth, the Stateless MCP 2.0 Gateway integrates **SPIFFE/S
 
 ## 5. Production Failure Post-Mortem: The 500-Agent Sticky-Session Collapse
 
-> **BLUF:** During a Q2 2026 automated security-patching campaign, 500 concurrent AI remediation agents pinned to 3 out of 40 MCP server pods behind an Ingress-NGINX sticky-cookie load balancer, causing cascading `OOMKilled` crashes and a 37-minute platform outage; migrating to Stateless MCP 2.0 over Envoy Gateway reduced P99 latency by 92.3% with zero pod drops.
+> **Key takeaway:** During a Q2 2026 automated security-patching campaign, 500 concurrent AI remediation agents pinned to 3 out of 40 MCP server pods behind an Ingress-NGINX sticky-cookie load balancer, causing cascading `OOMKilled` crashes and a 37-minute platform outage; migrating to Stateless MCP 2.0 over Envoy Gateway reduced P99 latency by 92.3% with zero pod drops.
 
 ### Incident Timeline & Root Cause Analysis
 In May 2026, an enterprise platform engineering team launched an autonomous vulnerability-remediation swarm comprising 500 worker agents tasked with scanning 1,200 microservice repositories, running AST checks, and opening pull requests via shared Git and CI/CD MCP servers.
@@ -590,7 +594,7 @@ In May 2026, an enterprise platform engineering team launched an autonomous vuln
 
 ## 6. Empirical Benchmarks: Stateful MCP 1.0 vs. Stateless MCP 2.0
 
-> **BLUF:** Benchmarks across a 30-node Kubernetes cluster (AWS `c7g.4xlarge`, Linux 6.8, Go 1.25, Envoy 1.32, Redis 7.4) under 50,000 tool calls/minute from 2,000 sub-agents demonstrate a 92.3% reduction in P99 latency (148ms down to 11.4ms) and a 9.1x increase in per-node throughput.
+> **Key takeaway:** Benchmarks across a 30-node Kubernetes cluster (AWS `c7g.4xlarge`, Linux 6.8, Go 1.25, Envoy 1.32, Redis 7.4) under 50,000 tool calls/minute from 2,000 sub-agents demonstrate a 92.3% reduction in P99 latency (148ms down to 11.4ms) and a 9.1x increase in per-node throughput.
 
 The empirical benchmark below compares three production deployment topologies under sustained load from 2,000 autonomous sub-agents generating 50,000 JSON-RPC `tools/call` invocations per minute:
 
@@ -608,7 +612,7 @@ The empirical benchmark below compares three production deployment topologies un
 
 ## 7. Enterprise Architectural Recommendations & Decision Matrix
 
-> **BLUF:** Adopt Stateless MCP 2.0 (`Revision 2026-07-28`) with Kubernetes Gateway API and Redis 7.4 state handles for all multi-agent Kubernetes workloads; restrict stateful stdio/SSE MCP 1.0 strictly to single-user local workstation IDEs.
+> **Key takeaway:** Adopt Stateless MCP 2.0 (`Revision 2026-07-28`) with Kubernetes Gateway API and Redis 7.4 state handles for all multi-agent Kubernetes workloads; restrict stateful stdio/SSE MCP 1.0 strictly to single-user local workstation IDEs.
 
 | Architectural Dimension | Local Workstation (`stdio`) | Legacy Stateful HTTP+SSE (`Mcp-Session-Id`) | Stateless MCP 2.0 + K8s Gateway API (`agentgateway`) |
 | :--- | :--- | :--- | :--- |

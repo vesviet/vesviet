@@ -220,7 +220,7 @@ To prevent runaway token loops from draining engineering budgets, gateways enfor
 
 ---
 
-## 📊 Observability Case Study: Production Impact
+## 6. Observability Case Study: Production Impact
 
 Performance metrics from an enterprise processing 1.2M daily agentic interactions:
 
@@ -233,35 +233,18 @@ Performance metrics from an enterprise processing 1.2M daily agentic interaction
 
 ---
 
-## ❓ Frequently Asked Questions (FAQ)
-
-{{< faq q="How do OpenTelemetry GenAI semantic conventions differ from standard HTTP traces?" >}}
-Standard HTTP traces record only generic network attributes (status codes, bytes transferred, URL path). GenAI semantic conventions standardize domain-specific attributes: model family, temperature, input/output token counts, finish reasons, and tool invocation parameters, enabling fine-grained cost accounting and accuracy correlation.
-{{< /faq >}}
-
-{{< faq q="How are automated cost circuit breakers implemented in production gateways?" >}}
-The gateway tracks cumulative token consumption within a distributed Redis sliding window tagged with the agent's unique trace ID. If an agent exceeds its allocated budget threshold (e.g., $5.00 or 150,000 tokens on a single task), the gateway immediately aborts the connection with an HTTP 429 and dispatches a Slack alert to the engineer.
-{{< /faq >}}
-
-{{< faq q="What is the difference between offline evals and online observability?" >}}
-Offline evals (e.g., using Ragas or DeepEval in CI/CD) run pre-commit against a curated golden benchmark dataset to prevent regressions before code reaches production. Online observability (e.g., Langfuse, Phoenix, OpenTelemetry) captures live user interactions, real-world token consumption, and production latency distributions.
-{{< /faq >}}
-
-
-
-## 5. Technical Implementation: Production OpenTelemetry GenAI Span Processor in Python
+## 7. Technical Implementation: Production OpenTelemetry GenAI Span Processor in Python
 
 Tracking autonomous agent workflows requires standardizing on the OpenTelemetry GenAI Semantic Conventions (v1.30+), capturing `gen_ai.system`, prompt token counts, completion token counts, latency, and estimated monetary cost per execution span.
 
-### 5.1 The Anti-Pattern: Unstructured Log Grepping
+### 7.1 The Anti-Pattern: Unstructured Log Grepping
 Attempting to parse token usage from raw console logs makes real-time alerting impossible, blinds management to runaway recursive agent loops, and fails to associate costs with specific Jira tickets or pull requests.
 
-### 5.2 Production Implementation: Custom OpenTelemetry GenAI Span Processor
+### 7.2 Production Implementation: Custom OpenTelemetry GenAI Span Processor
 Below is a runnable Python span processor that enriches distributed traces with GenAI semantic attributes and exports them to an internal observability backend:
 
 ```python
 import time
-from typing import Dict, Any, Optional
 from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
@@ -296,14 +279,14 @@ class GenAIObservabilitySpan:
             return span.get_span_context().trace_id
 ```
 
-### 5.3 Mathematical Formulation of Real-Time Token Velocity
+### 7.3 Mathematical Formulation of Real-Time Token Velocity
 The token velocity $\mathcal{V}(t)$ over a rolling sliding window $W$ is calculated as:
 $$\mathcal{V}(t) = \frac{1}{W} \int_{t-W}^{t} \left( \kappa_{\text{in}} \cdot \mathcal{T}_{\text{in}}(\tau) + \kappa_{\text{out}} \cdot \mathcal{T}_{\text{out}}(\tau) \right) d\tau$$
 Where $\kappa_{\text{in}}$ and $\kappa_{\text{out}}$ represent token weighting multipliers. If $\mathcal{V}(t) > \mathcal{V}_{\text{ceiling}}$, the gateway triggers immediate circuit breaking.
 
 ---
 
-## 6. Operational Performance & Observability SLA Matrix
+## 8. Operational Performance & Observability SLA Matrix
 
 A production GenAI observability platform must enforce strict alerting thresholds:
 
@@ -316,19 +299,19 @@ A production GenAI observability platform must enforce strict alerting threshold
 
 ---
 
-## 7. Deep-Dive Case Study: Catching a Recursive Multi-Agent Cost Runaway
+## 9. Deep-Dive Case Study: Catching a Recursive Multi-Agent Cost Runaway
 
 In April 2026, an experimental code generation agent entered an infinite evaluation loop inside an internal CI environment after encountering an ambiguous compiler error.
 
-### 7.1 Automated Detection
+### 9.1 Automated Detection
 Within 90 seconds, the Prometheus token velocity alert fired as the agent consumed over 420,000 tokens across 35 iterations. The OpenTelemetry collector flagged the anomaly, and Alertmanager automatically terminated the agent container, limiting total financial exposure to \$6.80 instead of thousands of dollars.
 
-### 7.2 Postmortem Remediation
+### 9.2 Postmortem Remediation
 The organization enforced hard execution timeouts of 5 minutes and mandatory recursion depth limits ($D_{\text{max}} = 5$) on all automated agent runners.
 
 ---
 
-## 8. High-Performance Token Metrics Exporter in Go 1.25
+## 10. High-Performance Token Metrics Exporter in Go 1.25
 
 To stream token consumption telemetry directly into Prometheus without garbage collection overhead, platform teams utilize in-memory metrics aggregators written in Go:
 
@@ -372,23 +355,87 @@ func (c *TokenMetricsCollector) RecordUsage(ctx context.Context, podID, model st
 }
 ```
 
+### 10.1 Atomic Sliding-Window Cost Circuit Breaker (Redis Lua + Go 1.25)
+
+In multi-replica AI gateways, local in-memory spend counters allow runaway agents to exceed budgets by a factor of `replica_count` before asynchronous sync completes. Enforcing the task-level budget atomically inside Redis via Lua guarantees strict single-writer semantics across the entire gateway fleet:
+
+```lua
+-- KEYS[1]: budget:task:<trace_id>
+-- ARGV[1]: incremental_cost_micros (1 USD = 1_000_000 micros)
+-- ARGV[2]: max_budget_micros
+-- ARGV[3]: ttl_seconds
+local current = tonumber(redis.call("GET", KEYS[1]) or "0")
+local delta = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+
+if current + delta > limit then
+    return {0, current}
+end
+
+local updated = redis.call("INCRBY", KEYS[1], delta)
+if current == 0 then
+    redis.call("EXPIRE", KEYS[1], tonumber(ARGV[3]))
+end
+return {1, updated}
+```
+
+Storing currency strictly as integer micro-dollars (`int64`) eliminates IEEE-754 floating-point drift during high-frequency token accounting. Any gateway pod receiving `{0, current}` immediately aborts the upstream model call with HTTP `429 Too Many Requests`, emits a `gen_ai.budget_tripped` OpenTelemetry event, and attaches the full `trace_id` to the PagerDuty payload so engineers can inspect the exact tool-call loop.
+
+### 10.2 Prometheus Alerting Rules for Token Velocity & Model Drift
+
+```yaml
+groups:
+  - name: genai-observability-alerts
+    interval: 30s
+    rules:
+      - alert: AgentTokenVelocityRunaway
+        expr: sum by (pod_id, model_name) (rate(genai_tokens_consumed_total[2m])) * 60 > 120000
+        for: 1m
+        labels:
+          severity: critical
+          team: ai-platform
+        annotations:
+          summary: "Runaway token velocity detected on {{ $labels.pod_id }}"
+          description: "Model {{ $labels.model_name }} exceeded 120k tokens/min for over 60s."
+
+      - alert: GenAIOutputEmptyRateHigh
+        expr: sum(rate(genai_completion_errors_total{reason="zero_tokens"}[5m])) / clamp_min(sum(rate(genai_requests_total[5m])), 1) > 0.02
+        for: 3m
+        labels:
+          severity: warning
+          team: ai-platform
+        annotations:
+          summary: "Elevated zero-token completion ratio (>2%)"
+          description: "Inspect upstream provider status and fallback chain health."
+```
+
 ---
 
-## 9. Comprehensive Enterprise Observability Roadmap
+## 11. Comprehensive Enterprise Observability Roadmap
 
 Establishing end-to-end GenAI observability follows three structured stages:
 1. **Stage 1 (Days 1–30)**: Deploy the OpenTelemetry Collector and instrument the LiteLLM gateway with GenAI v1.30 semantic conventions.
 2. **Stage 2 (Days 31–60)**: Configure Prometheus alerting rules for token velocity anomalies and latency degradation.
 3. **Stage 3 (Days 61–90)**: Deploy Langfuse for deep semantic trace exploration and integrate automated Ragas quality evaluations into CI pipelines.
 
-### 9.1 Summary and Architectural Recommendations
+### 11.1 Summary and Architectural Recommendations
 Observability transforms AI engineering from an opaque black box into an accountable, predictable discipline. By capturing fine-grained spans, tracking token velocity, and establishing automated circuit breakers, modern technology enterprises protect their cloud budgets while accelerating engineering innovation across distributed platforms worldwide.
-
-
 
 ---
 
 ## Frequently Asked Questions (FAQ)
+
+{{< faq q="How do OpenTelemetry GenAI semantic conventions differ from standard HTTP traces?" >}}
+Standard HTTP traces record only generic network attributes (status codes, bytes transferred, URL path). GenAI semantic conventions standardize domain-specific attributes: model family, temperature, input/output token counts, finish reasons, and tool invocation parameters, enabling fine-grained cost accounting and accuracy correlation.
+{{< /faq >}}
+
+{{< faq q="How are automated cost circuit breakers implemented in production gateways?" >}}
+The gateway tracks cumulative token consumption within a distributed Redis sliding window tagged with the agent's unique trace ID. If an agent exceeds its allocated budget threshold (e.g., $5.00 or 150,000 tokens on a single task), the gateway immediately aborts the connection with an HTTP 429 and dispatches a Slack alert to the engineer.
+{{< /faq >}}
+
+{{< faq q="What is the difference between offline evals and online observability?" >}}
+Offline evals (e.g., using Ragas or DeepEval in CI/CD) run pre-commit against a curated golden benchmark dataset to prevent regressions before code reaches production. Online observability (e.g., Langfuse, Phoenix, OpenTelemetry) captures live user interactions, real-world token consumption, and production latency distributions.
+{{< /faq >}}
 
 {{< faq "What are OpenTelemetry GenAI Semantic Conventions (v1.30+)?" >}}
 They define standard span attributes (gen_ai.system, gen_ai.request.model, gen_ai.usage.input_tokens) to ensure unified telemetry across diverse LLM providers and agent frameworks.
@@ -406,143 +453,4 @@ OTel captures latency, errors, and token costs for every request. Semantic evalu
 By passing business metadata (Jira key, developer team, repository) as OpenTelemetry span attributes, allowing FinOps dashboards to aggregate token spend by product initiative.
 {{< /faq >}}
 
-
-
 For deeper architectural patterns on resilient microservice decomposition and high-throughput systems, consult our reference guide on [Go Microservices High Concurrency Architecture](/posts/go-microservices/), review the foundational [Reading Map](/reading-map/), or engage our [Enterprise Consulting Team](/hire/).
-
-
-
-## 5. Technical Implementation: Production OpenTelemetry GenAI Span Processor in Python
-
-Tracking autonomous agent workflows requires standardizing on the OpenTelemetry GenAI Semantic Conventions (v1.30+), capturing `gen_ai.system`, prompt token counts, completion token counts, latency, and estimated monetary cost per execution span.
-
-### 5.1 The Anti-Pattern: Unstructured Log Grepping
-Attempting to parse token usage from raw console logs makes real-time alerting impossible, blinds management to runaway recursive agent loops, and fails to associate costs with specific Jira tickets or pull requests.
-
-### 5.2 Production Implementation: Custom OpenTelemetry GenAI Span Processor
-Below is a runnable Python span processor that enriches distributed traces with GenAI semantic attributes and exports them to an internal observability backend:
-
-```python
-import time
-from typing import Dict, Any, Optional
-from opentelemetry import trace
-from opentelemetry.trace import Status, StatusCode
-
-tracer = trace.get_tracer("enterprise.genai.tracer", "1.30.0")
-
-class GenAIObservabilitySpan:
-    def __init__(self, system_name: str, model_id: str):
-        self.system_name = system_name
-        self.model_id = model_id
-
-    def trace_completion(self, prompt: str, completion: str, prompt_tokens: int, completion_tokens: int, estimated_cost: float) -> str:
-        with tracer.start_as_current_span("gen_ai.completion") as span:
-            start_time = time.time()
-
-            # Enforce standardized OpenTelemetry GenAI v1.30 attributes
-            span.set_attribute("gen_ai.system", self.system_name)
-            span.set_attribute("gen_ai.request.model", self.model_id)
-            span.set_attribute("gen_ai.usage.input_tokens", prompt_tokens)
-            span.set_attribute("gen_ai.usage.output_tokens", completion_tokens)
-            span.set_attribute("gen_ai.usage.total_tokens", prompt_tokens + completion_tokens)
-            span.set_attribute("gen_ai.usage.cost_usd", estimated_cost)
-
-            # Record operational execution duration
-            duration_ms = (time.time() - start_time) * 1000.0
-            span.set_attribute("gen_ai.latency_ms", duration_ms)
-
-            if completion_tokens == 0:
-                span.set_status(Status(StatusCode.ERROR, "Zero completion tokens generated"))
-            else:
-                span.set_status(Status(StatusCode.OK))
-
-            return span.get_span_context().trace_id
-```
-
-### 5.3 Mathematical Formulation of Real-Time Token Velocity
-The token velocity $\mathcal{V}(t)$ over a rolling sliding window $W$ is calculated as:
-$$\mathcal{V}(t) = \frac{1}{W} \int_{t-W}^{t} \left( \kappa_{\text{in}} \cdot \mathcal{T}_{\text{in}}(\tau) + \kappa_{\text{out}} \cdot \mathcal{T}_{\text{out}}(\tau) \right) d\tau$$
-Where $\kappa_{\text{in}}$ and $\kappa_{\text{out}}$ represent token weighting multipliers. If $\mathcal{V}(t) > \mathcal{V}_{\text{ceiling}}$, the gateway triggers immediate circuit breaking.
-
----
-
-## 6. Operational Performance & Observability SLA Matrix
-
-A production GenAI observability platform must enforce strict alerting thresholds:
-
-| Observability Metric | Production Target | Warning Threshold | Escalation Trigger | Automated Remediation Runbook |
-|---|---|---|---|---|
-| **Span Ingestion Latency** | $\le 12.0\text{ ms}$ | $> 35.0\text{ ms}$ | $> 75.0\text{ ms}$ | Scale OTel collector worker replicas |
-| **Token Velocity Burst** | $\le 50\text{k tokens/min}$ | $> 120\text{k tokens/min}$ | $> 250\text{k tokens/min}$ | Throttle developer session token quotas |
-| **P99 Inference Latency** | $\le 1.8\text{ seconds}$ | $> 3.5\text{ seconds}$ | $> 6.0\text{ seconds}$ | Failover to secondary cloud frontier API |
-| **Hallucination Detection Rate** | $\ge 98.4\%$ | $< 92.0\%$ | $< 85.0\%$ | Trigger offline Ragas evaluation re-run |
-
----
-
-## 7. Deep-Dive Case Study: Catching a Recursive Multi-Agent Cost Runaway
-
-In April 2026, an experimental code generation agent entered an infinite evaluation loop inside an internal CI environment after encountering an ambiguous compiler error.
-
-### 7.1 Automated Detection
-Within 90 seconds, the Prometheus token velocity alert fired as the agent consumed over 420,000 tokens across 35 iterations. The OpenTelemetry collector flagged the anomaly, and Alertmanager automatically terminated the agent container, limiting total financial exposure to \$6.80 instead of thousands of dollars.
-
-### 7.2 Postmortem Remediation
-The organization enforced hard execution timeouts of 5 minutes and mandatory recursion depth limits ($D_{\text{max}} = 5$) on all automated agent runners.
-
----
-
-## 8. High-Performance Token Metrics Exporter in Go 1.25
-
-To stream token consumption telemetry directly into Prometheus without garbage collection overhead, platform teams utilize in-memory metrics aggregators written in Go:
-
-```go
-package metrics
-
-import (
-	"context"
-	"sync"
-	"time"
-)
-
-type TokenMetricRecord struct {
-	PodID       string
-	ModelName   string
-	TokensSpent int64
-	CostUSD     float64
-	Timestamp   time.Time
-}
-
-type TokenMetricsCollector struct {
-	records []TokenMetricRecord
-	mu      sync.Mutex
-}
-
-func NewTokenMetricsCollector() *TokenMetricsCollector {
-	return &TokenMetricsCollector{records: make([]TokenMetricRecord, 0, 1000)}
-}
-
-func (c *TokenMetricsCollector) RecordUsage(ctx context.Context, podID, model string, tokens int64, cost float64) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	c.records = append(c.records, TokenMetricRecord{
-		PodID:       podID,
-		ModelName:   model,
-		TokensSpent: tokens,
-		CostUSD:     cost,
-		Timestamp:   time.Now(),
-	})
-}
-```
-
----
-
-## 9. Comprehensive Enterprise Observability Roadmap
-
-Establishing end-to-end GenAI observability follows three structured stages:
-1. **Stage 1 (Days 1–30)**: Deploy the OpenTelemetry Collector and instrument the LiteLLM gateway with GenAI v1.30 semantic conventions.
-2. **Stage 2 (Days 31–60)**: Configure Prometheus alerting rules for token velocity anomalies and latency degradation.
-3. **Stage 3 (Days 61–90)**: Deploy Langfuse for deep semantic trace exploration and integrate automated Ragas quality evaluations into CI pipelines.
-
-### 9.1 Summary and Architectural Recommendations
-Observability transforms AI engineering from an opaque black box into an accountable, predictable discipline. By capturing fine-grained spans, tracking token velocity, and establishing automated circuit breakers, modern technology enterprises protect their cloud budgets while accelerating engineering innovation across distributed platforms worldwide.

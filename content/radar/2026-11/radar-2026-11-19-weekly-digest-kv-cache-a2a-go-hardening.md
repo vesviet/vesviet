@@ -80,7 +80,7 @@ flowchart TD
 
 ## 2. Theme 1 — PostgreSQL 19 GA Week: The Scheduled Date, the Security Drop, and the EOL Cliff
 
-> **BLUF:** November 19 is the **scheduled** GA date for PostgreSQL 19 per the official RC2 announcement, but the urgent item already shipped on November 12: 18.7/17.12/16.16/15.20/14.25 fixed **52 security vulnerabilities** and over 140 bugs, PostgreSQL 14 reached end-of-life with 14.25 as its final release, and several fixes require post-update reindexes or a fresh full backup. GA day is an evaluation day, not a production-upgrade day.
+> **Key takeaway:** November 19 is the **scheduled** GA date for PostgreSQL 19 per the official RC2 announcement, but the urgent item already shipped on November 12: 18.7/17.12/16.16/15.20/14.25 fixed **52 security vulnerabilities** and over 140 bugs, PostgreSQL 14 reached end-of-life with 14.25 as its final release, and several fixes require post-update reindexes or a fresh full backup. GA day is an evaluation day, not a production-upgrade day.
 
 The [November 12 announcement](https://www.postgresql.org/about/news/postgresql-187-1712-1616-1520-1425-and-19-rc-2-released-3442) is the week's most consequential document for data-platform teams:
 
@@ -97,7 +97,7 @@ The [RC1 announcement](https://www.postgresql.org/about/news/postgresql-19-rc-1-
 
 ## 3. Theme 2 — KV-Cache Hardening: The Checklist the Incidents Already Wrote
 
-> **BLUF:** Two incidents now have complete published fixes, and together they define the multi-tenant inference hardening checklist. Cloudflare's post-mortem shows a config/pool mismatch (1,048,576-token context over a 681,280-token prefill KV pool) triggered an SGLang bug that let decode attend over stale pages — 155 affected responses, all prompts longer than 681,280 tokens. vLLM ≤ 0.29.0's Mooncake connector leaks GPU KV-cache blocks via transfer-id collision (CVE-2026-94627, CVSS 8.7). The fix floors are SGLang v0.5.22 and vLLM v0.32.0 — plus verification flags, not just versions.
+> **Key takeaway:** Two incidents now have complete published fixes, and together they define the multi-tenant inference hardening checklist. Cloudflare's post-mortem shows a config/pool mismatch (1,048,576-token context over a 681,280-token prefill KV pool) triggered an SGLang bug that let decode attend over stale pages — 155 affected responses, all prompts longer than 681,280 tokens. vLLM ≤ 0.29.0's Mooncake connector leaks GPU KV-cache blocks via transfer-id collision (CVE-2026-94627, CVSS 8.7). The fix floors are SGLang v0.5.22 and vLLM v0.32.0 — plus verification flags, not just versions.
 
 ### 3.1 The Cloudflare Post-Mortem, In Numbers
 
@@ -152,7 +152,7 @@ govulncheck -mode=binary ./bin/inference-gateway   # Go control plane
 
 ## 4. Theme 3 — Agent Protocols: AAIF at 10 Projects, MCP Stateless Core, Nairobi Next
 
-> **BLUF:** No new spec revision landed in the Nov 13-15 window — and that stability is itself the news. The Agentic AI Foundation now hosts **10 projects** after the October 22 addition of Agent Skills (Anthropic), Open Responses (OpenAI), OpenEnv (Hugging Face) and OpenSandbox (Alibaba); A2A remains stable at **v1.0.0** with **150+ organizations**; MCP's latest revision remains **2026-07-28** (stateless core). The next calendar anchor is the **MCP Dev Summit Nairobi, November 19-20**.
+> **Key takeaway:** No new spec revision landed in the Nov 13-15 window — and that stability is itself the news. The Agentic AI Foundation now hosts **10 projects** after the October 22 addition of Agent Skills (Anthropic), Open Responses (OpenAI), OpenEnv (Hugging Face) and OpenSandbox (Alibaba); A2A remains stable at **v1.0.0** with **150+ organizations**; MCP's latest revision remains **2026-07-28** (stateless core). The next calendar anchor is the **MCP Dev Summit Nairobi, November 19-20**.
 
 Per the [Linux Foundation press release](https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox) (AGNTCon + MCPCon North America, San Jose, October 22-23):
 
@@ -177,7 +177,7 @@ flowchart TD
 
 ## 5. Theme 4 — Go: Same-Day Rebuild Discipline Becomes Standard Practice
 
-> **BLUF:** The eMudhra aftermath (Go 1.27.3/1.26.10, released under 7.5 hours from notification on October 19 — the first URGENT-track release in Go's history) is now the reference playbook for toolchain incidents. Two durable consequences: the Go team committed to Linux revocation-check parity (tracking the upki project in issue #82402), and platform teams formalized same-day rebuild pipelines validated by `go version -m` and `govulncheck -mode=binary`.
+> **Key takeaway:** The eMudhra aftermath (Go 1.27.3/1.26.10, released under 7.5 hours from notification on October 19 — the first URGENT-track release in Go's history) is now the reference playbook for toolchain incidents. Two durable consequences: the Go team committed to Linux revocation-check parity (tracking the upki project in issue #82402), and platform teams formalized same-day rebuild pipelines validated by `go version -m` and `govulncheck -mode=binary`.
 
 The [Go blog's incident write-up](https://go.dev/blog/emudhra-incident) details the timeline worth internalizing: OneCRL blocked the eight eMudhra intermediates October 17; researchers demonstrated the keys were trivially weak (recoverable "in microseconds") on October 19; the Go security team was alerted at **11:45 PDT**, finalized the patch at **14:00**, began release at **15:00**, and announced **1.27.3/1.26.10 at 19:13 PDT** — under 7.5 hours end-to-end, with the release process itself taking "just under four and a quarter hours." The structural reason Go had to move at incident-response speed: on Linux, Go ships its own certificate verifier (`crypto/x509`) with **no revocation checking** — a deliberate trade-off that only works when the toolchain can react at browser-vendor speed.
 

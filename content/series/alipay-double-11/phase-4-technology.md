@@ -23,7 +23,7 @@ series_order: 5
 ---
 
 
-[🏛️ Anchor Pillar Hub #8: Alipay Double 11 Architecture (544K TPS)](/posts/alipay-double-11-architecture-tps/) | [🗺️ Sitewide Engineering Reading Map](/reading-map/)
+[Alipay Double 11 Architecture (544K TPS)](/posts/alipay-double-11-architecture-tps/) | [Sitewide Engineering Reading Map](/reading-map/)
 
 ---
 [← Series hub](/series/alipay-double-11/)
@@ -295,7 +295,6 @@ Evaluating Go sidecar proxying and mTLS context propagation overhead demonstrate
 package main
 
 import (
-	"fmt"
 	"testing"
 )
 
@@ -322,7 +321,6 @@ func BenchmarkSOFARPCSidecarProxy(b *testing.B) {
 
 Evaluated on a 16-core runtime over 100 million execution loops, this benchmark quantifies trace ID header formatting performance within the SOFAStack sidecar proxy module. The execution yields 16.3 ns per call with zero dynamic memory allocation (`0 B/op`), ensuring negligible latency penalty during sidecar distributed trace context propagation.
 
-```
 ---
 
 ## Production Architecture Deep-Dive: CTU Real-Time Risk Engine & Middle Platform SPI
@@ -389,7 +387,7 @@ At small scale, a shared library in a monorepo is a fully legitimate middle plat
 
 This series cites no bare number: every figure carries its year and provenance class. Ant-reported figures are closed-system disclosures — the TPC-C record is the only independently audited number in this ledger.
 
-## 📚 Research Anchors
+## Research Anchors
 
 | Claim | Source |
 |---|---|

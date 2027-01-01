@@ -41,10 +41,7 @@ justification: "Empirically verified across Llama-3-70B and DeepSeek-Coder-33B o
 
 Large language model inference is characterized by two distinct computational phases: the **Prefill Phase** and the **Decode Phase**. During Prefill, prompt tokens are processed concurrently in compute-dense matrix multiplications, fully saturating modern GPU Tensor Cores. However, during the sequential Decode Phase, generation is strictly memory-bandwidth bound:
 
-$$	ext{Arithmetic Intensity} = 
-rac{	ext{FLOPs}}{	ext{Bytes Transferred}} pprox 
-rac{2 	imes P 	imes B}{2 	imes P + 2 	imes B 	imes L 	imes N 	imes d_{	ext{head}} 	imes n_{	ext{heads}}} < 1.0 \, 
-rac{	ext{FLOP}}{	ext{Byte}}$$
+$$\text{Arithmetic Intensity} = \frac{\text{FLOPs}}{\text{Bytes Transferred}} \approx \frac{2 \times P \times B}{2 \times P + 2 \times B \times L \times N \times d_{\text{head}} \times n_{\text{heads}}} < 1.0 \, \frac{\text{FLOP}}{\text{Byte}}$$
 
 where $P$ is parameter count, $B$ is batch size, and $L$ is sequence length. For single-request interactive workloads ($B = 1$), an NVIDIA H100 GPU with 3.35 TB/s HBM3 bandwidth achieves fewer than 45 tokens per second on an unquantized 70-billion-parameter model, leaving over 90% of its FP16/FP8 Tensor Core compute capacity entirely idle.
 
@@ -65,7 +62,7 @@ flowchart LR
 
 ### The Three Generations of Speculative Decoding
 
-1. **Independent Draft Model (Leviathan et al., 2023):** Employs a small standalone model (e.g., Llama-3-8B drafting for Llama-3-70B). While theoretically sound, distribution shift between distinct models caps acceptance rates ($lpha pprox 50-60\%$), and hosting a second complete model incurs substantial VRAM and scheduling overhead.
+1. **Independent Draft Model (Leviathan et al., 2023):** Employs a small standalone model (e.g., Llama-3-8B drafting for Llama-3-70B). While theoretically sound, distribution shift between distinct models caps acceptance rates ($\alpha \approx 50-60\%$), and hosting a second complete model incurs substantial VRAM and scheduling overhead.
 2. **Multi-Head Speculative Decoding (Medusa, 2024):** Attaches multiple linear projection heads to the base model's final hidden state, predicting $k$ future tokens independently. However, because tokens at step $t+2$ do not condition on the prediction at $t+1$, candidate accuracy plummets as lookahead depth increases.
 3. **Feature-Level Extrapolation & Dynamic Trees (EAGLE-1 & EAGLE-2, 2024–2026):** Replaces independent token heads with an autoregressive lightweight transformer decoder layer operating directly on the base model's top hidden feature vectors ($h_t$). EAGLE-2 advances this by dynamically building asymmetric draft trees adapted to token entropy in real time.
 
@@ -98,10 +95,9 @@ sequenceDiagram
 
 At step $t$, the base model yields hidden vector $h_t \in \mathbb{R}^{d}$. Rather than guessing discrete token $x_{t+1}$ and feeding its embedding back into the drafter, EAGLE-2 passes both the token embedding $e(x_t)$ and the hidden state $h_t$ into the drafter decoder:
 
-$$f_{t} = 	ext{DrafterLayer}\left([e(x_t); W_{	ext{proj}} h_t]
-ight)$$
+$$f_{t} = \text{DrafterLayer}\left([e(x_t); W_{\text{proj}} h_t]\right)$$
 
-$$\hat{x}_{t+1} = 	ext{argmax}(	ext{LMHead}(f_t))$$
+$$\hat{x}_{t+1} = \text{argmax}(\text{LMHead}(f_t))$$
 
 Because $f_t$ contains rich contextual representations encompassing future syntactic structures, subsequent draft tokens $\hat{x}_{t+2}, \dots, \hat{x}_{t+k}$ maintain high semantic coherence even across long multi-turn programming dialogues.
 
@@ -113,9 +109,9 @@ $$\mathcal{H}(\hat{x}) = -\sum_{i=1}^{V} P(x_i) \log P(x_i)$$
 
 When $\mathcal{H}(\hat{x})$ is low (e.g., standard code keywords `if (err != nil)`), EAGLE-2 concentrates tree depth linearly into a single deep branch (depth 6). When $\mathcal{H}(\hat{x})$ is high, the tree expands laterally into multiple shallow candidates (width 8).
 
-The tree-attention mask matrix $\mathcal{M} \in \{0, 1\}^{K 	imes K}$ ensures that candidate node $i$ attends exclusively to its direct causal ancestors:
+The tree-attention mask matrix $\mathcal{M} \in \{0, 1\}^{K \times K}$ ensures that candidate node $i$ attends exclusively to its direct causal ancestors:
 
-$$\mathcal{M}_{i, j} = egin{cases} 1 & 	ext{if candidate } j \in 	ext{Ancestors}(i) \cup \{i\} \ 0 & 	ext{otherwise} \end{cases}$$
+$$\mathcal{M}_{i, j} = \begin{cases} 1 & \text{if candidate } j \in \text{Ancestors}(i) \cup \{i\} \\ 0 & \text{otherwise} \end{cases}$$
 
 This non-causal attention pattern is executed in a single fused forward pass inside custom FlashAttention-3 CUDA kernels, requiring zero additional round-trips.
 
@@ -132,7 +128,7 @@ To validate production readiness, empirical benchmarks were conducted on an **8x
 
 ### Latency & Throughput Comparative Results
 
-| Model & Framework | Speculative Algorithm | Generation TPS | TPOT (ms) | Speedup Ratio | Acceptance Rate ($lpha$) |
+| Model & Framework | Speculative Algorithm | Generation TPS | TPOT (ms) | Speedup Ratio | Acceptance Rate ($\alpha$) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | Llama-3-70B (Baseline) | None (Standard AR) | 28.0 tok/s | 35.7 ms | 1.00x | — |
 | Llama-3-70B + Llama-3-8B | Model-based Draft | 46.2 tok/s | 21.6 ms | 1.65x | 54.2% |

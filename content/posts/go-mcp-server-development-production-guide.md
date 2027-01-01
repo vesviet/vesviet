@@ -123,13 +123,8 @@ go get github.com/modelcontextprotocol/go-sdk
 package main
 
 import (
-	"context"
-	"encoding/json"
-	"errors"
-	"fmt"
 	"log"
 	"os"
-	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/sdk"
 	"github.com/modelcontextprotocol/go-sdk/server"

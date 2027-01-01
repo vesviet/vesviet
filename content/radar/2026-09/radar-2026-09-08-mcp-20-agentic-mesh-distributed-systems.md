@@ -44,7 +44,7 @@ justification: "Ratified by Linux Foundation DAS-WG; eliminates sticky sessions,
 
 ## 1. Architectural Evolution: From MCP 1.0 Point-to-Point to MCP 2.0 Distributed Mesh
 
-> **BLUF:** Ratified in September 2026, Model Context Protocol 2.0 replaces synchronous stdio/HTTP polling with multiplexed full-duplex SSE/WebSocket streaming, multi-hop Gateway API routing, and dynamic capability negotiation that reduces prompt token bloat by 72.4% across multi-agent clusters.
+> **Key takeaway:** Ratified in September 2026, Model Context Protocol 2.0 replaces synchronous stdio/HTTP polling with multiplexed full-duplex SSE/WebSocket streaming, multi-hop Gateway API routing, and dynamic capability negotiation that reduces prompt token bloat by 72.4% across multi-agent clusters.
 
 The initial Model Context Protocol (MCP 1.0) specification codified standardized interfaces between Large Language Models and host workstations, primarily relying on standard input/output (`stdio`) and half-duplex Server-Sent Events (SSE). While effective for local IDE assistants and single-tenant scripts, MCP 1.0 introduced severe scalability bottlenecks when deployed inside enterprise Kubernetes clusters managing heterogeneous multi-agent swarms.
 
@@ -80,7 +80,7 @@ flowchart TD
 
 ## 2. Quantitative Performance Benchmarks: Go 1.26 vs. Python vs. Node.js Runtimes
 
-> **BLUF:** Stress benchmarks at 10,000 QPS across an 8-node Graviton3 cluster reveal Go 1.26 delivers 14,200 req/sec with 11.8ms P99 latency and 210MB heap, outperforming Python FastMCP (145.2ms P99, CPU saturated) by 12x while preserving low garbage collection pause times (0.85ms).
+> **Key takeaway:** Stress benchmarks at 10,000 QPS across an 8-node Graviton3 cluster reveal Go 1.26 delivers 14,200 req/sec with 11.8ms P99 latency and 210MB heap, outperforming Python FastMCP (145.2ms P99, CPU saturated) by 12x while preserving low garbage collection pause times (0.85ms).
 
 To evaluate the real-world operational characteristics of MCP 2.0 implementations under sustained enterprise load, we benchmarked four runtime configurations executing 10,000 JSON-RPC 2.0 tool execution requests per second across an 8-node AWS cluster (`c7g.4xlarge`, 16 vCPUs Graviton3, 32GB RAM, 10Gbps VPC networking).
 
@@ -103,7 +103,7 @@ The benchmark findings underscore that while Python remains suitable for explora
 
 ## 3. Production Go 1.26 Engineering: Building an Enterprise MCP 2.0 Server
 
-> **BLUF:** Enterprise MCP 2.0 servers require bounded concurrency and non-blocking transports. This reference implementation pairs Go 1.26 with HTTP/2 SSE streaming, buffered worker semaphores, context-bound cancellation, and graceful SIGTERM draining to sustain 1,024 concurrent agent connections without socket leaks.
+> **Key takeaway:** Enterprise MCP 2.0 servers require bounded concurrency and non-blocking transports. This reference implementation pairs Go 1.26 with HTTP/2 SSE streaming, buffered worker semaphores, context-bound cancellation, and graceful SIGTERM draining to sustain 1,024 concurrent agent connections without socket leaks.
 
 Production implementations require deterministic concurrency control, graceful socket lifecycle management, context-bound cancellation, and zero-allocation JSON parsing. The following complete, runnable Go 1.26 implementation demonstrates an enterprise MCP 2.0 tool server supporting multiplexed Server-Sent Events, worker semaphores, and OpenTelemetry trace propagation:
 
@@ -336,7 +336,7 @@ func main() {
 
 ## 4. Zero-Trust Security & In-Kernel Sandboxing: WASI 0.3 and eBPF Tetragon
 
-> **BLUF:** Defending against Indirect Prompt Injection RCE requires layered Least Agency: short-lived SPIFFE/SPIRE X.509 SVIDs, 60-second scoped OAuth 2.1 tokens, sub-0.8ms WASI 0.3 linear memory sandboxes, and in-kernel Cilium Tetragon 1.4 eBPF probes that terminate unauthorized binaries via SIGKILL in under 15 microseconds.
+> **Key takeaway:** Defending against Indirect Prompt Injection RCE requires layered Least Agency: short-lived SPIFFE/SPIRE X.509 SVIDs, 60-second scoped OAuth 2.1 tokens, sub-0.8ms WASI 0.3 linear memory sandboxes, and in-kernel Cilium Tetragon 1.4 eBPF probes that terminate unauthorized binaries via SIGKILL in under 15 microseconds.
 
 Granting autonomous agents broad tool access creates a severe attack vector for Remote Code Execution (RCE) via Indirect Prompt Injection. If an external dataset or documentation page contains hidden malicious directives, an untrusted agent may attempt to execute arbitrary shell scripts, enumerate host network sockets, or exfiltrate environment secrets.
 
@@ -405,7 +405,7 @@ spec:
 
 ## 5. Production Failure Case Study: The 14,000-Agent Cascading Deadlock Incident
 
-> **BLUF:** A high-frequency market shock triggered an unconstrained $4^N$ recursive tool storm across 14,000 agents, causing distributed Redis lock deadlocks, file descriptor exhaustion, and $18,400 in wasted API credits. Remediation via OpenTelemetry depth budgets, 2,000ms TTL leases, and Envoy token-bucket backpressure reduced P99 latency back to 11.8ms.
+> **Key takeaway:** A high-frequency market shock triggered an unconstrained $4^N$ recursive tool storm across 14,000 agents, causing distributed Redis lock deadlocks, file descriptor exhaustion, and $18,400 in wasted API credits. Remediation via OpenTelemetry depth budgets, 2,000ms TTL leases, and Envoy token-bucket backpressure reduced P99 latency back to 11.8ms.
 
 During high-concurrency stress testing of a financial market surveillance swarm in August 2026, an infrastructure incident exposed a critical architectural vulnerability in unconstrained agent tool orchestration.
 
@@ -439,7 +439,7 @@ The incident metric progression is summarized in the operational telemetry table
 
 ## 6. Architectural Trade-Off Analysis: MCP 2.0 vs. gRPC Federation vs. Dapr Workflows
 
-> **BLUF:** While gRPC excels at raw internal microservice throughput and Dapr manages complex stateful sagas, MCP 2.0 is the recommended ADOPT choice for AI tool execution due to native JSON-RPC 2.0 alignment, runtime dynamic schema negotiation, and built-in cancellation signaling.
+> **Key takeaway:** While gRPC excels at raw internal microservice throughput and Dapr manages complex stateful sagas, MCP 2.0 is the recommended ADOPT choice for AI tool execution due to native JSON-RPC 2.0 alignment, runtime dynamic schema negotiation, and built-in cancellation signaling.
 
 Engineering organizations frequently struggle to determine whether to adopt standardized MCP 2.0 or adapt existing microservice communication backbones. To guide infrastructure decision-makers, we analyze the structural trade-offs across three primary architectural options:
 
@@ -489,7 +489,7 @@ Yes. The MCP 2.0 specification mandates backward compatibility via a dual-protoc
 
 ---
 
-## 🔗 Related Radar Editions & Engineering Guides
+## Related Radar Editions & Engineering Guides
 * 📖 [Tech Radar September 2026: WASI 0.3 & Component Model](/radar/2026-09/wasi-03-component-model-wasmtime/)
 * 🤖 [Generative UI with MCP & AI-Native Frontend Architecture](/posts/generative-ui-with-mcp-ai-native-frontend/)
 * 🚀 [Go Microservices Architecture & High-Concurrency Systems](/posts/go-microservices/)

@@ -249,7 +249,9 @@ func NewShardedAccountManager(db *sql.DB, slotCount int) *ShardedAccountManager 
 func (m *ShardedAccountManager) CreditTransaction(ctx context.Context, txID string, merchantID string, amountCents int64) error {
 	// Calculate slot using FNV non-cryptographic hash
 	hasher := fnv.New32a()
-	_, _ = hasher.Write([]byte(txID))
+	if _, err := hasher.Write([]byte(txID)); err != nil {
+		return fmt.Errorf("failed to hash transaction ID: %w", err)
+	}
 	slot := int(hasher.Sum32()) % m.slotCount
 
 	query := `

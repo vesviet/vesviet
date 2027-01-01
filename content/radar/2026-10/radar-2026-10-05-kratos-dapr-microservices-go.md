@@ -40,7 +40,7 @@ justification: "Benchmarked on dual AMD EPYC 9654 nodes under 150K RPS; reduces 
 
 ## 1. Architectural Foundations: Clean Architecture in Go 1.25 with Kratos v2.9 & Wire
 
-> **BLUF:** Clean Architecture in Go 1.25 enforces that source code dependencies point strictly inward toward business domain rules. Kratos v2.9 provides the structural boundaries (api, biz, data, service) to eliminate database driver leakage, while Google Wire provides compile-time dependency injection that eliminates runtime reflection overhead and catches cyclic dependencies before compilation finishes.
+> **Key takeaway:** Clean Architecture in Go 1.25 enforces that source code dependencies point strictly inward toward business domain rules. Kratos v2.9 provides the structural boundaries (api, biz, data, service) to eliminate database driver leakage, while Google Wire provides compile-time dependency injection that eliminates runtime reflection overhead and catches cyclic dependencies before compilation finishes.
 
 In large-scale enterprise microservices, software architecture often degrades into a tangled web where transport protocols, database schemas, and third-party SDKs contaminate core business rules. When high-throughput systems experience traffic surges exceeding 150,000 requests per second (RPS), this architectural coupling causes catastrophic failures: database connections leak into HTTP handlers, unhandled panics crash entire pods, and refactoring a database table requires updating hundreds of business functions.
 
@@ -97,7 +97,7 @@ For advanced systems design, explore our comprehensive guide on [modular Go micr
 
 ## 2. Dapr 1.15 Sidecar Architecture & Virtual Actor Concurrency
 
-> **BLUF:** Managing distributed concurrency, state persistence, and pub/sub messaging inside application code creates massive lock contention and vendor lock-in. Dapr 1.15 offloads these concerns to a local sidecar. Virtual Actors provide single-threaded turn-based isolation and automatic state activation, eliminating manual mutexes across distributed nodes.
+> **Key takeaway:** Managing distributed concurrency, state persistence, and pub/sub messaging inside application code creates massive lock contention and vendor lock-in. Dapr 1.15 offloads these concerns to a local sidecar. Virtual Actors provide single-threaded turn-based isolation and automatic state activation, eliminating manual mutexes across distributed nodes.
 
 When scaling microservices horizontally across hundreds of Kubernetes pods, distributed state synchronization becomes the primary performance bottleneck. Traditional approaches rely on distributed locking mechanisms (e.g., Redis Redlock, ZooKeeper, or database row locks). Under extreme concurrency, distributed locks suffer from clock drift vulnerabilities, network partition deadlocks, and severe connection pool exhaustion.
 
@@ -154,7 +154,7 @@ sequenceDiagram
 
 ## 3. Durable Distributed Workflows & Saga Orchestration
 
-> **BLUF:** Distributed transactions spanning multiple microservices must never use blocking Two-Phase Commit (2PC). Dapr 1.15 introduces the Durable Workflow engine, enabling code-first Saga orchestration in Go 1.25. Workflows persist execution history as an event-sourced ledger, automatically orchestrating compensating rollback activities upon failure.
+> **Key takeaway:** Distributed transactions spanning multiple microservices must never use blocking Two-Phase Commit (2PC). Dapr 1.15 introduces the Durable Workflow engine, enabling code-first Saga orchestration in Go 1.25. Workflows persist execution history as an event-sourced ledger, automatically orchestrating compensating rollback activities upon failure.
 
 When an e-commerce order involves reserving inventory, authorizing a credit card, and generating a courier dispatch label, executing these operations across independent microservices requires distributed transaction management. Implementing distributed transactions via Two-Phase Commit (2PC) creates brittle distributed locks, high latency, and single points of failure.
 
@@ -341,7 +341,7 @@ func ProcessPaymentActivity(ctx workflow.ActivityContext) (any, error) {
 
 ## 4. Quantitative Benchmarks & Production Latency Analysis
 
-> **BLUF:** Benchmarking on dual AMD EPYC 9654 nodes under 150,000 RPS reveals that Kratos gRPC achieves 165K RPS with 2.4ms P99 latency. Utilizing Unix Domain Sockets for Dapr 1.15 sidecar IPC slashes the localhost sidecar latency penalty from 1.2ms to 0.78ms, cutting CPU context switching overhead by 22%.
+> **Key takeaway:** Benchmarking on dual AMD EPYC 9654 nodes under 150,000 RPS reveals that Kratos gRPC achieves 165K RPS with 2.4ms P99 latency. Utilizing Unix Domain Sockets for Dapr 1.15 sidecar IPC slashes the localhost sidecar latency penalty from 1.2ms to 0.78ms, cutting CPU context switching overhead by 22%.
 
 To evaluate the operational performance and resource trade-offs of combining Kratos v2.9 with Dapr 1.15 sidecars, we conducted exhaustive synthetic load testing in a hardened Kubernetes development environment.
 
@@ -411,7 +411,7 @@ flowchart LR
 
 ## 5. Production Outages & Resilience Post-Mortems
 
-> **BLUF:** Real-world distributed systems fail in complex, non-obvious ways. Below are three production incident post-mortems encountered during high-scale operations, detailing root causes and verified architectural mitigations.
+> **Key takeaway:** Real-world distributed systems fail in complex, non-obvious ways. Below are three production incident post-mortems encountered during high-scale operations, detailing root causes and verified architectural mitigations.
 
 ### Incident 1: Actor Rebalancing Storms During Pod Rolling Restarts
 - **Symptoms:** During a routine Kubernetes rolling deployment of 40 microservice replicas, API P99 latency spiked from 3ms to 4,200ms, and 12% of actor invocations failed with `ERR_ACTOR_INSTANCE_NOT_FOUND`.

@@ -63,7 +63,7 @@ justification: "Three independent cache-isolation defects shipped to production 
 
 ## 2. Theme 1 — The KV-Cache Isolation Crack-Up: Cloudflare GLM-5.3, SGLang, and vLLM
 
-> **BLUF:** Paged KV-cache reuse — the optimization that makes LLM serving economically viable — failed multi-tenancy three times in four weeks. Cloudflare disclosed (Oct 26) that a deployment configuration/pool-size mismatch triggered an SGLang bug allowing decode-time attention over stale cache pages of earlier requests; vLLM v0.32.0 fixed a cross-request mask leak in `InputBatch.condense()`; and VulnCheck disclosed a GPU KV-cache leak in vLLM ≤ 0.29.0 via Mooncake transfer-id collision. The engineering answer is not to abandon shared caches but to gate releases on versioned engines with proven isolation fixes.
+> **Key takeaway:** Paged KV-cache reuse — the optimization that makes LLM serving economically viable — failed multi-tenancy three times in four weeks. Cloudflare disclosed (Oct 26) that a deployment configuration/pool-size mismatch triggered an SGLang bug allowing decode-time attention over stale cache pages of earlier requests; vLLM v0.32.0 fixed a cross-request mask leak in `InputBatch.condense()`; and VulnCheck disclosed a GPU KV-cache leak in vLLM ≤ 0.29.0 via Mooncake transfer-id collision. The engineering answer is not to abandon shared caches but to gate releases on versioned engines with proven isolation fixes.
 
 ### 2.1 Cloudflare Workers AI GLM-5.3: 155 Affected Responses Over Ten Weeks
 
@@ -109,7 +109,7 @@ The [vLLM release stream](https://github.com/vllm-project/vllm/releases) tells t
 
 ## 3. Theme 2 — Go's First URGENT Release: The eMudhra Intermediates
 
-> **BLUF:** On Oct 17, Mozilla's OneCRL blocked eight eMudhra intermediates; on Oct 19, researchers showed their keys were trivially weak enough to forge TLS for any domain. Because Go ships its own TLS verifier on Linux and performs no revocation checks, Go 1.27.3 and 1.26.10 shipped **under 7.5 hours** after notification (19:13 PDT) — the first URGENT release in Go's history. Cloudflare confirmed active exploitation on Oct 30. Every Go binary built before the fix is a rebuild candidate.
+> **Key takeaway:** On Oct 17, Mozilla's OneCRL blocked eight eMudhra intermediates; on Oct 19, researchers showed their keys were trivially weak enough to forge TLS for any domain. Because Go ships its own TLS verifier on Linux and performs no revocation checks, Go 1.27.3 and 1.26.10 shipped **under 7.5 hours** after notification (19:13 PDT) — the first URGENT release in Go's history. Cloudflare confirmed active exploitation on Oct 30. Every Go binary built before the fix is a rebuild candidate.
 
 ### 3.1 The Incident Timeline
 
@@ -148,7 +148,7 @@ Buried under the incident response but strategically bigger for most codebases: 
 
 ## 4. Theme 3 — Agent Protocols Consolidate Under the Linux Foundation
 
-> **BLUF:** On Oct 22, the Linux Foundation launched the **Agentic AI Foundation**, bringing A2A (now past **150 organizations**, with enterprise production use in its first year), Agent Router, agentgateway, and the AGENTS.md convention under neutral governance. A2A has been stable at **v1.0.0 since March 2026**; MCP's latest revision remains **2026-07-28** (stateless core + extensions). The agent interop layer has stopped churning and started consolidating.
+> **Key takeaway:** On Oct 22, the Linux Foundation launched the **Agentic AI Foundation**, bringing A2A (now past **150 organizations**, with enterprise production use in its first year), Agent Router, agentgateway, and the AGENTS.md convention under neutral governance. A2A has been stable at **v1.0.0 since March 2026**; MCP's latest revision remains **2026-07-28** (stateless core + extensions). The agent interop layer has stopped churning and started consolidating.
 
 Per the [Linux Foundation announcement](https://www.linuxfoundation.org/press/a2a-protocol-surpasses-150-organizations-lands-in-major-cloud-platforms-and-sees-enterprise-production-use-in-first-year):
 

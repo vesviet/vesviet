@@ -57,7 +57,7 @@ justification: "The RC2 announcement confirms GA for November 19, 2026 and docum
 
 ## 2. What Actually Ships in PostgreSQL 19: The Verified Feature Set
 
-> **BLUF:** The release notes enumerate 212 features. Four change production operations materially: `REPACK (CONCURRENTLY)`, parallel + prioritized autovacuum, auto-scaling AIO workers, and `WAIT` for standby read-your-writes. A second tier — logical replication without restart, sequence replication, the planner advisor framework, and a batch of SQL ergonomics (`IGNORE NULLS`, `ON CONFLICT DO SELECT ... RETURNING`, JSON `COPY TO`) — shapes how applications are written against Postgres going forward. Everything below is taken directly from the [official PostgreSQL 19 release notes](https://www.postgresql.org/docs/19/release-19.html).
+> **Key takeaway:** The release notes enumerate 212 features. Four change production operations materially: `REPACK (CONCURRENTLY)`, parallel + prioritized autovacuum, auto-scaling AIO workers, and `WAIT` for standby read-your-writes. A second tier — logical replication without restart, sequence replication, the planner advisor framework, and a batch of SQL ergonomics (`IGNORE NULLS`, `ON CONFLICT DO SELECT ... RETURNING`, JSON `COPY TO`) — shapes how applications are written against Postgres going forward. Everything below is taken directly from the [official PostgreSQL 19 release notes](https://www.postgresql.org/docs/19/release-19.html).
 
 ### 2.1 `REPACK (CONCURRENTLY)`: Bloat Removal Becomes a SQL Command
 
@@ -169,7 +169,7 @@ Per the [November 12 RC2 announcement](https://www.postgresql.org/about/news/pos
 
 ## 3. November 12: The Security Drop Every Fleet Must Act On First
 
-> **BLUF:** Before any 19 upgrade plan, the November 12 update is the urgent item: 18.7, 17.12, 16.16, 15.20 and 14.25 fixed **52 security vulnerabilities** — many rated 8.8, including arbitrary code execution through `pg_restore`, `pg_dump`, type-confusion vectors and extension scripting — plus over 140 bugs. **PostgreSQL 14 is end-of-life** as of the same day. Minor releases are cumulative and need no `pg_upgrade`, but several require post-update reindexes or re-backups.
+> **Key takeaway:** Before any 19 upgrade plan, the November 12 update is the urgent item: 18.7, 17.12, 16.16, 15.20 and 14.25 fixed **52 security vulnerabilities** — many rated 8.8, including arbitrary code execution through `pg_restore`, `pg_dump`, type-confusion vectors and extension scripting — plus over 140 bugs. **PostgreSQL 14 is end-of-life** as of the same day. Minor releases are cumulative and need no `pg_upgrade`, but several require post-update reindexes or re-backups.
 
 The vulnerabilities worth knowing by name (full list in the [official announcement](https://www.postgresql.org/about/news/postgresql-187-1712-1616-1520-1425-and-19-rc-2-released-3442)):
 
@@ -306,7 +306,7 @@ Config migration notes: remove the PostgreSQL 18-era `io_workers` setting (repla
 
 ## 5. What Production Engineers Should Do on Day One (GA Day, Nov 19)
 
-> **BLUF:** Day one is not upgrade day. Day one is: (1) confirm every fleet node is on the November 12 point release of its current major version; (2) audit for PG14 EOL exposure; (3) stand up a 19 staging environment from RC2/GA bits with production-shaped data; (4) run the REPACK/parallel-vacuum/AIO experiments that justify the upgrade business case; (5) book the `pg_upgrade` window only after a clean rehearsal.
+> **Key takeaway:** Day one is not upgrade day. Day one is: (1) confirm every fleet node is on the November 12 point release of its current major version; (2) audit for PG14 EOL exposure; (3) stand up a 19 staging environment from RC2/GA bits with production-shaped data; (4) run the REPACK/parallel-vacuum/AIO experiments that justify the upgrade business case; (5) book the `pg_upgrade` window only after a clean rehearsal.
 
 1. **Patch before you plan.** The 52-CVE drop is live risk on versions you run today; the 19 upgrade is future value. Do them in that order.
 2. **Retire PG14 now, in two steps if needed.** EOL means the clock has stopped; move to a supported major even if 19 is not yet in your production channel.
