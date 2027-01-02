@@ -89,7 +89,7 @@ Senior Software Engineer with **18+ years** of hands-on experience (since Dec 20
 
 A production-patterned composable e-commerce reference architecture spanning **21+ independently deployable Go microservices**, designed for high availability, clean domain boundaries, and horizontal scalability.
 
-- **Stack**: Go 1.25+ (Kratos Framework), gRPC + REST, Wire (DI), Next.js / TypeScript, Kubernetes (K3s), Dapr (Service Mesh & Pub/Sub), ArgoCD (GitOps), PostgreSQL, Redis, Elasticsearch, Prometheus, Grafana, Jaeger.
+- **Stack**: Go 1.27+ (Kratos Framework), gRPC + REST, Wire (DI), Next.js / TypeScript, Kubernetes (K3s), Dapr (Service Mesh & Pub/Sub), ArgoCD (GitOps), PostgreSQL, Redis, Elasticsearch, Prometheus, Grafana, Jaeger.
 - **Service Domains**:
   - **Core**: Auth (OAuth2/JWT), User (RBAC), Customer (GDPR), Catalog (25k+ SKUs, EAV pattern)
   - **Commerce**: Cart, Checkout (Saga orchestration), Order lifecycle, Payment (multi-gateway)
